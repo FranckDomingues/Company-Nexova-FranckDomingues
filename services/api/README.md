@@ -20,7 +20,7 @@ The default TinyDB JSON file is `services/api/data/suppliers.json` (ignored by G
 - `POST /auth/login` — OAuth2 form (`username` is email; `password`); returns a bearer JWT.
 - `GET /auth/me`, `GET /profiles/me`, and `PUT /profiles/me` — authenticated account/profile endpoints.
 
-Use `Authorization: Bearer <access_token>`. Passwords are bcrypt-hashed. JWTs are stateless, signed with HS256 and resolved against active TinyDB users.
+Use `Authorization: Bearer <access_token>`. Passwords are hashed with bcrypt-SHA256 (no silent truncation at 72 bytes); legacy plain bcrypt hashes still verify. JWTs are stateless, signed with HS256 and resolved against active TinyDB users.
 
 ## Password recovery and change (AUTH-03)
 

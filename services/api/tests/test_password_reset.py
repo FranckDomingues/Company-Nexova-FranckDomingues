@@ -185,7 +185,7 @@ def test_reset_password_updates_hash_invalidates_token_and_swaps_credentials(cli
     response = client.post("/auth/reset-password", json={"token": token, "new_password": NEW})
     assert response.status_code == 200 and response.json() == {"detail": "Password updated"}
     user = table("users").all()[0]
-    assert user["hashed_password"] != before and user["hashed_password"].startswith("$2") and NEW not in json.dumps(user)
+    assert user["hashed_password"] != before and user["hashed_password"].startswith(("$2", "$bcrypt-sha256$")) and NEW not in json.dumps(user)
     assert table("resets").all()[0]["used_at"] is not None
     assert login(client, password=OLD).status_code == 401
     assert login(client, password=NEW).status_code == 200

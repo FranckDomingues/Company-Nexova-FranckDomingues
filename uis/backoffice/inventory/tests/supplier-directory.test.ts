@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import '../../suppliers/src/auth-session';
+import '../../suppliers/src/supplier-utils'; // window.NexovaSupplierUtils (bullet-proof helpers)
 import { createAuthBackend, fakeJwt, KEY, pathOf } from './auth-fixtures';
 import { flush, mockFetch } from './helpers';
 
