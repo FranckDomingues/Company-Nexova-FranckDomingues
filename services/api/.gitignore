@@ -1,4 +1,3 @@
-# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -6,15 +5,13 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
-
-# Virtual environments
 .venv/
 venv/
-
-# Local secrets
 .env
 .env.*
 !.env.example
-
-# Operating system
+.env.*
+!.env.example
+/data/*.json
+*.egg-info/
 .DS_Store
