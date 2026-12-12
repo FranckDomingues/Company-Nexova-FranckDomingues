@@ -1,19 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "nexova-incident-analysis-api"
+name = "nexova-api"
 version = "0.1.0"
-requires-python = ">=3.12"
+description = "Nexova Solutions company API"
+requires-python = ">=3.11"
 dependencies = [
-    "fastapi>=0.115,<1",
+    "email-validator>=2.3.0",
+    "fastapi>=0.115.0",
     "httpx>=0.28.1,<1",
-    "python-multipart>=0.0.20,<1",
-    "uvicorn>=0.34,<1",
+    "libpass[bcrypt]>=1.9.4",
+    "psycopg2-binary>=2.9.13",
+    "psycopg[binary]>=3.2,<4",
+    "python-jose[cryptography]>=3.5.0",
+    "python-multipart>=0.0.33",
+    "sqlalchemy>=2.0,<3",
+    "sqlmodel>=0.0.50",
+    "tinydb>=4.8.2",
+    "uvicorn[standard]>=0.30.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "httpx2>=2,<3",
+    "httpx>=0.27.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=6.0.0",
 ]
 
+[project.scripts]
+seed = "app.seed:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", "../../packages/shared"]
 testpaths = ["tests"]
+markers = [
+    "postgres_integration: requires an explicitly allowlisted isolated PostgreSQL database",
+    "resend_live: calls the real Resend API (opt-in with RESEND_LIVE_TESTS=1; no secrets required)",
+]

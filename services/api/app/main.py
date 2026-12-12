@@ -1,82 +1,72 @@
-import logging
 import os
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.exceptions import HTTPException as StarletteHTTPException
+
 from app.api.routes.incidents import router as incidents_router
+from app.incidents.database import create_schema as create_incident_schema
+from app.incidents.router import router as incident_manager_router
+from app.routes.authentication import router as authentication_router
+from app.routes.password import router as password_router
+from app.routes.suppliers import router as suppliers_router
+from app.routes.users import router as users_router
+from app.routes.inventory import router as inventory_router
+from app.inventory_models import Asset, AssetEntry, AssetExit  # register metadata before startup
+from app.sql_database import get_engine
+from sqlmodel import SQLModel
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Local auth/supplier use remains available without inventory credentials;
+    # when DATABASE_URL is configured, initialize the registered schema at startup.
+    if os.environ.get("DATABASE_URL", "").strip():
+        SQLModel.metadata.create_all(get_engine())
+    # Incident manager: its own store (SQLite by default, INCIDENTS_DATABASE_URL to override).
+    create_incident_schema()
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title="Nexova Solutions API",
-    version="0.1.0",
-    description="Backend API for Nexova Solutions",
+    version="0.2.0",
+    description="Nexova company API, including the supplier directory.",
 )
 
-# Local-only origins used by the static backoffice during development.
-# Do not widen this list when deploying the API.
 allowed_origins = [
-    "http://127.0.0.1:5500",
-    "http://localhost:5500",
+    origin.strip()
+    for origin in os.environ.get(
+        "API_ALLOWED_ORIGINS",
+        "http://127.0.0.1:5500,http://localhost:5500",
+    ).split(",")
+    if origin.strip()
 ]
+# Incident dashboard in Codespaces: allow only the exact forwarded dashboard origin
+# (port 5500); credentials are needed there for the private port-forwarding session.
 codespace_name = os.getenv("CODESPACE_NAME")
 forwarding_domain = os.getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
 if codespace_name and forwarding_domain:
-    allowed_origins.append(
-        f"https://{codespace_name}-5500.{forwarding_domain}"
-    )
-
+    allowed_origins.append(f"https://{codespace_name}-5500.{forwarding_domain}")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", "Authorization"],
     allow_credentials=bool(codespace_name and forwarding_domain),
 )
 
-
-logger = logging.getLogger("nexova.api")
-
-
-@app.exception_handler(RequestValidationError)
-async def request_validation_error_handler(_: Request, __: RequestValidationError):
-    # Validation details may contain uploaded values; return locations only.
-    return JSONResponse(
-        status_code=422,
-        content={"error": {"code": "validation_error", "message": "Request validation failed."}},
-    )
-
-
-@app.exception_handler(StarletteHTTPException)
-async def http_error_handler(_: Request, exc: StarletteHTTPException):
-    # Preserve public status and auth headers, but do not echo arbitrary details.
-    messages = {
-        400: "The request could not be processed.",
-        401: "Authentication is required.",
-        403: "You are not allowed to perform this action.",
-        404: "The requested resource was not found.",
-        413: "The uploaded file is too large.",
-    }
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"error": {"code": f"http_{exc.status_code}", "message": messages.get(exc.status_code, "The request could not be completed.")}},
-        headers=exc.headers,
-    )
-
-
-@app.exception_handler(Exception)
-async def unexpected_error_handler(_: Request, exc: Exception):
-    logger.error("Unhandled API error: %s", type(exc).__name__)
-    return JSONResponse(
-        status_code=500,
-        content={"error": {"code": "internal_error", "message": "An unexpected error occurred. Please try again."}},
-    )
+app.include_router(authentication_router)
+app.include_router(password_router)
+app.include_router(users_router)
+app.include_router(suppliers_router)
+app.include_router(inventory_router)
+app.include_router(incidents_router)
+app.include_router(incident_manager_router)
 
 
 @app.get("/health", tags=["Health"])
-def health_check():
+def health_check() -> dict[str, str]:
     return {"status": "ok"}
-
-
-app.include_router(incidents_router)

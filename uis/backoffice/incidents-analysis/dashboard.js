@@ -7,6 +7,8 @@
   const API_BASE_URL = codespacesHostname
     ? `${window.location.protocol}//${codespacesHostname[1]}-8000.${codespacesHostname[2]}`
     : "http://127.0.0.1:8000";
+  // Codespaces private ports need the session cookie; locally CORS does not allow credentials.
+  const API_CREDENTIALS = codespacesHostname ? "include" : "same-origin";
   const CATEGORIES = ["TECHNICAL", "BILLING", "ACCESS", "HR_QUERY", "COMPLAINT"];
   const STATUSES = ["OPEN", "CLOSED", "DISCARDED"];
   const SCORE_LABELS = ["Muy insatisfecho", "Insatisfecho", "Neutral", "Satisfecho", "Muy satisfecho"];
@@ -186,7 +188,7 @@
     try {
       const body = new FormData();
       body.append("file", file);
-      const response = await fetch(`${API_BASE_URL}/api/incidents/analyze`, { method: "POST", body, credentials: "include" });
+      const response = await fetch(`${API_BASE_URL}/api/incidents/analyze`, { method: "POST", body, credentials: API_CREDENTIALS });
       if (!response.ok) throw new UserFacingError(describeUploadError(response));
       let data;
       try {
@@ -229,7 +231,7 @@
     if (!analysisId) return;
     exportButton.disabled = true;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/incidents/results/export?analysis_id=${encodeURIComponent(analysisId)}`, { credentials: "include" });
+      const response = await fetch(`${API_BASE_URL}/api/incidents/results/export?analysis_id=${encodeURIComponent(analysisId)}`, { credentials: API_CREDENTIALS });
       if (!response.ok) throw new UserFacingError(response.status === 404 ? "El resultado ya no está disponible. Vuelve a analizar el archivo." : "No se pudo descargar el resultado. Inténtalo de nuevo.");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
