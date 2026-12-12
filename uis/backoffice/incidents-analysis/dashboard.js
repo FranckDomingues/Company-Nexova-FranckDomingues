@@ -39,6 +39,8 @@
   let analysisId = null;
   let processing = false;
 
+  class UserFacingError extends Error {}
+
   function setMessage(element, message) {
     element.textContent = message;
     element.hidden = !message;
@@ -179,6 +181,7 @@
     }
 
     processing = true;
+    const requestedFile = file;
     submitButton.disabled = true;
     submitButton.textContent = "Analizando…";
     showStatus("Procesando el archivo de forma segura…");
@@ -186,20 +189,41 @@
       const body = new FormData();
       body.append("file", file);
       const response = await fetch(`${API_BASE_URL}/api/incidents/analyze`, { method: "POST", body, credentials: API_CREDENTIALS });
-      if (!response.ok) throw new Error(describeUploadError(response));
-      const data = await response.json();
-      if (!data || !data.analysis_id || !data.metrics) throw new Error("El servicio devolvió una respuesta incompleta. Inténtalo de nuevo.");
+      if (!response.ok) throw new UserFacingError(describeUploadError(response));
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new UserFacingError("El servicio devolvió una respuesta no válida. Inténtalo de nuevo.");
+      }
+      if (!data || typeof data.analysis_id !== "string" || !data.analysis_id || !data.metrics || typeof data.metrics !== "object" || Array.isArray(data.metrics)) {
+        throw new UserFacingError("El servicio devolvió una respuesta incompleta. Inténtalo de nuevo.");
+      }
+      const currentFile = fileInput.files && fileInput.files[0];
+      if (currentFile !== requestedFile) return;
       renderAnalysis(data);
       showStatus("Análisis completado. Los resultados muestran únicamente datos agregados.");
     } catch (error) {
-      showError(error instanceof TypeError ? "No se pudo conectar con el servicio de análisis. Verifica que esté disponible e inténtalo de nuevo." : error.message);
+      showError(error instanceof UserFacingError
+        ? error.message
+        : error instanceof TypeError
+          ? "No se pudo conectar con el servicio de análisis. Verifica que esté disponible e inténtalo de nuevo."
+          : "No se pudo completar el análisis. Inténtalo de nuevo o contacta con soporte.");
     } finally {
       processing = false;
       if (statusMessage.textContent === "Procesando el archivo de forma segura…") {
         setMessage(statusMessage, "");
       }
       submitButton.textContent = "Analizar archivo";
-      submitButton.disabled = !fileInput.files || fileInput.files.length === 0;
+      const currentFile = fileInput.files && fileInput.files[0];
+      submitButton.disabled = !currentFile;
+      // If the selection changed while the request was in flight, discard its
+      // result so stale data cannot replace the user's current selection.
+      if (currentFile !== requestedFile) {
+        analysisId = null;
+        resultsSection.hidden = true;
+        exportButton.disabled = true;
+      }
     }
   });
 
@@ -208,7 +232,7 @@
     exportButton.disabled = true;
     try {
       const response = await fetch(`${API_BASE_URL}/api/incidents/results/export?analysis_id=${encodeURIComponent(analysisId)}`, { credentials: API_CREDENTIALS });
-      if (!response.ok) throw new Error(response.status === 404 ? "El resultado ya no está disponible. Vuelve a analizar el archivo." : "No se pudo descargar el resultado. Inténtalo de nuevo.");
+      if (!response.ok) throw new UserFacingError(response.status === 404 ? "El resultado ya no está disponible. Vuelve a analizar el archivo." : "No se pudo descargar el resultado. Inténtalo de nuevo.");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -219,7 +243,11 @@
       link.remove();
       URL.revokeObjectURL(url);
     } catch (error) {
-      showError(error instanceof TypeError ? "No se pudo conectar con el servicio para descargar el resultado." : error.message);
+      showError(error instanceof UserFacingError
+        ? error.message
+        : error instanceof TypeError
+          ? "No se pudo conectar con el servicio para descargar el resultado."
+          : "No se pudo descargar el resultado. Inténtalo de nuevo o contacta con soporte.");
     } finally {
       exportButton.disabled = !analysisId;
     }

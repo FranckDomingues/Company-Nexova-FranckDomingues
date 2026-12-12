@@ -1,6 +1,8 @@
 """Regression tests for Nexova incident analysis."""
 
 import csv
+import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -163,6 +165,62 @@ class TestIncidentAnalyzer(unittest.TestCase):
 
             with self.assertRaises(ValueError):
                 analyze(path)
+
+    def run_cli(self, source, *, cwd, input_text=""):
+        environment = os.environ.copy()
+        environment["PYTHONPATH"] = str(SCRIPTS)
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "analyze.py"), str(source)],
+            cwd=cwd,
+            env=environment,
+            input=input_text,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_cli_missing_file_has_sanitized_nonzero_exit(self):
+        with TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.csv"
+            result = self.run_cli(missing, cwd=directory)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Analysis failed: FileNotFoundError", result.stderr)
+        self.assertNotIn(str(missing), result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_cli_malformed_csv_has_nonzero_exit(self):
+        with TemporaryDirectory() as directory:
+            malformed = Path(directory) / "malformed.csv"
+            malformed.write_text("unexpected,headers\na,b\n", encoding="utf-8")
+            result = self.run_cli(malformed, cwd=directory)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Analysis failed: ValueError", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_cli_eof_and_export_io_failure_have_nonzero_exit(self):
+        with TemporaryDirectory() as directory:
+            eof_result = self.run_cli(self.source, cwd=directory)
+            output_directory = Path(directory) / "results.csv"
+            output_directory.mkdir()
+            io_result = self.run_cli(
+                self.source, cwd=directory, input_text="y\n"
+            )
+
+        self.assertEqual(eof_result.returncode, 1)
+        self.assertIn("no response available", eof_result.stderr)
+        self.assertEqual(io_result.returncode, 1)
+        self.assertIn("Analysis failed: IsADirectoryError", io_result.stderr)
+        self.assertNotIn("Traceback", io_result.stderr)
+
+    def test_cli_success_has_zero_exit(self):
+        with TemporaryDirectory() as directory:
+            result = self.run_cli(self.source, cwd=directory, input_text="n\n")
+
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "")
+        self.assertIn("NEXOVA — SUPPORT TICKET ANALYSIS", result.stdout)
 
     def test_export(self):
         summary = analyze(self.source)

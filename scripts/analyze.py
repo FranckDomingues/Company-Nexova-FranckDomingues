@@ -3,6 +3,8 @@
 import argparse
 import csv
 import re
+import os
+import tempfile
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -166,10 +168,26 @@ def metrics(summary):
 
 
 def export_csv(result, destination):
-    with destination.open("w", encoding="utf-8", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(["metric", "value"])
-        writer.writerows(result)
+    """Write aggregate metrics atomically to avoid leaving partial exports."""
+    destination = Path(destination)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", newline="", suffix=".tmp",
+            prefix=".nexova-analysis-", dir=destination.parent, delete=False,
+        ) as file:
+            temporary_path = Path(file.name)
+            writer = csv.writer(file)
+            writer.writerow(["metric", "value"])
+            writer.writerows(result)
+        os.replace(temporary_path, destination)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            try:
+                temporary_path.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def main():
@@ -199,6 +217,8 @@ def main():
 
     except (OSError, ValueError, csv.Error) as error:
         parser.exit(1, f"Analysis failed: {type(error).__name__}\n")
+    except EOFError:
+        parser.exit(1, "Analysis failed: no response available for export prompt.\n")
 
 
 if __name__ == "__main__":

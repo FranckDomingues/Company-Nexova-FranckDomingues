@@ -20,3 +20,7 @@ uis/backoffice/suppliers/coverage/
 services/api/data/*.db
 node_modules/
 .venv/
+
+# Error-handling audit (EH-01)
+__pycache__/
+*.py[cod]

@@ -27,7 +27,7 @@ cd services/api && uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 
 python -m http.server 5500 --bind 127.0.0.1 --directory uis/backoffice   # → http://127.0.0.1:5500/incidents-analysis/
 ```
 
-Select `incidents-analysis/incidents-nexova.csv`. In Codespaces the page maps its `-5500` host to `-8000` and the API allows exactly that origin with credentials. The in-memory result store has no per-user authorization; it is a demo, not production-ready.
+Select `incidents-analysis/incidents-nexova.csv`. Async loading/error/retry regressions (EH-01): `node uis/backoffice/incidents-analysis/tests/dashboard.test.js`; API errors on these endpoints use the sanitized `{"error": {"code", "message"}}` shape. In Codespaces the page maps its `-5500` host to `-8000` and the API allows exactly that origin with credentials. The in-memory result store has no per-user authorization; it is a demo, not production-ready.
 
 ## Centralized incident manager (`incidents/`)
 
