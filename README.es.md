@@ -25,7 +25,19 @@ _English version: [README.md](./README.md)._
 Almacenamiento: usuarios, perfiles y proveedores en TinyDB (`services/api/data/`); inventario en PostgreSQL
 (`DATABASE_URL`); incidencias en SQLite por defecto (`INCIDENTS_DATABASE_URL` para cambiarlo).
 
-## Cómo arrancarlo en local
+## Arrancar con Docker (recomendado)
+
+```bash
+docker compose up            # la primera vez construye las imágenes
+```
+
+Web http://localhost:3000 · backoffice http://localhost:3001/backoffice/ · API http://localhost:8000/docs.
+La configuración sale de [`.env.example`](./.env.example) (valores por defecto versionados, sin secretos) y la
+sobrescribe un `.env` opcional ignorado por Git. El código va montado: los cambios se recargan sin reconstruir. El
+backoffice llega a la API por la red de Compose como `http://api:8000`. Detalles:
+[`docs/evidence/ai-eng-container-project/`](./docs/evidence/ai-eng-container-project/README.md).
+
+## Cómo arrancarlo en local (sin Docker)
 
 Requisitos: Python 3.11+ con [uv](https://docs.astral.sh/uv/), Node.js 20+.
 

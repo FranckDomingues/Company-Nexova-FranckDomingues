@@ -25,7 +25,18 @@ _Spanish version: [README.es.md](./README.es.md)._
 Storage: users, profiles and suppliers in TinyDB (`services/api/data/`); inventory in PostgreSQL
 (`DATABASE_URL`); incidents in SQLite by default (`INCIDENTS_DATABASE_URL` to override).
 
-## Run it locally
+## Run with Docker (recommended)
+
+```bash
+docker compose up            # first run builds the images
+```
+
+Website http://localhost:3000 · backoffice http://localhost:3001/backoffice/ · API http://localhost:8000/docs.
+Configuration comes from [`.env.example`](./.env.example) (versioned defaults, no secrets), overridden by an
+optional git-ignored `.env`. Code is bind-mounted: edits reload without rebuilding. The backoffice reaches the API
+through the Compose network as `http://api:8000`. Details: [`docs/evidence/ai-eng-container-project/`](./docs/evidence/ai-eng-container-project/README.md).
+
+## Run it locally (without Docker)
 
 Requirements: Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node.js 20+.
 
