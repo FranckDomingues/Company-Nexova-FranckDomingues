@@ -14,3 +14,4 @@ venv/
 !.env.example
 /data/*.json
 *.egg-info/
+.DS_Store

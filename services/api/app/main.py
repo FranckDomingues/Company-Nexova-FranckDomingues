@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.incidents import router as incidents_router
 from app.routes.authentication import router as authentication_router
 from app.routes.password import router as password_router
 from app.routes.suppliers import router as suppliers_router
@@ -31,15 +32,26 @@ app = FastAPI(
     description="Nexova company API, including the supplier directory.",
 )
 
-allowed_origins = os.environ.get(
-    "API_ALLOWED_ORIGINS",
-    "http://127.0.0.1:5500,http://localhost:5500",
-).split(",")
+allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get(
+        "API_ALLOWED_ORIGINS",
+        "http://127.0.0.1:5500,http://localhost:5500",
+    ).split(",")
+    if origin.strip()
+]
+# Incident dashboard in Codespaces: allow only the exact forwarded dashboard origin
+# (port 5500); credentials are needed there for the private port-forwarding session.
+codespace_name = os.getenv("CODESPACE_NAME")
+forwarding_domain = os.getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+if codespace_name and forwarding_domain:
+    allowed_origins.append(f"https://{codespace_name}-5500.{forwarding_domain}")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in allowed_origins if origin.strip()],
+    allow_origins=allowed_origins,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
+    allow_credentials=bool(codespace_name and forwarding_domain),
 )
 
 app.include_router(authentication_router)
@@ -47,6 +59,7 @@ app.include_router(password_router)
 app.include_router(users_router)
 app.include_router(suppliers_router)
 app.include_router(inventory_router)
+app.include_router(incidents_router)
 
 
 @app.get("/health", tags=["Health"])

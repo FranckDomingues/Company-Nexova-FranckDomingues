@@ -12,3 +12,6 @@ uis/backoffice/suppliers/coverage/
 .env
 .env.*
 !.env.example
+
+# Nexova incident analyzer generated files
+/results.csv
