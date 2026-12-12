@@ -36,6 +36,8 @@ function makeDashboard(fetchImpl) {
     encodeURIComponent, console, process,
   };
   const script = fs.readFileSync(path.join(__dirname, "..", "dashboard.js"), "utf8");
+  const statusScript = fs.readFileSync(path.join(__dirname, "..", "..", "shared", "status.js"), "utf8");
+  vm.runInNewContext(statusScript, context, { filename: "status.js" });
   vm.runInNewContext(script, context, { filename: "dashboard.js" });
   return { get, elements };
 }
