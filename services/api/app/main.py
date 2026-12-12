@@ -6,6 +6,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.incidents import router as incidents_router
+from app.incidents.database import create_schema as create_incident_schema
+from app.incidents.router import router as incident_manager_router
 from app.routes.authentication import router as authentication_router
 from app.routes.password import router as password_router
 from app.routes.suppliers import router as suppliers_router
@@ -22,6 +24,8 @@ async def lifespan(app: FastAPI):
     # when DATABASE_URL is configured, initialize the registered schema at startup.
     if os.environ.get("DATABASE_URL", "").strip():
         SQLModel.metadata.create_all(get_engine())
+    # Incident manager: its own store (SQLite by default, INCIDENTS_DATABASE_URL to override).
+    create_incident_schema()
     yield
 
 
@@ -60,6 +64,7 @@ app.include_router(users_router)
 app.include_router(suppliers_router)
 app.include_router(inventory_router)
 app.include_router(incidents_router)
+app.include_router(incident_manager_router)
 
 
 @app.get("/health", tags=["Health"])

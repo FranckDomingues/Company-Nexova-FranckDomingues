@@ -18,13 +18,17 @@ API CORS origins can be adjusted using the comma-separated `API_ALLOWED_ORIGINS`
 
 The directory supports country/category filters, supplier creation, rate updates and status changes. The existing public `uis/website` remains untouched.
 
-## Incident analysis dashboard (`incidents/`)
+## Incident analysis dashboard (`incidents-analysis/`)
 
-Dependency-free page from the incident-analysis milestone, now under `uis/backoffice/incidents/` (it used to be the backoffice root). It uploads the chosen CSV only to the local API (`POST /api/incidents/analyze`) and downloads aggregate rows from `GET /api/incidents/results/export?analysis_id=…` as `results.csv`; it renders only aggregates returned by the backend. The analyzer itself is `scripts/analyze.py` (tests in `scripts/tests/`).
+Dependency-free page from the incident-analysis milestone, now under `uis/backoffice/incidents-analysis/` (it used to be the backoffice root). It uploads the chosen CSV only to the local API (`POST /api/incidents/analyze`) and downloads aggregate rows from `GET /api/incidents/results/export?analysis_id=…` as `results.csv`; it renders only aggregates returned by the backend. The analyzer itself is `scripts/analyze.py` (tests in `scripts/tests/`).
 
 ```sh
 cd services/api && uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-python -m http.server 5500 --bind 127.0.0.1 --directory uis/backoffice   # → http://127.0.0.1:5500/incidents/
+python -m http.server 5500 --bind 127.0.0.1 --directory uis/backoffice   # → http://127.0.0.1:5500/incidents-analysis/
 ```
 
 Select `incidents-analysis/incidents-nexova.csv`. In Codespaces the page maps its `-5500` host to `-8000` and the API allows exactly that origin with credentials. The in-memory result store has no per-user authorization; it is a demo, not production-ready.
+
+## Centralized incident manager (`incidents/`)
+
+Framework-free operations UI (overview, filtered queue, validated registration form) for the incident CRUD API (`/api/incidents`). It calls `http://127.0.0.1:8000/api` by default (override with `window.NEXOVA_API_URL` or `?api=`). Details and interaction tests: [incidents/README.md](incidents/README.md) (`cd uis/backoffice/incidents && npm ci && npm test`).

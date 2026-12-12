@@ -61,3 +61,20 @@ Interactive OpenAPI documentation is available at `/docs` while the API is runni
 ## AUTH-01 verification
 
 For a clean-clone instructor walkthrough, isolated TinyDB/password-hash bootstrap, complete automated suite, and Swagger steps, see [the AUTH-01 testing guide](../../docs/AUTH-01-TESTING.md). The evidence checklist is in [docs/evidence/auth-01.md](../../docs/evidence/auth-01.md).
+
+## Centralized incident manager (`/api/incidents`)
+
+Code: `app/incidents/` (models, SQLAlchemy ORM with DB-level check constraints, router). It has its own store: SQLite at `services/api/data/incidents.db` by default, created on startup; set `INCIDENTS_DATABASE_URL` for another database (e.g. `postgresql+psycopg://…`). It intentionally ignores `DATABASE_URL`, which belongs to the inventory PostgreSQL.
+
+- `POST /api/incidents` · `GET /api/incidents?status=&origin=&branch=&category=` · `GET /api/incidents/{id}` · `PATCH /api/incidents/{id}/status` · `GET /api/incidents/summary`
+- Lifecycle: `open → in_progress → resolved`, `open | in_progress → discarded`.
+- Error contract (these routes only): validation → 400 with `field_errors`, missing ID → 404, unexpected → sanitized 500.
+
+Seed the historical CSV (idempotent; validation shared with `packages/shared`):
+
+```bash
+mkdir -p services/api/data
+sqlite3 services/api/data/incidents.db < infra/migrations/0001_create_incidents.sql   # optional explicit schema
+cd services/api && uv run python ../../scripts/seed_incidents.py   # rerun → 0 inserted, 96 duplicates
+```
+

@@ -15,3 +15,8 @@ uis/backoffice/suppliers/coverage/
 
 # Nexova incident analyzer generated files
 /results.csv
+
+# Centralized incident manager (local SQLite) and JS deps
+services/api/data/*.db
+node_modules/
+.venv/

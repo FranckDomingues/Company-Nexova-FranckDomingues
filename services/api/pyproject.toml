@@ -12,8 +12,10 @@ dependencies = [
     "fastapi>=0.115.0",
     "libpass[bcrypt]>=1.9.4",
     "psycopg2-binary>=2.9.13",
+    "psycopg[binary]>=3.2,<4",
     "python-jose[cryptography]>=3.5.0",
     "python-multipart>=0.0.33",
+    "sqlalchemy>=2.0,<3",
     "sqlmodel>=0.0.50",
     "tinydb>=4.8.2",
     "uvicorn[standard]>=0.30.0",
@@ -33,7 +35,7 @@ seed = "app.seed:main"
 include = ["app*"]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", "../../packages/shared"]
 testpaths = ["tests"]
 markers = [
     "postgres_integration: requires an explicitly allowlisted isolated PostgreSQL database",
