@@ -1,10 +1,11 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-from app.database import Base, get_session
+from app.incidents.database import Base, get_session
 from app.main import app
-from app.orm import IncidentRecord
+from app.incidents.orm import IncidentRecord
 
 engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 TestingSession = sessionmaker(bind=engine, expire_on_commit=False)
@@ -12,10 +13,17 @@ Base.metadata.create_all(engine)
 def override_session():
     with TestingSession() as session:
         yield session
-app.dependency_overrides[get_session] = override_session
 client = TestClient(app)
-def setup_function():
+
+
+@pytest.fixture(autouse=True)
+def isolated_incident_db():
+    # Installed per test: other modules clear app.dependency_overrides, and without this the
+    # requests would silently hit the developer's SQLite file instead of the in-memory engine.
     Base.metadata.drop_all(engine); Base.metadata.create_all(engine)
+    app.dependency_overrides[get_session] = override_session
+    yield
+    app.dependency_overrides.pop(get_session, None)
 def payload(**changes):
     result = {"title": "Access failure", "description": "Unable to log in", "category": "technical_failure", "origin": "customer", "branch": "central"}; result.update(changes); return result
 
@@ -53,7 +61,7 @@ def test_seed_summary_totals_and_idempotency(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location('seed_incidents', root / 'scripts' / 'seed_incidents.py')
     seed_module = importlib.util.module_from_spec(spec); spec.loader.exec_module(seed_module)
     db_url = f"sqlite:///{tmp_path / 'seed.db'}"
-    monkeypatch.setenv('DATABASE_URL', db_url)
+    monkeypatch.setenv('INCIDENTS_DATABASE_URL', db_url)
     # Seed uses a dedicated SQLite URL so this remains isolated from local development data.
     first = seed_module.seed()
     second = seed_module.seed()
@@ -63,7 +71,7 @@ def test_seed_summary_totals_and_idempotency(tmp_path, monkeypatch):
     assert first['invalid_reason:Invalid or missing email'] == 1
     assert first['invalid_reason:Closed ticket, no score'] == 1
     assert (second['inserted'], second['duplicates'], second['invalid']) == (0, 96, 4)
-    from app.database import engine_for
+    from app.incidents.database import engine_for
     with engine_for(db_url).connect() as connection:
         status = dict(connection.execute(select(IncidentRecord.status, func.count()).group_by(IncidentRecord.status)).all())
         category = dict(connection.execute(select(IncidentRecord.category, func.count()).group_by(IncidentRecord.category)).all())
@@ -74,8 +82,7 @@ def test_seed_summary_totals_and_idempotency(tmp_path, monkeypatch):
 def test_database_failures_return_sanitized_500(monkeypatch):
     def fail_query(*args, **kwargs):
         raise RuntimeError('secret db internals')
-    from app import main
-    from app.database import get_session
+    from app.incidents.database import get_session
     class BrokenSession:
         def scalars(self, query):
             fail_query()

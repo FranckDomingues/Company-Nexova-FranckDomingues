@@ -4,8 +4,8 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import Base
-from app.models import Branch, IncidentCategory, IncidentOrigin, IncidentStatus
+from app.incidents.database import Base
+from app.incidents.models import Branch, IncidentCategory, IncidentOrigin, IncidentStatus
 
 
 class IncidentRecord(Base):
@@ -33,7 +33,7 @@ class IncidentRecord(Base):
 
 
 def to_incident(record: IncidentRecord):
-    from app.models import Incident
+    from app.incidents.models import Incident
     return Incident.model_validate({
         "id": record.id, "title": record.title, "description": record.description,
         "category": record.category, "status": record.status, "origin": record.origin,

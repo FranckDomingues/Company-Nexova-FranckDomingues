@@ -1,70 +1,100 @@
-"""Validated incident domain models."""
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class IncidentCategory(str, Enum):
-    TECHNICAL_FAILURE = "technical_failure"
-    PROCESS_ERROR = "process_error"
-    CLIENT_COMPLAINT = "client_complaint"
-    CANDIDATE_ISSUE = "candidate_issue"
-    STAFF_ISSUE = "staff_issue"
-    SLA_BREACH = "sla_breach"
-    DATA_QUALITY = "data_quality"
-    OTHER = "other"
+class Country(str, Enum):
+    SPAIN = "Spain"
+    USA = "USA"
 
 
-class IncidentStatus(str, Enum):
-    OPEN = "open"
-    IN_PROGRESS = "in_progress"
-    RESOLVED = "resolved"
-    DISCARDED = "discarded"
+class SupplierStatus(str, Enum):
+    ACTIVE = "active"
+    SUSPENDED = "suspended"
 
 
-class IncidentOrigin(str, Enum):
-    CUSTOMER = "customer"
-    BRANCH = "branch"
-    INTERNAL = "internal"
+class SupplierCategory(str, Enum):
+    JOB_BOARDS = "job_boards"
+    ATS_SOFTWARE = "ats_software"
+    ASSESSMENT_TOOLS = "assessment_tools"
+    TRAINING_PLATFORMS = "training_platforms"
+    PAYROLL_AND_HR_SOFTWARE = "payroll_and_hr_software"
+    VIDEO_INTERVIEW = "video_interview"
+    BACKGROUND_CHECK = "background_check"
+    OFFICE_AND_FACILITIES = "office_and_facilities"
+    IT_AND_SOFTWARE_LICENSES = "it_and_software_licenses"
 
 
-class Branch(str, Enum):
-    CENTRAL = "central"
-    VALENCIA_OPERATIONS = "valencia_operations"
-    MIAMI_OFFICE = "miami_office"
-    REMOTE = "remote"
+class Currency(str, Enum):
+    EUR = "EUR"
+    USD = "USD"
 
 
-class IncidentCreate(BaseModel):
+PositiveRate = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+
+
+class SupplierInput(BaseModel):
+    """Client-provided supplier fields; timestamps and IDs are server-owned."""
+
     model_config = ConfigDict(extra="forbid")
-    title: Annotated[str, Field(min_length=1, max_length=120)]
-    description: Annotated[str, Field(min_length=1)]
-    category: IncidentCategory
-    status: IncidentStatus = IncidentStatus.OPEN
-    origin: IncidentOrigin
-    branch: Branch
 
-    @field_validator("title", "description")
+    name: Annotated[str, Field(min_length=1)]
+    country: Country
+    categories: Annotated[list[SupplierCategory], Field(min_length=1)]
+    monthly_rate: PositiveRate
+    currency: Currency
+    status: SupplierStatus
+    contract_renewal_date: str | None = None
+    contact_email: str | None = None
+    notes: str | None = None
+
+    @field_validator("name")
     @classmethod
-    def non_blank(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("This field is required.")
+    def name_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("name must not be blank")
+        return value.strip()
+
+    @field_validator("contract_renewal_date")
+    @classmethod
+    def renewal_date_must_be_iso_date(cls, value: str | None) -> str | None:
+        if value is not None:
+            try:
+                datetime.strptime(value, "%Y-%m-%d")
+            except ValueError as exc:
+                raise ValueError("contract_renewal_date must use YYYY-MM-DD") from exc
+            if len(value) != 10:
+                raise ValueError("contract_renewal_date must use YYYY-MM-DD")
         return value
 
+    @model_validator(mode="after")
+    def currency_must_match_country(self) -> "SupplierInput":
+        expected = Currency.EUR if self.country is Country.SPAIN else Currency.USD
+        if self.currency is not expected:
+            raise ValueError(f"currency for {self.country.value} must be {expected.value}")
+        return self
 
-class Incident(IncidentCreate):
+
+class Supplier(SupplierInput):
     id: int
-    created_at: datetime
     updated_at: datetime
 
 
-class IncidentStatusUpdate(BaseModel):
+class SupplierCreate(SupplierInput):
+    pass
+
+
+class SupplierRateUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    status: IncidentStatus
+    monthly_rate: PositiveRate
 
 
-def utc_now() -> datetime:
+class SupplierStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: SupplierStatus
+
+
+def system_timestamp() -> datetime:
     return datetime.now(timezone.utc)

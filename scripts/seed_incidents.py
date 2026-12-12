@@ -13,9 +13,9 @@ sys.path.insert(0, str(ROOT / "packages" / "shared"))
 sys.path.insert(0, str(ROOT / "services" / "api"))
 
 from nexova_shared.csv_validation import FIELDS, validate_csv_row  # noqa: E402
-from app.database import create_schema, get_session_factory  # noqa: E402
-from app.models import Branch, IncidentCategory, IncidentOrigin, IncidentStatus  # noqa: E402
-from app.orm import IncidentRecord  # noqa: E402
+from app.incidents.database import create_schema, get_session_factory  # noqa: E402
+from app.incidents.models import Branch, IncidentCategory, IncidentOrigin, IncidentStatus  # noqa: E402
+from app.incidents.orm import IncidentRecord  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
 CSV_CATEGORY_MAP = {
