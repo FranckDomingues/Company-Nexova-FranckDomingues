@@ -18,20 +18,19 @@ jobs:
         run: python -m pip install pandas
       - name: Run CSV safety regression tests
         run: python -m unittest discover -s skills/data-analysis/tests -v
-      - name: Install API dependencies
-        run: python -m pip install -e "services/api[dev]" pandas
-      - name: Install shared incident validation package
-        run: python -m pip install -e packages/shared
+      - uses: astral-sh/setup-uv@v6
+      - name: Install API dependencies exactly from services/api/uv.lock
+        run: cd services/api && uv sync --frozen --all-extras
       - name: Run API (pytest; live Supabase/Resend tests skip without .env), incident analyzer, and original CSV regressions
         run: |
-          (cd services/api && python -m pytest -q)
+          (cd services/api && uv run pytest -q)
           python -m unittest discover -s scripts/tests -v
           python -m unittest discover -s skills/data-analysis/tests -v
       - name: Run dashboard async regressions
         run: node uis/backoffice/incidents-analysis/tests/dashboard.test.js
       - name: Check Python and JavaScript syntax
         run: |
-          python -m py_compile skills/data-analysis/scripts/pandas_clean.py skills/data-analysis/tests/test_pandas_clean.py scripts/analyze.py scripts/tests/test_analyze.py services/api/app/main.py services/api/app/api/routes/incidents.py services/api/app/notifications/incident_webhook.py services/api/tests/test_incidents_api.py services/api/tests/test_incident_webhook.py
+          services/api/.venv/bin/python -m py_compile skills/data-analysis/scripts/pandas_clean.py skills/data-analysis/tests/test_pandas_clean.py scripts/analyze.py scripts/tests/test_analyze.py services/api/app/main.py services/api/app/api/routes/incidents.py services/api/app/notifications/incident_webhook.py services/api/tests/test_incidents_api.py services/api/tests/test_incident_webhook.py
           node --check uis/website/validation.js
           node --check uis/backoffice/incidents-analysis/dashboard.js
           node --check uis/backoffice/incidents-analysis/tests/dashboard.test.js
