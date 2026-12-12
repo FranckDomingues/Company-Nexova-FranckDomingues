@@ -7,3 +7,8 @@
 # Frontend build, dependencies, and test output
 uis/backoffice/suppliers/node_modules/
 uis/backoffice/suppliers/coverage/
+
+# Secrets: never commit environment files (AUTH-03). Templates stay tracked.
+.env
+.env.*
+!.env.example

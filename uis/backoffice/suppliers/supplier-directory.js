@@ -1,12 +1,30 @@
 (() => {
   const API_BASE = window.NEXOVA_API_URL || 'http://127.0.0.1:8000';
-  const { categories, labelFor, escapeHtml, currencyLabel, isRenewalSoon } = window.NexovaSupplierUtils;
-  const auth = window.NexovaAuth.createAuthSession({ apiBase: API_BASE });
-  const loginGate = document.querySelector('#login-gate');
-  const loginForm = document.querySelector('#login-form');
-  const loginError = document.querySelector('#login-error');
-  const authenticatedApp = document.querySelector('#authenticated-app');
+  // AUTH-02: private page guarded by NexovaAuth (JWT in localStorage, validated with GET /auth/me).
+  const LOGIN_PATH = '/backoffice/login';
+  const SELF_PATH = '/backoffice/';
+  const authStatus = document.querySelector('#auth-status');
+  const main = document.querySelector('#main');
   const accountTools = document.querySelector('#account-tools');
+  if (!window.NexovaAuth) {
+    authStatus.textContent = 'No se pudo cargar el módulo de autenticación. Recarga la página.';
+    authStatus.setAttribute('role', 'alert');
+    return;
+  }
+  if (!window.NexovaSupplierUtils) {
+    authStatus.textContent = 'No se pudieron cargar las utilidades del directorio. Recarga la página.';
+    authStatus.setAttribute('role', 'alert');
+    return;
+  }
+  // Pure, unit-tested helpers (suppliers/src/supplier-utils.ts → dist/supplier-utils.js).
+  const { categories, labelFor, escapeHtml, currencyLabel, isRenewalSoon } = window.NexovaSupplierUtils;
+  const session = window.NexovaAuth.createAuthSession({ apiBase: API_BASE });
+  function redirectToLogin(reason) {
+    session.logout();
+    const params = new URLSearchParams({ next: SELF_PATH });
+    if (reason) params.set('reason', reason);
+    window.location.replace(`${LOGIN_PATH}?${params}`);
+  }
   const rows = document.querySelector('#supplier-rows');
   const countryFilter = document.querySelector('#country-filter');
   const categoryFilter = document.querySelector('#category-filter');
@@ -16,48 +34,25 @@
   const rateDialog = document.querySelector('#rate-dialog');
   let suppliers = [];
   let editingRateId = null;
-  function showAuthenticatedApp(account) {
-    loginGate.hidden = true;
-    authenticatedApp.hidden = false;
-    accountTools.hidden = false;
-    document.querySelector('#account-email').textContent = account.email;
-  }
-  function showLoginGate() {
-    auth.logout();
-    loginGate.hidden = false;
-    authenticatedApp.hidden = true;
-    accountTools.hidden = true;
-    rows.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Inicia sesión para consultar proveedores.</td></tr>';
-  }
-  loginForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    loginError.textContent = '';
-    const data = new FormData(loginForm);
-    try {
-      const account = await auth.login({ username: data.get('username'), password: data.get('password') });
-      loginForm.reset();
-      showAuthenticatedApp(account);
-      await load();
-    } catch (error) {
-      loginError.textContent = error.message;
-    }
-  });
-  document.querySelector('#logout-button').addEventListener('click', () => {
-    showLoginGate();
-    showMessage('Sesión cerrada.');
-  });
   function showMessage(text, isError = false) {
     message.textContent = text;
     message.className = `mt-5 rounded-md border px-4 py-3 text-sm ${isError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`;
   }
   async function api(path, options = {}) {
-    const authorization = auth.getAuthorizationHeader();
-    if (!authorization) { showLoginGate(); throw new Error('Tu sesión ha expirado. Inicia sesión de nuevo.'); }
-    const response = await fetch(`${API_BASE}${path}`, { ...options, headers: { 'Content-Type': 'application/json', Authorization: authorization, ...(options.headers || {}) } });
-    if (response.status === 401) {
-      showLoginGate();
-      throw new Error('La sesión ya no es válida. Inicia sesión de nuevo.');
+    const authorization = session.getAuthorizationHeader();
+    if (!authorization) { redirectToLogin('session'); throw new Error('Tu sesión no es válida o ha caducado.'); }
+    let response;
+    try {
+      response = await fetch(`${API_BASE}${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}), Authorization: authorization } });
+    } catch {
+      throw new Error('No se pudo conectar con la API de Nexova. Comprueba tu conexión e inténtalo de nuevo.');
     }
+    if (response.status === 401) {
+      // Only invalidate if the rejected token is still the current one (a newer login wins).
+      if (session.getAuthorizationHeader() === authorization) redirectToLogin('session');
+      throw new Error('Tu sesión no es válida o ha caducado. Inicia sesión de nuevo.');
+    }
+    if (response.status === 403) throw new Error('Tu cuenta no tiene permisos para el directorio de proveedores (requiere rol manager o admin).');
     if (!response.ok) {
       let detail = `Error de API (${response.status})`;
       try { const payload = await response.json(); detail = Array.isArray(payload.detail) ? payload.detail.map(e => `${e.loc.slice(1).join('.')}: ${e.msg}`).join('; ') : payload.detail || detail; } catch { /* response without JSON */ }
@@ -85,7 +80,7 @@
   }
   async function load() {
     try { suppliers = await api('/suppliers'); render(); }
-    catch (error) { rows.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-rose-700">No se pudo cargar el directorio. Comprueba que la API esté disponible.</td></tr>'; showMessage(error.message, true); }
+    catch (error) { rows.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-rose-700">No se pudo cargar el directorio.</td></tr>'; showMessage(error.message, true); }
   }
   for (const select of [categoryFilter, form.elements.categories]) {
     for (const [value, label] of categories) { const option = document.createElement('option'); option.value = value; option.textContent = label; select.append(option); }
@@ -123,5 +118,31 @@
       suppliers = suppliers.map(s => s.id === updated.id ? updated : s); rateDialog.close(); rateForm.reset(); render(); showMessage(`Tarifa de ${updated.name} actualizada.`);
     } catch (error) { document.querySelector('#rate-error').textContent = error.message; }
   });
-  showLoginGate();
+  accountTools?.querySelector('[data-logout]')?.addEventListener('click', () => {
+    session.logout();
+    window.location.replace(`${LOGIN_PATH}?reason=logout`);
+  });
+  // Logged out in another tab: leave immediately.
+  window.addEventListener('storage', event => {
+    if ((event.key === null || event.key === window.NexovaAuth.TOKEN_STORAGE_KEY) && !session.getAuthorizationHeader()) redirectToLogin();
+  });
+  async function start() {
+    if (!session.getAuthorizationHeader()) { redirectToLogin(); return; }
+    let account;
+    try { account = await session.verify(); }
+    catch (error) {
+      authStatus.textContent = `No se pudo verificar tu sesión: ${error.message}`;
+      authStatus.setAttribute('role', 'alert');
+      return;
+    }
+    if (!account) { redirectToLogin('session'); return; }
+    authStatus.hidden = true;
+    main.hidden = false;
+    if (accountTools) {
+      accountTools.hidden = false;
+      accountTools.querySelector('[data-account-email]').textContent = account.email;
+    }
+    await load();
+  }
+  start();
 })();

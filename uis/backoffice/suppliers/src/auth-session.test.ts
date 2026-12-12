@@ -48,10 +48,10 @@ describe('in-memory auth session', () => {
     const session = createAuthSession({ apiBase: 'https://api.example.test', fetcher, now: () => 1000 });
     await expect(session.login({ username: ' person@example.com ', password: 'secret' })).resolves.toEqual(account);
     expect(fetcher).toHaveBeenNthCalledWith(1, 'https://api.example.test/auth/login', expect.objectContaining({
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      method: 'POST', headers: expect.objectContaining({ 'Content-Type': 'application/x-www-form-urlencoded' }),
       body: 'username=person%40example.com&password=secret',
     }));
-    expect(fetcher).toHaveBeenNthCalledWith(2, 'https://api.example.test/auth/me', { headers: { Authorization: `Bearer ${validToken}` } });
+    expect(fetcher).toHaveBeenNthCalledWith(2, 'https://api.example.test/auth/me', { headers: expect.objectContaining({ Authorization: `Bearer ${validToken}` }) });
     expect(session.account).toEqual(account);
     expect(session.getAuthorizationHeader()).toBe(`Bearer ${validToken}`);
   });
@@ -75,7 +75,7 @@ describe('in-memory auth session', () => {
 
   test('rejects login API failures and malformed token responses', async () => {
     const apiFailure = createAuthSession({ apiBase: '', fetcher: jest.fn().mockResolvedValue(response({ detail: 'bad credentials' }, 401)) });
-    await expect(apiFailure.login({ username: 'person@example.com', password: 'bad' })).rejects.toThrow('bad credentials');
+    await expect(apiFailure.login({ username: 'person@example.com', password: 'bad' })).rejects.toThrow(/incorrectos/); // AUTH-02: backend detail is never echoed
     const malformed = createAuthSession({ apiBase: '', fetcher: jest.fn().mockResolvedValue(response({ token_type: 'bearer' })) });
     await expect(malformed.login({ username: 'person@example.com', password: 'x' })).rejects.toThrow(/token Bearer/);
     const expired = createAuthSession({ apiBase: '', now: () => 2000, fetcher: jest.fn().mockResolvedValue(response({ access_token: validToken })) });
@@ -88,7 +88,7 @@ describe('in-memory auth session', () => {
   test('rejects /auth/me failures or malformed account and clears token', async () => {
     const authFailure = createAuthSession({ apiBase: '', now: () => 1000, fetcher: jest.fn()
       .mockResolvedValueOnce(response({ access_token: validToken })).mockResolvedValueOnce(response({ detail: 'inactive' }, 401)) });
-    await expect(authFailure.login({ username: 'person@example.com', password: 'x' })).rejects.toThrow('inactive');
+    await expect(authFailure.login({ username: 'person@example.com', password: 'x' })).rejects.toThrow(/rechazó el token/); // AUTH-02 message for a token /auth/me refuses
     expect(authFailure.getAuthorizationHeader()).toBeNull();
     const malformedAccount = createAuthSession({ apiBase: '', now: () => 1000, fetcher: jest.fn()
       .mockResolvedValueOnce(response({ access_token: validToken })).mockResolvedValueOnce(response({ email: 'x' })) });
