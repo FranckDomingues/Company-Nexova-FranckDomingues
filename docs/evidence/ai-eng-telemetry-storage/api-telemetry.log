@@ -1,0 +1,7 @@
+[telemetry] received 6, stored 6, rejected 0: page_viewed, page_load_measured, page_viewed, page_viewed, order_form_started, form_validation_failed (endpoint=http://localhost:8000/telemetry/events)
+[telemetry] received 12, stored 12, rejected 0: page_viewed, page_load_measured, page_viewed, page_viewed, order_form_started, inbound_order_created, page_viewed, page_viewed, order_form_started, outbound_order_created, stock_threshold_triggered, frontend_error_captured (endpoint=http://localhost:8000/telemetry/events)
+[telemetry] received 6, stored 2, rejected 4: page_viewed, api_request_failed (endpoint=http://localhost:8000/telemetry/events)
+[telemetry] rejected #2 page_viewed: $.properties.email: not in the allowlist
+[telemetry] rejected #3 inbound_order_created: $.userId: expected string; $.properties.currency: not the expected constant
+[telemetry] rejected #4 made_up_event: event_type: not in the approved catalogue
+[telemetry] rejected #5 order_form_started: $.userId: expected string

@@ -1,0 +1,115 @@
+{
+  "events": [
+    {
+      "eventId": "07fe22a3-c89c-4838-9898-c9c5c651a4cc",
+      "timestamp": "2026-12-13T09:30:00.000Z",
+      "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+      "userId": null,
+      "event_type": "page_viewed",
+      "schemaVersion": "1.0.0",
+      "requestId": "601bd152-f3b2-4561-8e31-2e38c3222589",
+      "source": "backoffice_web",
+      "environment": "test",
+      "appVersion": "curl-09",
+      "properties": {
+        "route_section": "products",
+        "previous_section": null,
+        "ui_language": "es",
+        "viewport_class": "desktop"
+      }
+    },
+    {
+      "eventId": "4ac4fb17-1bfc-4ad7-9360-cbe9064ce36c",
+      "timestamp": "2026-12-13T09:30:00.000Z",
+      "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+      "userId": null,
+      "event_type": "api_request_failed",
+      "schemaVersion": "1.0.0",
+      "requestId": "15d68ad4-caa6-468b-87c0-8a5b4b65dd8c",
+      "source": "backoffice_web",
+      "environment": "test",
+      "appVersion": "curl-09",
+      "properties": {
+        "route_template": "/inventory/products",
+        "http_method": "GET",
+        "http_status": 503,
+        "failure_kind": "server_error",
+        "duration_ms": 812,
+        "suppressed_count": 0
+      }
+    },
+    {
+      "eventId": "4985309b-a899-4e52-8209-3c97c5b7756f",
+      "timestamp": "2026-12-13T09:30:00.000Z",
+      "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+      "userId": null,
+      "event_type": "page_viewed",
+      "schemaVersion": "1.0.0",
+      "requestId": "481331a8-facb-4ec4-9a11-b5e2789fe91e",
+      "source": "backoffice_web",
+      "environment": "test",
+      "appVersion": "curl-09",
+      "properties": {
+        "route_section": "products",
+        "previous_section": null,
+        "ui_language": "es",
+        "viewport_class": "desktop",
+        "email": "someone@example.com"
+      }
+    },
+    {
+      "eventId": "510d4296-c58e-4785-80b8-36d40181aa85",
+      "timestamp": "2026-12-13T09:30:00.000Z",
+      "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+      "userId": null,
+      "event_type": "inbound_order_created",
+      "schemaVersion": "1.0.0",
+      "requestId": "78403a72-de00-4c1a-9058-e92960dbb825",
+      "source": "backoffice_web",
+      "environment": "test",
+      "appVersion": "curl-09",
+      "properties": {
+        "office": "valencia",
+        "product_id": 1,
+        "product_category": "training_kit",
+        "programme_id": "liderazgo-basico",
+        "quantity": 2,
+        "currency": "USD",
+        "order_id": 1,
+        "supplier_id": 1,
+        "unit_cost_minor": 100,
+        "total_cost_minor": 200,
+        "stock_after": 2
+      }
+    },
+    {
+      "eventId": "06a259f7-5992-478d-85bc-f850990b8b4a",
+      "timestamp": "2026-12-13T09:30:00.000Z",
+      "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+      "userId": null,
+      "event_type": "made_up_event",
+      "schemaVersion": "1.0.0",
+      "requestId": "22028c37-dc9d-4673-b548-b805e66e2bd1",
+      "source": "backoffice_web",
+      "environment": "test",
+      "appVersion": "curl-09",
+      "properties": {}
+    },
+    {
+      "eventId": "e2c90e7e-05a0-43c8-9ece-b66e82c4d4e2",
+      "timestamp": "2026-12-13T09:30:00.000Z",
+      "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+      "userId": null,
+      "event_type": "order_form_started",
+      "schemaVersion": "1.0.0",
+      "requestId": "910bae25-a46c-4c2a-a46d-994d96cbbc0c",
+      "source": "backoffice_web",
+      "environment": "test",
+      "appVersion": "curl-09",
+      "properties": {
+        "form": "inbound_order",
+        "ui_language": "es"
+      }
+    }
+  ]
+}

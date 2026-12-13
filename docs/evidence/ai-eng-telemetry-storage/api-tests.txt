@@ -1,0 +1,40 @@
+$ env -u VIRTUAL_ENV uv run pytest -q --ignore=tests/test_inventory_postgres.py --ignore=tests/test_resend_live.py
+178 passed, 5 skipped, 2 warnings, 9 subtests passed in 31.67s
+
+$ TELEMETRY_PG_LOCAL_URL=postgresql+psycopg2://…@127.0.0.1:55432/nexova_local uv run pytest -v tests/test_telemetry_postgres_local.py   (local Docker PostgreSQL 16, never Supabase)
+tests/test_telemetry_postgres_local.py::test_table_has_the_eight_columns_three_indexes_and_rls PASSED [ 20%]
+tests/test_telemetry_postgres_local.py::test_mixed_batch_is_stored_with_one_insert_and_is_queryable_by_tags PASSED [ 40%]
+tests/test_telemetry_postgres_local.py::test_rows_are_immutable[UPDATE telemetry_events SET level = 'error'] PASSED [ 60%]
+tests/test_telemetry_postgres_local.py::test_rows_are_immutable[DELETE FROM telemetry_events] PASSED [ 80%]
+tests/test_telemetry_postgres_local.py::test_rows_are_immutable[TRUNCATE telemetry_events] PASSED [100%]
+========================= 5 passed, 1 warning in 0.40s =========================
+
+$ env -u VIRTUAL_ENV uv run pytest -v tests/test_telemetry_storage.py
+tests/test_telemetry_storage.py::test_valid_batch_is_stored_with_one_insert PASSED
+tests/test_telemetry_storage.py::test_tags_keep_the_allowlisted_properties_and_the_envelope PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad0-event_type pattern] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad1-naive timestamp] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad2-extra envelope key] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad3-missing requestId] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad4-e-mail as userId] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad5-not in the catalogue] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad6-key outside the allowlist] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad7-office/currency rule] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad8-required property] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad9-wrong source for the event] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[bad10-non-null sessionId] PASSED
+tests/test_telemetry_storage.py::test_invalid_events_are_rejected_one_by_one_and_the_rest_is_stored[not an object-not an object] PASSED
+tests/test_telemetry_storage.py::test_all_invalid_batch_inserts_nothing PASSED
+tests/test_telemetry_storage.py::test_unparseable_envelope_is_a_422[body0] PASSED
+tests/test_telemetry_storage.py::test_unparseable_envelope_is_a_422[body1] PASSED
+tests/test_telemetry_storage.py::test_unparseable_envelope_is_a_422[body2] PASSED
+tests/test_telemetry_storage.py::test_unparseable_envelope_is_a_422[body3] PASSED
+tests/test_telemetry_storage.py::test_rejections_are_logged_without_values PASSED
+tests/test_telemetry_storage.py::test_storage_failure_is_a_503_so_the_frontend_retries PASSED
+tests/test_telemetry_storage.py::test_anonymous_events_are_allowed PASSED
+tests/test_telemetry_storage.py::test_contract_validator_covers_every_schema_keyword_and_example PASSED
+tests/test_telemetry_storage.py::test_api_schema_copy_matches_the_plan PASSED
+tests/test_telemetry_storage.py::test_level_and_value_mappings_only_use_catalogued_events_and_properties PASSED
+tests/test_telemetry_storage.py::test_endpoint_is_read_from_the_environment PASSED
+tests/test_telemetry_storage.py::test_storage_mapping_matches_the_plan_section_13 PASSED
+======================== 27 passed, 1 warning in 0.40s =========================

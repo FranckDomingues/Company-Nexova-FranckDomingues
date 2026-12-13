@@ -1,0 +1,547 @@
+{
+  "query": "SELECT id, \"timestamp\", service, event_type, level, value, message, tags FROM telemetry_events\n            ORDER BY \"timestamp\", event_type",
+  "total_rows_in_table": 20,
+  "by_level": [
+    [
+      "error",
+      1
+    ],
+    [
+      "info",
+      17
+    ],
+    [
+      "warn",
+      2
+    ]
+  ],
+  "rows": [
+    {
+      "id": "e5b4b0f7-212d-4a6f-b791-a58047233937",
+      "timestamp": "2026-12-13T03:22:19.542000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=login",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": null,
+          "eventId": "648dea1f-7a99-4539-b3f8-f7aedf24ad35",
+          "requestId": "64ae814d-4832-481f-9c00-188b875ca8a4",
+          "sessionId": "65c3fb1d-bbb0-4adc-ab4c-0578d20866a3",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "login",
+        "viewport_class": "desktop",
+        "previous_section": null
+      }
+    },
+    {
+      "id": "c4484f02-1425-4160-916d-8805126c76f2",
+      "timestamp": "2026-12-13T03:22:19.546000+00:00",
+      "service": "backoffice",
+      "event_type": "page_load_measured",
+      "level": "info",
+      "value": 34.0,
+      "message": "page_load_measured · route_section=login",
+      "tags": {
+        "load_ms": 34,
+        "ttfb_ms": 3,
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": null,
+          "eventId": "4303fe2c-9d34-4127-84a6-3ca74457f3f3",
+          "requestId": "97304ded-93a6-4252-b02b-fcb62b18713b",
+          "sessionId": "65c3fb1d-bbb0-4adc-ab4c-0578d20866a3",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "route_section": "login",
+        "js_transfer_kb": 110,
+        "navigation_type": "navigate",
+        "js_request_count": 22,
+        "dom_content_loaded_ms": 31
+      }
+    },
+    {
+      "id": "1a8f5a37-f777-4531-bd94-049a90f5e7e5",
+      "timestamp": "2026-12-13T03:22:19.818000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=products",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "b85c854f-acf4-4804-8b38-df9a40b17cee",
+          "eventId": "fb2978ad-1a4e-4f2a-bdf8-3faff9ab9bfc",
+          "requestId": "038ad16f-c904-458d-8c9b-b276b64176c8",
+          "sessionId": "43414a48-9bc3-40bf-8fe4-cff544eacce6",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "products",
+        "viewport_class": "desktop",
+        "previous_section": "login"
+      }
+    },
+    {
+      "id": "7c616773-16f7-49af-858e-fac12df6773f",
+      "timestamp": "2026-12-13T03:22:20.246000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=inbound_order",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "b85c854f-acf4-4804-8b38-df9a40b17cee",
+          "eventId": "95a27e50-89b3-4462-9f40-3eb2a9417630",
+          "requestId": "dab54878-4d27-4a0a-ac0f-6db1da8341ee",
+          "sessionId": "43414a48-9bc3-40bf-8fe4-cff544eacce6",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "inbound_order",
+        "viewport_class": "desktop",
+        "previous_section": "products"
+      }
+    },
+    {
+      "id": "e8cc7e80-c8dc-469f-947b-bef4726a535d",
+      "timestamp": "2026-12-13T03:22:20.353000+00:00",
+      "service": "backoffice",
+      "event_type": "order_form_started",
+      "level": "info",
+      "value": null,
+      "message": "order_form_started · form=inbound_order",
+      "tags": {
+        "form": "inbound_order",
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "b85c854f-acf4-4804-8b38-df9a40b17cee",
+          "eventId": "559afac0-31ba-4864-a511-f72260f569d7",
+          "requestId": "1dad5e56-aa24-4ce9-8f69-5589969570a5",
+          "sessionId": "43414a48-9bc3-40bf-8fe4-cff544eacce6",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es"
+      }
+    },
+    {
+      "id": "72534417-5437-4c92-ac34-55d0a50b2ba0",
+      "timestamp": "2026-12-13T03:22:20.354000+00:00",
+      "service": "backoffice",
+      "event_type": "form_validation_failed",
+      "level": "info",
+      "value": null,
+      "message": "form_validation_failed · form=inbound_order",
+      "tags": {
+        "form": "inbound_order",
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "b85c854f-acf4-4804-8b38-df9a40b17cee",
+          "eventId": "f36f8e77-5a4a-4403-b14e-c6372def9d8f",
+          "requestId": "e03b8cc0-24dc-4eb2-af55-8c982de40b5f",
+          "sessionId": "43414a48-9bc3-40bf-8fe4-cff544eacce6",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "product_id": null,
+        "failed_fields": [
+          "asset_id"
+        ]
+      }
+    },
+    {
+      "id": "e735f02f-7eb8-4d28-9097-c5838491ac9e",
+      "timestamp": "2026-12-13T03:22:56.074000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=login",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": null,
+          "eventId": "b428a805-dfb9-44ea-adfa-8ca37ace6ad7",
+          "requestId": "2f10c3c3-d52d-4272-9f31-b607a17bd703",
+          "sessionId": "f6c32f53-4694-4e1a-a10c-ae1412e483cf",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "login",
+        "viewport_class": "desktop",
+        "previous_section": null
+      }
+    },
+    {
+      "id": "33e29287-2288-42a9-8cf7-91f825488c66",
+      "timestamp": "2026-12-13T03:22:56.080000+00:00",
+      "service": "backoffice",
+      "event_type": "page_load_measured",
+      "level": "info",
+      "value": 30.0,
+      "message": "page_load_measured · route_section=login",
+      "tags": {
+        "load_ms": 30,
+        "ttfb_ms": 3,
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": null,
+          "eventId": "ede77f9a-09d4-45b3-beb5-20fdaf1db7e9",
+          "requestId": "bde08ea6-7523-4c22-955f-36a2d2b4dd2f",
+          "sessionId": "f6c32f53-4694-4e1a-a10c-ae1412e483cf",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "route_section": "login",
+        "js_transfer_kb": 110,
+        "navigation_type": "navigate",
+        "js_request_count": 22,
+        "dom_content_loaded_ms": 27
+      }
+    },
+    {
+      "id": "0ca2221a-fa3c-4590-b632-d6bdf5baf7f3",
+      "timestamp": "2026-12-13T03:22:56.354000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=products",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "a0262fc8-a47c-4a68-a5c6-9309d0fe0c1b",
+          "requestId": "687e4300-aaf5-4737-9f82-3858ecad6121",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "products",
+        "viewport_class": "desktop",
+        "previous_section": "login"
+      }
+    },
+    {
+      "id": "71d161ba-1dcb-4c9a-84ed-d0a2ea52f760",
+      "timestamp": "2026-12-13T03:22:56.677000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=inbound_order",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "4f790c65-e65f-403c-b66c-f673b3bc3b1b",
+          "requestId": "11e0b73f-292d-4926-8730-0e5cfffdb604",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "inbound_order",
+        "viewport_class": "desktop",
+        "previous_section": "products"
+      }
+    },
+    {
+      "id": "9b63d8a8-4b21-4a6e-b703-a09fc90e284e",
+      "timestamp": "2026-12-13T03:22:57.089000+00:00",
+      "service": "backoffice",
+      "event_type": "order_form_started",
+      "level": "info",
+      "value": null,
+      "message": "order_form_started · form=inbound_order",
+      "tags": {
+        "form": "inbound_order",
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "c37f40fc-038a-4132-91f6-aa1cbade0773",
+          "requestId": "1362b6a5-1eed-4d87-a8fc-95b306e3890f",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es"
+      }
+    },
+    {
+      "id": "bfc3481b-3d71-4356-b5a1-4fc3b423596c",
+      "timestamp": "2026-12-13T03:22:57.771000+00:00",
+      "service": "backoffice",
+      "event_type": "inbound_order_created",
+      "level": "info",
+      "value": 5.0,
+      "message": "inbound_order_created · office=valencia · product_id=275 · quantity=5 · currency=EUR",
+      "tags": {
+        "office": "valencia",
+        "currency": "EUR",
+        "order_id": 242,
+        "quantity": 5,
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "415f2173-8189-4d69-8ef6-deb4489f3532",
+          "requestId": "f14571e9-e78e-4925-bbc6-cec92a19deb0",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "product_id": 275,
+        "stock_after": 5,
+        "supplier_id": 1,
+        "programme_id": "liderazgo-basico",
+        "unit_cost_minor": 1250,
+        "product_category": "training_kit",
+        "total_cost_minor": 6250
+      }
+    },
+    {
+      "id": "0e8e80a3-6234-46e0-a88a-1f02ec39a816",
+      "timestamp": "2026-12-13T03:22:58.520000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=products",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "b31ac3ea-8809-4278-b669-6bfd429f6ac4",
+          "requestId": "e0bc3f6e-8b5e-4507-832a-79dc9216362d",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "products",
+        "viewport_class": "desktop",
+        "previous_section": "inbound_order"
+      }
+    },
+    {
+      "id": "3af353a0-7d60-46ac-b6f1-14ffad0fc575",
+      "timestamp": "2026-12-13T03:22:58.836000+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=outbound_order",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "07d5c6aa-f915-4eb6-9dfc-5a7b296795fa",
+          "requestId": "adcb1db3-fa60-41ce-8f5d-bb443394254d",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "outbound_order",
+        "viewport_class": "desktop",
+        "previous_section": "products"
+      }
+    },
+    {
+      "id": "709a8c8b-04a7-4be9-8d12-62caf786796f",
+      "timestamp": "2026-12-13T03:22:59.150000+00:00",
+      "service": "backoffice",
+      "event_type": "order_form_started",
+      "level": "info",
+      "value": null,
+      "message": "order_form_started · form=outbound_order",
+      "tags": {
+        "form": "outbound_order",
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "f21ff3f7-e024-48a5-b7d5-cb0726dc762f",
+          "requestId": "f7c6fce4-c1f3-410c-86e6-3e2fb0d261af",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es"
+      }
+    },
+    {
+      "id": "e3bae577-4728-4bde-8c07-857ccb205c5a",
+      "timestamp": "2026-12-13T03:22:59.761000+00:00",
+      "service": "backoffice",
+      "event_type": "outbound_order_created",
+      "level": "info",
+      "value": 4.0,
+      "message": "outbound_order_created · office=valencia · product_id=275 · quantity=4 · currency=EUR",
+      "tags": {
+        "office": "valencia",
+        "currency": "EUR",
+        "order_id": 133,
+        "quantity": 4,
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "cfbfc946-174b-4926-86ca-11b88abac283",
+          "requestId": "09cd2f21-eea4-429e-9377-66c8839a2332",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "exit_type": "consumption",
+        "product_id": 275,
+        "stock_after": 1,
+        "programme_id": "liderazgo-basico",
+        "recipient_type": "consultant",
+        "product_category": "training_kit"
+      }
+    },
+    {
+      "id": "95af2752-93e0-4a20-a681-bb109223d7e8",
+      "timestamp": "2026-12-13T03:22:59.761000+00:00",
+      "service": "backoffice",
+      "event_type": "stock_threshold_triggered",
+      "level": "warn",
+      "value": 1.0,
+      "message": "stock_threshold_triggered · office=valencia · product_id=275 · quantity=4 · currency=EUR · trigger_reason=outbound_order",
+      "tags": {
+        "office": "valencia",
+        "currency": "EUR",
+        "quantity": 4,
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "63f9cd6f-87d6-4f78-bc34-b305a6e1340f",
+          "requestId": "3d8ea1d4-eb9b-44d0-acd1-de0f072e53fe",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "threshold": 2,
+        "product_id": 275,
+        "is_depleted": false,
+        "stock_after": 1,
+        "programme_id": "liderazgo-basico",
+        "stock_before": 5,
+        "trigger_reason": "outbound_order",
+        "product_category": "training_kit",
+        "trigger_order_id": 133
+      }
+    },
+    {
+      "id": "e7e65448-c19b-4b24-a2a2-cd86224257f2",
+      "timestamp": "2026-12-13T03:23:00.220000+00:00",
+      "service": "backoffice",
+      "event_type": "frontend_error_captured",
+      "level": "error",
+      "value": null,
+      "message": "frontend_error_captured · route_section=outbound_order · error_name=TypeError",
+      "tags": {
+        "line": 1,
+        "column": 26,
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": "a0422ac9-ac28-4b46-ba27-8f9ceff16209",
+          "eventId": "fb45a7de-726b-47ee-b1d9-40dae97f4e3d",
+          "requestId": "1dc763b5-8fdb-4342-9d55-e267575a119c",
+          "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+          "appVersion": "dev",
+          "environment": "development",
+          "schemaVersion": "1.0.0"
+        },
+        "error_name": "TypeError",
+        "source_file": "inline.js",
+        "route_section": "outbound_order",
+        "suppressed_count": 0,
+        "message_fingerprint": "7d3692b12092ea2b"
+      }
+    },
+    {
+      "id": "105226f8-b79a-4254-8a86-03725710a40a",
+      "timestamp": "2026-12-13T09:30:00+00:00",
+      "service": "backoffice",
+      "event_type": "api_request_failed",
+      "level": "warn",
+      "value": 812.0,
+      "message": "api_request_failed · failure_kind=server_error · http_status=503",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": null,
+          "eventId": "4ac4fb17-1bfc-4ad7-9360-cbe9064ce36c",
+          "requestId": "15d68ad4-caa6-468b-87c0-8a5b4b65dd8c",
+          "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+          "appVersion": "curl-09",
+          "environment": "test",
+          "schemaVersion": "1.0.0"
+        },
+        "duration_ms": 812,
+        "http_method": "GET",
+        "http_status": 503,
+        "failure_kind": "server_error",
+        "route_template": "/inventory/products",
+        "suppressed_count": 0
+      }
+    },
+    {
+      "id": "e9373dba-7306-49a8-8ee6-16179ac28794",
+      "timestamp": "2026-12-13T09:30:00+00:00",
+      "service": "backoffice",
+      "event_type": "page_viewed",
+      "level": "info",
+      "value": null,
+      "message": "page_viewed · route_section=products",
+      "tags": {
+        "_envelope": {
+          "source": "backoffice_web",
+          "userId": null,
+          "eventId": "07fe22a3-c89c-4838-9898-c9c5c651a4cc",
+          "requestId": "601bd152-f3b2-4561-8e31-2e38c3222589",
+          "sessionId": "f4a3df05-667d-48f2-9b7a-3feb01f7a894",
+          "appVersion": "curl-09",
+          "environment": "test",
+          "schemaVersion": "1.0.0"
+        },
+        "ui_language": "es",
+        "route_section": "products",
+        "viewport_class": "desktop",
+        "previous_section": null
+      }
+    }
+  ]
+}
