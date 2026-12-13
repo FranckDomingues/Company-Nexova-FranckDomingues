@@ -19,6 +19,12 @@ Every request goes through FastAPI (TestClient), so threshold and cost-variance 
 
 It refuses any database host other than localhost/127.0.0.1 (never Supabase) and refuses to run twice
 unless --reset, which deletes only rows of products whose SKU starts with BRF-.
+
+--with-events also sends, through the real POST /telemetry/events, the events the backoffice would emit for
+those orders (inbound_order_created, outbound_order_created, stock_threshold_triggered and
+kit_cost_variance_detected, built like uis/backoffice/inventory/src/views/inbound.ts and outbound.ts), plus
+one client retry of the first outbound event (same eventId) so the business pipeline's deduplication
+(data/pipelines/pipeline.py) has a real duplicate to remove. --reset never deletes telemetry_events (append-only).
 """
 from __future__ import annotations
 
@@ -27,6 +33,7 @@ import json
 import os
 import secrets
 import sys
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -94,6 +101,20 @@ ORDERS = [
 ]
 
 
+def backoffice_event(event_type: str, product: dict, quantity: int, extra: dict, user_uuid: str, session_id: str) -> dict:
+    """The envelope + inventoryCore() properties the backoffice sends (services/telemetry.ts, instrumentation.ts)."""
+    office = product["office"].lower()
+    return {
+        "eventId": str(uuid.uuid4()),
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + f"{datetime.now(timezone.utc).microsecond // 1000:03d}Z",
+        "sessionId": session_id, "userId": user_uuid, "event_type": event_type, "schemaVersion": "1.0.0",
+        "requestId": str(uuid.uuid4()), "source": "backoffice_web", "environment": "development", "appVersion": "seed",
+        "properties": {"office": office, "product_id": product["id"], "product_category": product["category"],
+                       "programme_id": product["programme_id"], "quantity": quantity,
+                       "currency": {"valencia": "EUR", "miami": "USD"}[office], **extra},
+    }
+
+
 def assert_local_database() -> None:
     from app.sql_database import database_url_from_environment
 
@@ -140,6 +161,8 @@ def ensure_suppliers() -> dict[str, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--reset", action="store_true", help="delete previous BRF- seed rows first")
+    parser.add_argument("--with-events", action="store_true",
+                        help="also send the backoffice telemetry events of every order to POST /telemetry/events")
     args = parser.parse_args()
     assert_local_database()
 
@@ -158,6 +181,13 @@ def main() -> int:
         assert client.post("/users", json={"email": email, "password": password}).status_code == 201
         token = client.post("/auth/login", data={"username": email, "password": password}).json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
+        user_uuid = client.get("/auth/me", headers=headers).json()["user_uuid"]
+        session_id = str(uuid.uuid4())
+        events: list[dict] = []
+
+        def emit(event_type: str, product: dict, quantity: int, extra: dict) -> None:
+            if args.with_events:
+                events.append(backoffice_event(event_type, product, quantity, extra, user_uuid, session_id))
 
         products = {}
         for key, name, sku, category, office, programme, min_stock in PRODUCTS:
@@ -178,7 +208,15 @@ def main() -> int:
                 assert response.status_code == 201, response.text
                 body = response.json()
                 line = f"IN  {product['sku']:<18} +{quantity:<3} {cost:>6} {body['currency']} stock→{body['stock_after']}"
+                emit("inbound_order_created", product, quantity, {
+                    "order_id": body["id"], "supplier_id": body["supplier_id"], "unit_cost_minor": body["unit_cost_minor"],
+                    "total_cost_minor": body["unit_cost_minor"] * quantity, "stock_after": body["stock_after"]})
                 if body["cost_variance"]:
+                    variance = body["cost_variance"]
+                    emit("kit_cost_variance_detected", product, quantity, {
+                        "order_id": body["id"], "supplier_id": body["supplier_id"], "unit_cost_minor": body["unit_cost_minor"],
+                        **{k: variance[k] for k in ("baseline_unit_cost_minor", "baseline_sample_size", "variance_pct",
+                                                    "threshold_pct", "direction")}})
                     variances.append({"sku": product["sku"], "order_id": body["id"], **body["cost_variance"]})
                     line += f"  ⚠ kit_cost_variance_detected {body['cost_variance']['variance_pct']:+.1f}%"
             else:
@@ -190,11 +228,27 @@ def main() -> int:
                 assert response.status_code == 201, response.text
                 body = response.json()
                 line = f"OUT {product['sku']:<18} -{quantity:<3} {recipient:<13} stock {body['stock_before']}→{body['stock_after']} (min {body['threshold']})"
+                emit("outbound_order_created", product, quantity, {
+                    "order_id": body["id"], "recipient_type": body["recipient_type"], "exit_type": body["exit_type"],
+                    "stock_after": body["stock_after"]})
                 if body["threshold_crossed"]:
+                    emit("stock_threshold_triggered", product, quantity, {
+                        "trigger_reason": "outbound_order", "trigger_order_id": body["id"],
+                        "stock_before": body["stock_before"], "stock_after": body["stock_after"],
+                        "threshold": body["threshold"], "is_depleted": body["stock_after"] == 0})
                     thresholds.append({"sku": product["sku"], "order_id": body["id"], "stock_before": body["stock_before"],
                                        "stock_after": body["stock_after"], "threshold": body["threshold"]})
                     line += "  ⚠ stock_threshold_triggered"
             log.append(line)
+
+        telemetry = None
+        if args.with_events:
+            retry = next(e for e in events if e["event_type"] == "outbound_order_created")
+            batch = [*events, dict(retry)]  # a client retry: same eventId sent twice
+            response = client.post("/telemetry/events", json={"events": batch})
+            assert response.status_code == 200, response.text
+            telemetry = {"sent": len(batch), **response.json(), "duplicate_event_id": retry["eventId"],
+                         "by_type": {t: sum(e["event_type"] == t for e in batch) for t in sorted({e["event_type"] for e in batch})}}
 
     print("\n".join(log))
     inbound = [o for o in ORDERS if o[0] == "in"]
@@ -211,7 +265,12 @@ def main() -> int:
         "stock_threshold_triggered": thresholds,
         "kit_cost_variance_detected": variances,
     }
+    if telemetry is not None:
+        summary["telemetry_events"] = telemetry
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+    if telemetry is not None and telemetry["stored"] != telemetry["sent"]:
+        print("TELEMETRY EVENTS REJECTED")
+        return 1
     ok = (6 <= summary["products"] <= 8 and len(summary["categories"]) == 3 and len(summary["programmes"]) >= 3
           and 12 <= len(inbound) <= 15 and 12 <= len(outbound) <= 15 and len(thresholds) >= 2 and len(variances) >= 1)
     print("BRIEFING §5 SEED OK" if ok else "BRIEFING §5 SEED INCOMPLETE")

@@ -1,0 +1,37 @@
+## Destino (reporting.weekly_office_program_performance)
+  office  |    programme_id    | week_start | total_material_cost | kits_delivered_count | shortage_events_count | cost_variance_events_count | currency |          computed_at
+----------+--------------------+------------+---------------------+----------------------+-----------------------+----------------------------+----------+-------------------------------
+ miami    | liderazgo-basico   | 2026-12-07 |              390.00 |                    1 |                     0 |                          0 | USD      | 2026-12-13 04:25:14.602633+00
+ miami    | onboarding-soporte | 2026-12-07 |             5295.00 |                    3 |                     1 |                          0 | USD      | 2026-12-13 04:25:14.602633+00
+ miami    | ventas-b2b         | 2026-12-07 |              323.60 |                    2 |                     0 |                          0 | USD      | 2026-12-13 04:25:14.602633+00
+ valencia | liderazgo-basico   | 2026-12-07 |              399.00 |                    2 |                     0 |                          0 | EUR      | 2026-12-13 04:25:14.602633+00
+ valencia | onboarding-soporte | 2026-12-07 |              135.00 |                    2 |                     0 |                          0 | EUR      | 2026-12-13 04:25:14.602633+00
+ valencia | ventas-b2b         | 2026-12-07 |              572.50 |                    4 |                     1 |                          1 | EUR      | 2026-12-13 04:25:14.602633+00
+(6 rows)
+
+## Verdad de dominio, calculada aparte desde inventory_asset_entries/exits (Σ quantity × unit_cost_minor / 100; nº de salidas)
+  office  |    programme_id    | expected_material_cost | expected_kits
+----------+--------------------+------------------------+---------------
+ miami    | liderazgo-basico   |                 390.00 |             1
+ miami    | onboarding-soporte |                5295.00 |             3
+ miami    | ventas-b2b         |                 323.60 |             2
+ valencia | liderazgo-basico   |                 399.00 |             2
+ valencia | onboarding-soporte |                 135.00 |             2
+ valencia | ventas-b2b         |                 572.50 |             4
+(6 rows)
+
+## Diferencias pipeline vs dominio (0 filas = coinciden)
+ office | programme_id | cost | kits | total_material_cost | kits_delivered_count
+--------+--------------+------+------+---------------------+----------------------
+(0 rows)
+
+## Duplicados por clave natural (0 filas = ninguno)
+ office | programme_id | week_start | count
+--------+--------------+------------+-------
+(0 rows)
+
+## Huella del destino (md5 de todas las filas, incl. id y computed_at)
+ rows |           fingerprint
+------+----------------------------------
+    6 | 4af5a8eab4fd363ea59fc792117f2164
+(1 row)

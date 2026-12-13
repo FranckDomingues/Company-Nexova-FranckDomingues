@@ -27,3 +27,6 @@ __pycache__/
 
 # Docker Compose local data (services/api/data/compose/)
 services/api/data/compose/
+
+# Business pipeline eval snapshots (data/pipelines/pipeline.py, export_eval_snapshot)
+data/eval/output/

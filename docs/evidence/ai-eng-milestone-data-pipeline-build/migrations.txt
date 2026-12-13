@@ -1,0 +1,6 @@
+psql -1 -f 0004_inventory_rls.sql → exit 0
+psql -1 -f 0005_reporting_schema.sql → exit 0
+psql -1 -f 0005_reporting_schema.sql → exit 0
+rls|pipeline_runs|t
+rls|weekly_office_program_performance|t
+anon schema usage|f

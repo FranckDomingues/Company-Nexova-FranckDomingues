@@ -1,0 +1,37 @@
+23:25:09.958 | INFO    | prefect - Starting temporary server on http://127.0.0.1:8167
+See https://www.prefect.io/docs/v3/concepts/server#how-to-guides for more information on running a dedicated Prefect server.
+23:25:14.327 | INFO    | Flow run 'discreet-woodpecker' - Beginning flow run 'discreet-woodpecker' for flow 'weekly_office_program_performance_flow'
+23:25:14.477 | INFO    | Task run 'start_pipeline_run-b7c' - Finished in state Completed()
+23:25:14.477 | INFO    | Flow run 'discreet-woodpecker' - run 201dced9-2952-47c8-a593-5577acb0a458 (manual): weeks 2026-11-30 → 2026-12-14
+23:25:14.491 | INFO    | Task run 'extract_source_events-ecc' - Finished in state Completed()
+23:25:14.502 | INFO    | Task run 'count_domain_orders-b68' - Finished in state Completed()
+23:25:14.533 | INFO    | Task run 'transform_weekly_kpis-1a7' - Finished in state Completed()
+23:25:14.559 | INFO    | Task run 'load_weekly_performance-1ac' - Finished in state Completed()
+23:25:14.561 | INFO    | Task run 'export_eval_snapshot-74e' - Finished in state Completed()
+23:25:14.569 | INFO    | Task run 'finish_pipeline_run-57e' - Finished in state Completed()
+23:25:14.569 | INFO    | Flow run 'discreet-woodpecker' - run 201dced9-2952-47c8-a593-5577acb0a458 completed: {"run_id": "201dced9-2952-47c8-a593-5577acb0a458", "status": "completed", "window_start": "2026-11-30", "window_end": "2026-12-14", "events_extracted": 32, "events_deduplicated": 1, "events_rejected": 0, "rows_computed": 6, "rows_upserted": 6, "rows_removed": 0, "source_max_timestamp": "2026-12-13 04:24:42.733000+00:00", "rows_unchanged": 0, "reconciliation_status": "ok", "optional_steps": {"export_eval_snapshot": {"state": "COMPLETED", "message": null, "path": "data/eval/output/weekly_office_program_performance-201dced9-2952-47c8-a593-5577acb0a458.json"}}}
+23:25:14.582 | INFO    | Flow run 'discreet-woodpecker' - Finished in state Completed()
+{
+  "run_id": "201dced9-2952-47c8-a593-5577acb0a458",
+  "status": "completed",
+  "window_start": "2026-11-30",
+  "window_end": "2026-12-14",
+  "events_extracted": 32,
+  "events_deduplicated": 1,
+  "events_rejected": 0,
+  "rows_computed": 6,
+  "rows_upserted": 6,
+  "rows_removed": 0,
+  "source_max_timestamp": "2026-12-13 04:24:42.733000+00:00",
+  "rows_unchanged": 0,
+  "reconciliation_status": "ok",
+  "optional_steps": {
+    "export_eval_snapshot": {
+      "state": "COMPLETED",
+      "message": null,
+      "path": "data/eval/output/weekly_office_program_performance-201dced9-2952-47c8-a593-5577acb0a458.json"
+    }
+  }
+}
+23:25:14.593 | INFO    | prefect - Stopping temporary server on http://127.0.0.1:8167
+exit 0

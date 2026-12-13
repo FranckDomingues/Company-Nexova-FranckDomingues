@@ -1,0 +1,298 @@
+"""Business performance pipeline — "Reporte Semanal de Desempeño por Oficina y Programa" (Prefect 3).
+
+Reads public.telemetry_events (read only) and writes reporting.weekly_office_program_performance, the
+destination table of the data-pipelines BRIEFING §5, plus one row per run in reporting.pipeline_runs.
+Design: data/pipelines/PIPELINE_DESIGN.md. It never writes to telemetry_events and does not touch
+services/telemetry/analysis.py or GET /telemetry/report.
+
+Run (from the repository root; REPORTING_DATABASE_URL or DATABASE_URL must point at PostgreSQL with
+migrations 0003 and 0005 applied):
+
+    python data/pipelines/pipeline.py                         # manual run: current ISO week + the previous one
+    python data/pipelines/pipeline.py --trigger scheduled     # the Monday run: the closed week + the previous one
+    python data/pipelines/pipeline.py --week-start 2026-12-07 --lookback-weeks 1
+    python data/pipelines/pipeline.py --backfill-from 2026-11-02 --backfill-to 2026-12-07
+    python data/pipelines/pipeline.py --serve                 # long-running: cron "0 5 * * 1" (Monday 05:00 UTC)
+
+Reporting cycle: weekly, fresh on Monday morning for Valencia and Miami (BRIEFING §1).
+Exit codes: 0 completed · 1 failed · 2 another run is already in progress.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+from prefect import flow, get_run_logger, task
+from prefect.cache_policies import NO_CACHE
+from prefect.runtime import flow_run as runtime_flow_run
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+for extra in (HERE, REPO / "data" / "process"):
+    if str(extra) not in sys.path:
+        sys.path.insert(0, str(extra))
+
+import reporting_store as store  # noqa: E402
+import weekly_office_program_performance as kpis  # noqa: E402
+
+SECRET_BLOCK = "nexova-supabase-reporting"      # Prefect Secret block: the Supabase pooler URI
+CONFIG_VARIABLE = "nexova_reporting_config"      # Prefect Variable: business parameters (JSON)
+DEFAULT_CONFIG = {"lookback_weeks": 2, "stale_run_minutes": store.STALE_RUN_MINUTES}
+EVAL_DIR = Path(os.environ.get("PIPELINE_EVAL_DIR", REPO / "data" / "eval" / "output"))
+TRANSFORM_CACHE_TTL = timedelta(hours=1)
+
+
+# ---------------------------------------------------------------- configuration (Prefect blocks / variables)
+def reporting_engine():
+    """The Secret block when it exists (production worker), otherwise REPORTING_DATABASE_URL / DATABASE_URL."""
+    try:
+        from prefect.blocks.system import Secret
+
+        return store.make_engine(Secret.load(SECRET_BLOCK).get())
+    except (ValueError, ImportError):
+        return store.make_engine()
+
+
+def reporting_config() -> dict[str, Any]:
+    try:
+        from prefect.variables import Variable
+
+        value = Variable.get(CONFIG_VARIABLE, default=None)
+    except Exception:  # no API reachable: defaults
+        value = None
+    return {**DEFAULT_CONFIG, **(value if isinstance(value, dict) else {})}
+
+
+# ---------------------------------------------------------------- tasks
+# Retries: the database is Supabase behind the transaction pooler; the failures seen in practice are
+# dropped pooler connections and short timeouts that clear in seconds. 3 retries with 10/30/90 s backoff
+# cover ~2 minutes of transient trouble; anything longer is a real incident and the run must fail (and be
+# visible in reporting.pipeline_runs) rather than keep the Monday report waiting.
+DB_RETRIES = 3
+DB_RETRY_DELAYS = [10, 30, 90]
+
+
+def retry_unless_already_running(task, task_run, state) -> bool:
+    """Another active run is a decision, not a transient error: never retry it."""
+    return not isinstance(state.result(raise_on_failure=False), store.RunAlreadyRunning)
+
+
+@task(name="start_pipeline_run", retries=DB_RETRIES, retry_delay_seconds=DB_RETRY_DELAYS,
+      retry_condition_fn=retry_unless_already_running, cache_policy=NO_CACHE)
+def start_pipeline_run(engine, trigger: str, week_start: date | None, lookback_weeks: int,
+                       requested_by: str | None, run_id: str | None, stale_minutes: int) -> dict[str, Any]:
+    """Register the run (or adopt the one the API already registered) and return its window."""
+    flow_run_id = runtime_flow_run.id
+    if run_id is None:
+        window_start, window_end = store.resolve_window(week_start, lookback_weeks, trigger)
+        run_id = store.start_run(engine, trigger, window_start, window_end, requested_by, stale_minutes)
+    else:
+        window_start, window_end, trigger, requested_by = store.run_window(engine, run_id)
+    store.update_run(engine, run_id, phase="extract", prefect_flow_run_id=flow_run_id)
+    return {"run_id": run_id, "window_start": window_start, "window_end": window_end, "trigger": trigger}
+
+
+@task(name="extract_source_events", retries=DB_RETRIES, retry_delay_seconds=DB_RETRY_DELAYS, cache_policy=NO_CACHE)
+def extract_source_events(engine, window_start: date, window_end: date):
+    """EXTRACT — the 4 source event types of the window from telemetry_events (READ ONLY)."""
+    return store.extract_events(engine, window_start, window_end)
+
+
+@task(name="count_domain_orders", retries=DB_RETRIES, retry_delay_seconds=DB_RETRY_DELAYS, cache_policy=NO_CACHE)
+def count_domain_orders(engine, window_start: date, window_end: date) -> dict:
+    """EXTRACT (reconciliation) — real orders per office/week in inventory_asset_entries / _exits."""
+    return store.count_domain_orders(engine, window_start, window_end)
+
+
+def transform_cache_key(context, parameters: dict[str, Any]) -> str:
+    """Cache key of transform_weekly_kpis: the exact input it would aggregate.
+
+    = the window + the sorted telemetry_events ids extracted (+ the transformation's own source code). The
+    source table is append-only, so the same ids mean the same rows; any new or late event changes the key.
+    Valid for 1 hour (cache_expiration): a re-run within the hour over unchanged data reuses the result.
+    """
+    raw = parameters["raw"]
+    ids = ",".join(sorted(map(str, raw["id"]))) if len(raw) else ""
+    code = Path(kpis.__file__).read_bytes()
+    digest = hashlib.sha256(f"{parameters['window_start']}|{parameters['window_end']}|{ids}".encode() + code)
+    return f"transform_weekly_kpis-{digest.hexdigest()}"
+
+
+@task(name="transform_weekly_kpis", cache_key_fn=transform_cache_key, cache_expiration=TRANSFORM_CACHE_TTL,
+      persist_result=True)
+def transform_weekly_kpis(raw, window_start: date, window_end: date):
+    """TRANSFORM — dedupe, validate and aggregate into one row per office × programme_id × week (§6)."""
+    rows, stats = kpis.compute_weekly_kpis(raw)
+    return rows, stats
+
+
+# Retries: the load is idempotent (one transaction + upsert on the BRIEFING's unique key), so retrying
+# after a failed attempt can never duplicate rows. 2 retries 60 s apart: a lock wait or pooler drop.
+@task(name="load_weekly_performance", retries=2, retry_delay_seconds=60, cache_policy=NO_CACHE)
+def load_weekly_performance(engine, rows: list[dict[str, Any]], weeks: list[date], fault: str | None) -> dict[str, int]:
+    """LOAD — upsert into reporting.weekly_office_program_performance in one transaction (§9)."""
+    return store.load_weekly_rows(engine, rows, weeks, fault=fault)
+
+
+@task(name="export_eval_snapshot", cache_policy=NO_CACHE)
+def export_eval_snapshot(rows: list[dict[str, Any]], run_id: str, fault: str | None) -> str:
+    """OPTIONAL — JSON snapshot of the computed rows in data/eval/output/ for validation; not critical."""
+    if fault == "snapshot":
+        raise RuntimeError("fault injection: eval snapshot failed")
+    EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    path = EVAL_DIR / f"weekly_office_program_performance-{run_id}.json"
+    path.write_text(json.dumps(rows, default=str, indent=2, ensure_ascii=False), encoding="utf-8")
+    return str(path)
+
+
+@task(name="finish_pipeline_run", retries=DB_RETRIES, retry_delay_seconds=DB_RETRY_DELAYS, cache_policy=NO_CACHE)
+def finish_pipeline_run(engine, run_id: str, fields: dict[str, Any]) -> None:
+    store.finish_run(engine, run_id, **fields)
+
+
+# ---------------------------------------------------------------- helpers
+def to_load_rows(frame) -> list[dict[str, Any]]:
+    return [{**row, "week_start": row["week_start"]} for row in frame.to_dict(orient="records")]
+
+
+def reconciliation(domain: dict | None, error: str | None, events: dict) -> dict[str, Any]:
+    """Real orders (domain tables) vs valid order events, per office and week. A gap = lost capture
+    (e.g. products without programme_id, which emit no inventory events)."""
+    if error is not None:
+        return {"status": "unavailable", "error": error}
+    offices: dict[str, dict[str, dict[str, int]]] = {}
+    for source in (domain or {}, events):
+        for office, weeks in source.items():
+            for week, counts in weeks.items():
+                offices.setdefault(office, {}).setdefault(week, {}).update(counts)
+    gaps = 0
+    for weeks in offices.values():
+        for counts in weeks.values():
+            for kind in ("inbound", "outbound"):
+                counts.setdefault(f"{kind}_orders", 0)
+                counts.setdefault(f"{kind}_events", 0)
+                counts[f"{kind}_gap"] = counts[f"{kind}_orders"] - counts[f"{kind}_events"]
+                gaps += abs(counts[f"{kind}_gap"])
+    return {"status": "ok" if gaps == 0 else "gap", "by_office_week": offices}
+
+
+# ---------------------------------------------------------------- flows
+@flow(name="weekly_office_program_performance_flow")
+def weekly_office_program_performance_flow(week_start: date | None = None, lookback_weeks: int | None = None,
+                                           trigger: str = "manual", requested_by: str | None = None,
+                                           run_id: str | None = None) -> dict[str, Any]:
+    """extract → transform → load of the weekly KPIs; returns the run summary written to pipeline_runs."""
+    logger = get_run_logger()
+    config = reporting_config()
+    engine = reporting_engine()
+    fault = os.environ.get("PIPELINE_FAULT_INJECTION") or None  # test hook only: load_after_upsert | snapshot
+    run = start_pipeline_run(engine, trigger, week_start, lookback_weeks or config["lookback_weeks"],
+                             requested_by, run_id, config["stale_run_minutes"])
+    run_id, window_start, window_end = run["run_id"], run["window_start"], run["window_end"]
+    logger.info("run %s (%s): weeks %s → %s", run_id, run["trigger"], window_start, window_end)
+    try:
+        raw = extract_source_events(engine, window_start, window_end)
+        # Explicitly handled failure: the reconciliation only enriches the run log, so if it fails after
+        # its retries the flow records it and continues instead of losing the Monday report.
+        domain_state = count_domain_orders(engine, window_start, window_end, return_state=True)
+
+        store.update_run(engine, run_id, phase="transform", events_extracted=len(raw))
+        frame, stats = transform_weekly_kpis(raw, window_start, window_end)
+        rows = to_load_rows(frame)
+        store.update_run(engine, run_id, phase="load", events_deduplicated=stats.events_deduplicated,
+                         events_rejected=stats.events_rejected, rows_computed=len(rows),
+                         source_max_timestamp=stats.source_max_timestamp)
+
+        loaded = load_weekly_performance(engine, rows, store.weeks_in(window_start, window_end), fault)
+
+        # Optional, non-critical step: invoked with return_state=True so its failure never stops the run.
+        snapshot_state = export_eval_snapshot(rows, run_id, fault, return_state=True)
+        optional = {"export_eval_snapshot": {"state": snapshot_state.type.value,
+                                             "message": None if snapshot_state.is_completed() else snapshot_state.message}}
+        if snapshot_state.is_completed():
+            optional["export_eval_snapshot"]["path"] = str(Path(snapshot_state.result()).relative_to(REPO)) \
+                if Path(snapshot_state.result()).is_relative_to(REPO) else snapshot_state.result()
+        else:
+            logger.warning("optional step export_eval_snapshot failed: %s", snapshot_state.message)
+
+        domain_error = None if domain_state.is_completed() else (domain_state.message or "count_domain_orders failed")
+        if domain_error:
+            logger.warning("reconciliation unavailable: %s", domain_error)
+        summary = {
+            "events_extracted": len(raw), "events_deduplicated": stats.events_deduplicated,
+            "events_rejected": stats.events_rejected, "rows_computed": len(rows),
+            "rows_upserted": loaded["rows_upserted"], "rows_removed": loaded["rows_removed"],
+            "source_max_timestamp": stats.source_max_timestamp,
+            "reconciliation": reconciliation(None if domain_error else domain_state.result(), domain_error,
+                                             stats.valid_order_events),
+            "optional_steps": optional,
+            "error_details": {"rejected_event_ids": stats.rejected_event_ids, "reasons": stats.rejection_reasons}
+            if stats.events_rejected else None,
+        }
+        finish_pipeline_run(engine, run_id, summary)
+    except Exception as exc:
+        store.fail_run(engine, run_id, f"{exc.__class__.__name__}: {exc}", {"flow_run_id": str(runtime_flow_run.id)})
+        raise
+    result = {"run_id": run_id, "status": "completed", "window_start": window_start, "window_end": window_end,
+              **{k: v for k, v in summary.items() if k not in ("reconciliation", "optional_steps", "error_details")},
+              "rows_unchanged": loaded["rows_unchanged"], "reconciliation_status": summary["reconciliation"]["status"],
+              "optional_steps": optional}
+    logger.info("run %s completed: %s", run_id, json.dumps(result, default=str))
+    return result
+
+
+@flow(name="backfill_weekly_office_program_performance")
+def backfill_weekly_office_program_performance(from_week: date, to_week: date) -> dict[str, Any]:
+    """Recompute a range of ISO weeks in one run (after a correction or to load history)."""
+    if from_week > to_week:
+        raise ValueError("from_week must not be after to_week")
+    weeks = (store.monday(to_week) - store.monday(from_week)).days // 7 + 1
+    return weekly_office_program_performance_flow(week_start=store.monday(to_week), lookback_weeks=weeks,
+                                                  trigger="backfill")
+
+
+# ---------------------------------------------------------------- CLI
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Weekly office × programme business performance pipeline")
+    parser.add_argument("--week-start", type=date.fromisoformat, help="last ISO week to recompute (a Monday)")
+    parser.add_argument("--lookback-weeks", type=int, help="weeks to recompute ending at --week-start (default 2)")
+    parser.add_argument("--trigger", choices=["manual", "scheduled"], default="manual")
+    parser.add_argument("--requested-by", help="user_uuid of who triggered the run (never an email)")
+    parser.add_argument("--run-id", help="adopt a run already registered by POST /reporting/pipeline-runs")
+    parser.add_argument("--backfill-from", type=date.fromisoformat)
+    parser.add_argument("--backfill-to", type=date.fromisoformat)
+    parser.add_argument("--serve", action="store_true", help='serve the Monday 05:00 UTC schedule ("0 5 * * 1")')
+    args = parser.parse_args(argv)
+
+    if args.serve:
+        weekly_office_program_performance_flow.serve(name="scheduled", cron="0 5 * * 1",
+                                                     parameters={"trigger": "scheduled"})
+        return 0
+    try:
+        if args.backfill_from or args.backfill_to:
+            if not (args.backfill_from and args.backfill_to):
+                parser.error("--backfill-from and --backfill-to go together")
+            result = backfill_weekly_office_program_performance(args.backfill_from, args.backfill_to)
+        else:
+            result = weekly_office_program_performance_flow(
+                week_start=args.week_start, lookback_weeks=args.lookback_weeks, trigger=args.trigger,
+                requested_by=args.requested_by, run_id=args.run_id)
+    except store.RunAlreadyRunning as exc:
+        print(json.dumps({"status": "already_running", "run_id": exc.run_id}))
+        return 2
+    except Exception as exc:  # the run row already says failed (fail_run); the CLI reports and exits 1
+        print(json.dumps({"status": "failed", "error": store.sanitize_error(f"{exc.__class__.__name__}: {exc}")}))
+        return 1
+    print(json.dumps(result, default=str, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

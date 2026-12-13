@@ -1,0 +1,6 @@
+/usr/local/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID reject_direct_stock_edit_inventory_products__asset_id__put for function reject_direct_stock_edit at /repo/services/api/app/routes/inventory.py
+  warnings.warn(message, stacklevel=1)
+reporting routes: ['/reporting/pipeline-runs', '/reporting/pipeline-runs/latest', '/reporting/weekly-office-program-performance']
+prefect installed: False | pandas/prefect loaded at startup: []
+data/pipelines loaded from: /repo/data/pipelines/queries.py /repo/data/pipelines/triggers.py
+trigger without Prefect -> PipelineUnavailable (503): Prefect is not installed in this environment; set PIPELINE_PYTHON

@@ -1,7 +1,11 @@
 # PIPELINE_DESIGN — Reporte Semanal de Desempeño por Oficina y Programa
 
-> Hito 6 · Parte 1 de 3 (diseño). Aún no hay código de orquestación: este documento es el contrato que
-> implementarán la Parte 2 (flow de Prefect) y la Parte 3 (subflows, tests y dashboard).
+> Hito 6:
+> - **Parte 1 (diseño):** este documento.
+> - **Parte 2 (implementado):** `data/pipelines/pipeline.py` + `services/reporting/`; ejecución en §15.
+> - **Parte 3:** subflows, tests y dashboard.
+>
+> Donde la implementación ajustó el diseño, se indica con **(Parte 2)**.
 >
 > **Fuentes de autoridad:**
 > - BRIEFING de data pipelines de Nexova (`nexova-pipeline-BRIEFING`, §1–§7): entregable, KPIs, agregación, tabla de destino y endpoints.
@@ -26,6 +30,7 @@
 12. [Integración con la aplicación](#12-integración-con-la-aplicación-servicesreporting)
 13. [Respuestas a las preguntas guía](#13-respuestas-a-las-preguntas-guía)
 14. [Fuera de alcance de la v1](#14-fuera-de-alcance-de-la-v1)
+15. [Ejecución y frecuencia (Parte 2)](#15-ejecución-y-frecuencia-parte-2)
 
 ---
 
@@ -287,7 +292,7 @@ Funciones puras de Pandas en **`data/process/weekly_office_program_performance.p
 
 ## 8. Destino: esquema `reporting`
 
-Tablas **nuevas**, en un esquema dedicado, creadas por una migración propia (`infra/migrations/0005_reporting_schema.sql`, en la Parte 2). Este pipeline **nunca** escribe en `telemetry_events`.
+Tablas **nuevas**, en un esquema dedicado, creadas por una migración propia: [`infra/migrations/0005_reporting_schema.sql`](../../infra/migrations/0005_reporting_schema.sql) (Parte 2). Este pipeline **nunca** escribe en `telemetry_events`.
 
 ### 8.1 Tabla de destino (nombre y DDL exactos del BRIEFING §5)
 
@@ -322,7 +327,7 @@ Definida en §10. Es a la vez log de auditoría, checkpoint de fase y candado co
 
 | | Ruta técnica (existente, no se toca) | Este pipeline (nuevo) |
 |---|---|---|
-| Código | `services/telemetry/analysis.py` | `data/pipelines/weekly_office_program_performance/` + `data/process/weekly_office_program_performance.py` |
+| Código | `services/telemetry/analysis.py` | `data/pipelines/pipeline.py` (+ `reporting_store.py`, `queries.py`, `triggers.py`) + `data/process/weekly_office_program_performance.py` |
 | Endpoint | `GET /telemetry/report` | `services/reporting/`: `GET /reporting/weekly-office-program-performance`, `GET /reporting/pipeline-runs/latest`, `POST /reporting/pipeline-runs` |
 | Destino | Ninguno (consulta al vuelo + caché 60 s) | `reporting.weekly_office_program_performance`, `reporting.pipeline_runs` |
 | Audiencia | Ingeniería | Laura (CEO) y Elena (L&D) |
@@ -383,20 +388,25 @@ Una fila por corrida, escrita al inicio y actualizada en cada cambio de fase:
 | `source_max_timestamp` | `timestamptz` | El `timestamp` más reciente visto en la ventana: detecta silencio (no llegan eventos desde X). |
 | `reconciliation` | `jsonb` | Por oficina y semana: órdenes reales en `inventory_asset_entries` y `inventory_asset_exits` frente a `inbound_order_created` y `outbound_order_created` recibidos tras deduplicar. Hoy mostrará la diferencia de los productos legados sin `programme_id` (§1.2). |
 | `error_message` | `text` nulo | Mensaje del error que hizo fallar la corrida, saneado y sin la URL de conexión ni secretos. |
+| `optional_steps` | `jsonb` nulo | **(Parte 2)** Estado de cada paso no crítico (`export_eval_snapshot`: `COMPLETED`/`FAILED` + mensaje). Un fallo opcional queda registrado sin marcar la corrida como fallida. |
 | `error_details` | `jsonb` nulo | `eventId` de las filas rechazadas (máx. 50) y la task de Prefect que falló, para reproducir el problema sin abrir la base. |
 
 ## 11. Mapeo a Prefect
 
-Código de orquestación en **`data/pipelines/weekly_office_program_performance/`** (nuevo, Parte 2). Las transformaciones puras viven en `data/process/`.
+**(Parte 2) Organización del código:**
+- Orquestación en **`data/pipelines/pipeline.py`**, el punto de entrada que pide el enunciado.
+- Acceso a datos en `data/pipelines/reporting_store.py`.
+- Funciones de la API en `data/pipelines/queries.py` y `data/pipelines/triggers.py`.
+- Las transformaciones puras viven en `data/process/weekly_office_program_performance.py`.
 
 ### 11.1 Flows
 
 | Flow | Firma | Qué hace |
 |---|---|---|
-| **`weekly_office_program_performance_flow`** (principal) | `(week_start: date \| None = None, lookback_weeks: int = 2, trigger: str = "scheduled", requested_by: str \| None = None) -> UUID` | Calcula la ventana (por defecto, la semana cerrada y la anterior) y encadena las tasks de §11.2. Devuelve el `run_id`. |
-| `backfill_weekly_office_program_performance` (opcional en la Parte 1) | `(from_week: date, to_week: date)` | Llama al flow principal por bloques de semanas con `trigger = "backfill"`. Sirve tras corregir datos o al cargar el histórico por primera vez. |
+| **`weekly_office_program_performance_flow`** (principal) | `(week_start: date \| None = None, lookback_weeks: int \| None = None, trigger: str = "manual", requested_by: str \| None = None, run_id: str \| None = None) -> dict` | Calcula la ventana (`scheduled`: la semana cerrada y la anterior; `manual`: la semana en curso y la anterior), o adopta la corrida que registró la API (`run_id`), y encadena las tasks de §11.2. Devuelve el resumen de la corrida, con su `run_id`. |
+| `backfill_weekly_office_program_performance` (implementado en la Parte 2) | `(from_week: date, to_week: date)` | Llama al flow principal como subflow con todo el rango de semanas y `trigger = "backfill"`. Sirve tras corregir datos o al cargar el histórico por primera vez. |
 
-**Deployment:** `weekly-office-program-performance/scheduled`, con un cron `0 5 * * 1` (UTC). Un único worker de proceso fuera del contenedor de la API: el VPS tiene 957 MB y Pandas no debe cargarse en el proceso de la API.
+**Deployment:** `weekly_office_program_performance_flow/scheduled`, con un cron `0 5 * * 1` (UTC). **(Parte 2)** Se crea con `python data/pipelines/pipeline.py --serve` (`flow.serve`). Un único worker de proceso fuera del contenedor de la API: el VPS tiene 957 MB y Pandas no debe cargarse en el proceso de la API.
 
 En la Parte 3 cada etapa (extracción, transformación, carga) pasará a ser un **subflow**.
 
@@ -409,9 +419,14 @@ En la Parte 3 cada etapa (extracción, transformación, carga) pasará a ser un 
 | `count_domain_orders` | Extracción (conciliación) | ventana → conteos por office y semana de `inventory_asset_entries` / `inventory_asset_exits` | `retries=3` |
 | `transform_weekly_kpis` | **Transformación** | DataFrame crudo → DataFrame agregado + métricas (`deduplicated`, `rejected`). Llama a las funciones de `data/process/weekly_office_program_performance.py` | 0 (es determinista: reintentar no cambia el resultado) |
 | `load_weekly_performance` | **Carga** | DataFrame agregado → `rows_upserted`, `rows_removed` (transacción única de §9) | `retries=2`, `retry_delay_seconds=60`. Es seguro porque la carga es idempotente. |
+| `export_eval_snapshot` | **Opcional** (Parte 2) | Filas calculadas → JSON en `data/eval/output/`. Se invoca con `return_state=True`: si falla, el flow lo registra en `optional_steps` y continúa. | 0 |
 | `finish_pipeline_run` | Control | Escribe `status = 'completed'`, contadores, `reconciliation`, `finished_at` | `retries=3` |
 
-Además, el `on_failure` del flow escribe `status = 'failed'`, `phase` y `error_message` en `pipeline_runs`.
+**(Parte 2) Implementación de la resiliencia:**
+- **Fallos:** el flow envuelve las etapas en `try/except`. Cualquier excepción escribe `status = 'failed'`, `phase` y `error_message` en `pipeline_runs` y se vuelve a lanzar, así que el flow termina en `Failed`.
+- **Conciliación:** `count_domain_orders` se invoca con `return_state=True`, y su fallo se maneja explícitamente con `reconciliation.status = 'unavailable'`.
+- **Reintento de `start_pipeline_run`:** usa `retry_condition_fn` para no reintentar cuando la causa es otra corrida en curso.
+- **Caché de `transform_weekly_kpis`:** usa `cache_key_fn`, cuya clave es la ventana + los `id` de `telemetry_events` extraídos + el código de la transformación, con `cache_expiration` = 1 h. Una nueva corrida en la hora siguiente con los mismos datos reutiliza el resultado; un evento nuevo o tardío cambia la clave.
 
 ### 11.3 States relevantes
 
@@ -429,8 +444,8 @@ Además, el `on_failure` del flow escribe `status = 'failed'`, `phase` y `error_
 
 | Block | Tipo | Contenido | Por qué un block |
 |---|---|---|---|
-| `nexova-supabase-reporting` | `SqlAlchemyConnector` (`prefect-sqlalchemy`) | URI del *transaction pooler* de Supabase **Nexova-test** (puerto 6543), la misma que `DATABASE_URL` de la API | La credencial no vive en el código ni en el repo; se rota en un solo lugar. Las tasks lo cargan con `SqlAlchemyConnector.load(...)`. |
-| `nexova-reporting-config` | `JSON` | `{"lookback_weeks": 2, "office_currency": {"valencia": "EUR", "miami": "USD"}, "stale_run_minutes": 15, "max_error_event_ids": 50}` | Parámetros de negocio editables sin redesplegar; la tabla oficina → moneda es una sola fuente. |
+| `nexova-supabase-reporting` | `Secret` (núcleo de Prefect) | URI del *transaction pooler* de Supabase **Nexova-test** (puerto 6543), la misma que `DATABASE_URL` de la API | La credencial no vive en el código ni en el repo; se rota en un solo lugar. **(Parte 2)** Se usa `Secret` en lugar de `SqlAlchemyConnector` para no añadir `prefect-sqlalchemy`. `reporting_engine()` lo carga con `Secret.load(...).get()`; si el block no existe (desarrollo), usa `REPORTING_DATABASE_URL` / `DATABASE_URL`. |
+| `nexova_reporting_config` | **Variable** de Prefect (JSON) | `{"lookback_weeks": 2, "stale_run_minutes": 15}` | Parámetros de negocio editables sin redesplegar. **(Parte 2)** En Prefect 3 las Variables sustituyen al block `JSON`, que está en desuso. Si no existe, se usan los valores por defecto del código. La tabla oficina → moneda vive en `data/process/` (`OFFICE_CURRENCY`). |
 | `nexova-reporting-alerts` (Parte 3) | `Secret` / webhook | Destino de la alerta "no hubo corrida `completed` el lunes antes de las 07:00 UTC" | Observabilidad sin credenciales en el código. |
 
 La API **no** usa los blocks para leer el destino: `services/reporting/` lee con el engine que ya tiene (`DATABASE_URL`). Los blocks son para el worker de Prefect.
@@ -442,11 +457,11 @@ Módulo **nuevo** `services/reporting/`, registrado en `services/api/app/main.py
 - **Solo HTTP:** autenticación, validación de parámetros y forma de la respuesta. **Ninguna lógica de ETL**; todo se importa de `data/pipelines/`.
 - **Acceso:** los tres endpoints exigen rol `manager` o `admin` (`ManagerOrAdminUser`), porque la audiencia es Laura y Elena.
 
-| Endpoint | Para qué | Llama a (en `data/pipelines/weekly_office_program_performance/`) | Respuesta |
+| Endpoint | Para qué | Llama a (en `data/pipelines/`) | Respuesta |
 |---|---|---|---|
 | `GET /reporting/weekly-office-program-performance?week_start=YYYY-MM-DD` | **Consulta de KPIs**: el feed del dashboard de la Parte 3. `week_start` opcional; por defecto, la semana calculada más reciente. Debe ser lunes; si no, 422. | `queries.get_weekly_performance(engine, week_start: date \| None) -> WeeklyPerformance` (SELECT sobre `reporting.weekly_office_program_performance`) | 200 con el JSON del BRIEFING §6. `total_material_cost` va como número con 2 decimales. Si la semana no tiene filas: `entries: []` más `last_run_status` de la última corrida, para que el dashboard distinga "sin actividad" de "no calculado". |
 | `GET /reporting/pipeline-runs/latest` | **Consulta de estado** de la última corrida | `queries.get_latest_run(engine, pipeline_name="weekly_office_program_performance") -> PipelineRun \| None` | 200 con `run_id`, `status`, `phase`, `trigger`, `started_at`, `finished_at`, `window_start`, `window_end`, `rows_upserted`, `events_rejected`, `error_message`. Si nunca corrió: 404. |
-| `POST /reporting/pipeline-runs` | **Disparo manual** ("Correr ahora") | `triggers.trigger_manual_run(requested_by: str, week_start: date \| None) -> UUID`. Crea un flow run del deployment con `prefect.deployments.run_deployment(..., timeout=0)` y devuelve sin esperar. | **202** con `{"run_id": …, "status": "running"}`. **409** si ya hay una corrida `running` (índice parcial de §9). `requested_by` = `user_uuid` del token. |
+| `POST /reporting/pipeline-runs` | **Disparo manual** ("Correr ahora") | `triggers.trigger_manual_run(engine, requested_by: str, week_start: date \| None, lookback_weeks: int) -> str`. **(Parte 2)** Registra la corrida (`running`) y arranca `data/pipelines/pipeline.py --run-id …` como proceso aparte, con el intérprete de `PIPELINE_PYTHON`; devuelve sin esperar. Mientras no haya servidor de Prefect ni deployment, esto sustituye a `run_deployment`. Si no hay intérprete con Prefect → **503**, sin dejar fila. | **202** con `{"run_id": …, "status": "running"}`. **409** si ya hay una corrida `running` (índice parcial de §9). `requested_by` = `user_uuid` del token. |
 
 Resultado:
 - La API nunca importa Pandas para este pipeline: solo lee tablas ya calculadas.
@@ -492,3 +507,28 @@ EUR y USD aparecen lado a lado, nunca sumados (BRIEFING §7).
 - Asignar `programme_id` a los 15 productos legados: es un dato de negocio que decide Elena, no el pipeline. Hasta entonces la conciliación muestra la diferencia.
 - Índice único por `eventId` en `telemetry_events` (propuesta para una migración propia de la ruta de telemetría).
 - Dashboard (Parte 3) y subflows (Parte 3).
+
+## 15. Ejecución y frecuencia (Parte 2)
+
+**Frecuencia del ciclo de reporting:** semanal. La corrida programada es el **lunes a las 05:00 UTC** (cron `0 5 * * 1`): 06:00 en Valencia y 00:00 en Miami en invierno. Recalcula la semana ISO cerrada y la anterior, para absorber eventos tardíos. Las corridas manuales (`POST /reporting/pipeline-runs` o la CLI) recalculan por defecto la semana en curso y la anterior.
+
+**Comandos de ejecución** (desde la raíz del repo; `REPORTING_DATABASE_URL` o `DATABASE_URL` apuntando a PostgreSQL con las migraciones `0003` y `0005` aplicadas):
+
+```bash
+python data/pipelines/pipeline.py                                    # corrida manual: semana en curso + anterior
+python data/pipelines/pipeline.py --trigger scheduled                # la corrida del lunes
+python data/pipelines/pipeline.py --week-start 2026-12-07 --lookback-weeks 1
+python data/pipelines/pipeline.py --backfill-from 2026-11-02 --backfill-to 2026-12-07
+python data/pipelines/pipeline.py --serve                            # proceso que sirve el cron "0 5 * * 1"
+```
+
+Con el entorno de la API (sin instalar Prefect en él):
+
+```bash
+cd services/api && uv run --with "prefect>=3,<4" python ../../data/pipelines/pipeline.py
+```
+
+- **Códigos de salida:** `0` completada · `1` fallida (la fila de `pipeline_runs` dice `failed`, la fase y el error) · `2` ya hay otra corrida en curso.
+- **Prueba de fallos** (solo para pruebas; nunca se define en producción):
+  - `PIPELINE_FAULT_INJECTION=load_after_upsert` falla la carga después del upsert y antes del COMMIT;
+  - `PIPELINE_FAULT_INJECTION=snapshot` falla el paso opcional.

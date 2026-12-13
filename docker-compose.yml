@@ -19,6 +19,7 @@ services:
     volumes:
       - ./services:/repo/services          # code changes → uvicorn --reload
       - ./scripts:/repo/scripts:ro         # incident analyzer imported by the API
+      - ./data:/repo/data                  # data/pipelines + data/process imported by services/reporting
     ports:
       - "${API_PORT:-8000}:8000"
     networks:

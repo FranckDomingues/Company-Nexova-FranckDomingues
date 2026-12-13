@@ -1,0 +1,42 @@
+# Pipeline de desempeño de negocio resiliente (Hito 6, parte 2 de 3)
+
+- **Qué pedía el reto:** implementar en Prefect el diseño de la parte 1. Es decir:
+  - `data/pipelines/pipeline.py`, con flow, tasks, reintentos, un paso opcional con `return_state=True`, caché, carga idempotente y log de corridas;
+  - tres endpoints en `services/reporting/` (estado, disparo manual, KPIs) que importen de `data/pipelines/`.
+
+- **Qué se hizo y decisiones clave:**
+  - **Migración `infra/migrations/0005_reporting_schema.sql`:**
+    - `reporting.weekly_office_program_performance` con el DDL exacto del BRIEFING, más CHECKs que impiden mezclar moneda y oficina;
+    - `reporting.pipeline_runs`, con un índice único parcial que admite una sola corrida en estado `running`;
+    - RLS activo y permisos retirados a `anon`/`authenticated`.
+  - **`data/process/weekly_office_program_performance.py`:** transformación pura en Pandas (aplanar → deduplicar por `eventId` y por `order_id` → validar → semana ISO → agregar), con `Decimal` exacto para el costo.
+  - **`data/pipelines/pipeline.py`:**
+    - flow `weekly_office_program_performance_flow`;
+    - tasks `start_pipeline_run`, `extract_source_events`, `count_domain_orders`, `transform_weekly_kpis`, `load_weekly_performance`, `export_eval_snapshot` (opcional) y `finish_pipeline_run`;
+    - flow de backfill y CLI con `--serve` para el cron `0 5 * * 1`.
+  - **`reporting_store.py`:** el upsert va en una transacción con `pg_advisory_xact_lock` y `ON CONFLICT (office, programme_id, week_start) DO UPDATE … WHERE … IS DISTINCT FROM`. Una corrida sobre los mismos datos no toca ni `computed_at`.
+  - **`services/reporting/router.py`:**
+    - carga `data/pipelines/queries.py` y `triggers.py` por ruta, como el reporte técnico carga `analysis.py`;
+    - el disparo registra la corrida y lanza `pipeline.py --run-id` en otro proceso. Así la API no importa ni Prefect ni Pandas: lo comprueba un test y también la imagen de producción.
+  - **`scripts/seed_telemetry_briefing.py --with-events`:** emite los eventos tal como los construye el backoffice, a través del endpoint real, e incluye un reintento duplicado a propósito.
+
+- **Conceptos clave:**
+  - *Paso opcional:* `export_eval_snapshot(..., return_state=True)` devuelve un `State`. El flow mira `state.is_completed()` y sigue adelante aunque falle.
+  - *Fallo manejado explícitamente:* si la conciliación (`count_domain_orders`) falla, deja `reconciliation.status = 'unavailable'` y no tumba el reporte.
+  - *Reintentos con criterio:* 3 en las tasks de base de datos (10/30/90 s, ~2 min de problemas del pooler). 2 en la carga, que es segura porque es idempotente. Ninguno cuando la causa es "ya hay una corrida", gracias a `retry_condition_fn`.
+  - *Caché con clave explícita:* la clave son los `id` extraídos más la ventana y el código, y vale 1 h. Ejemplo real: la segunda corrida terminó en `Cached`, y tras un evento tardío la clave cambió.
+  - *Idempotencia medible:* la misma huella md5 del destino después de dos corridas, y rollback completo cuando falla la carga.
+  - *Un solo reloj:* `started_at` y `finished_at` los pone PostgreSQL. Un test detectó que el reloj de Python y el del contenedor difieren unos milisegundos.
+- **Comandos que conviene recordar:**
+  - `python data/pipelines/pipeline.py` (o `cd services/api && uv run --with "prefect>=3,<4" python ../../data/pipelines/pipeline.py`)
+  - `PIPELINE_PG_LOCAL_URL=postgresql+psycopg://…@127.0.0.1:55432/nexova_pipeline uv run --with "prefect>=3,<4" pytest -q tests/test_pipeline_postgres_local.py`
+  - `psql -1 -f infra/migrations/0005_reporting_schema.sql`
+- **Errores que aparecieron y cómo se resolvieron:**
+  - `finished_at` anterior a `started_at`: Python y PostgreSQL tenían relojes distintos. Ahora el sello lo pone `clock_timestamp()` de la base.
+  - `pytest.approx` no compara con `Decimal`: el test usa `Decimal("123.45")`.
+  - La imagen base arm64 estaba dañada en la caché local de Docker: se construyó para amd64, la plataforma del VPS.
+  - La descarga de `mermaid-cli` y la promoción de una cuenta manager en producción fueron denegadas por el sistema de permisos. Quedan anotadas para Francisco.
+- **Dónde aplicarlo en el futuro:**
+  - En la parte 3 (subflows, tests y dashboard), el dashboard consumirá `GET /reporting/weekly-office-program-performance`.
+  - El patrón `pipeline_runs` + upsert por clave natural sirve para cualquier pipeline futuro.
+- **Criterios oficiales y evidencia:** ver la tabla del PR y `docs/evidence/ai-eng-milestone-data-pipeline-build/README.md`.

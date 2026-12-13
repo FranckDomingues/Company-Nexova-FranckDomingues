@@ -62,3 +62,9 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   Solo diseño: no hay código de orquestación, ni esquema `reporting` creado, ni cambios en la ruta técnica.
 
   **Pendiente (partes 2–3):** migración `0005_reporting_schema.sql`, flow de Prefect y módulo `services/reporting/`. **Dato de negocio abierto:** 15 de 16 productos sin `programme_id` (lo decide Elena).
+- 2026-12-13 · `feat/ai-eng-milestone-data-pipeline-build` (task 12, hito 6 parte 2). **Hechos verificados en PostgreSQL local:**
+  - `data/pipelines/pipeline.py` (Prefect 3), `data/process/weekly_office_program_performance.py`, `infra/migrations/0005_reporting_schema.sql` y `services/reporting/` con 3 endpoints;
+  - KPIs idénticos a la verdad de dominio, dos corridas con la misma huella y rollback tras un fallo en la carga;
+  - API 226 tests OK y PG local 4/4.
+
+  **Pendiente de Francisco:** Prefect como dependencia (lockfile) o un entorno aparte del pipeline; aplicar `0005` en Supabase Nexova-test; revisar los cambios de Docker y compose.
