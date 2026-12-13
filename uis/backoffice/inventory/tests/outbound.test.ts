@@ -37,6 +37,7 @@ describe('outbound order form', () => {
       'POST /inventory/orders/outbound': () => { stock = 2; return { status: 400, body: { detail } }; },
     }) });
     setValue('#exit_type', 'consumption', 'change');
+    setValue('#recipient_type', 'consultant', 'change');
     setValue('#quantity', '9');
     await submit('#outbound-form');
     expect(calls.filter(c => c.method === 'POST')).toHaveLength(1); // client warning never replaces backend enforcement
@@ -52,9 +53,10 @@ describe('outbound order form', () => {
     const { calls } = await mountApp(`${PATH}?asset_id=1`);
     setValue('#exit_type', 'allocation', 'change');
     setValue('#assigned_to', 'Lucía Pérez');
+    setValue('#recipient_type', 'candidate', 'change');
     setValue('#quantity', '2');
     await submit('#outbound-form');
-    expect(calls.find(c => c.method === 'POST')!.body).toEqual({ asset_id: 1, quantity: 2, exit_type: 'allocation', assigned_to: 'Lucía Pérez', office: 'Valencia' });
+    expect(calls.find(c => c.method === 'POST')!.body).toEqual({ asset_id: 1, quantity: 2, exit_type: 'allocation', assigned_to: 'Lucía Pérez', recipient_type: 'candidate', office: 'Valencia' });
     expect($('[data-state="success"]').textContent).toContain('Salida registrada: −2 × Portátil 14" Business');
     expect($('[data-state="success"]').textContent).toContain('asignado a Lucía Pérez');
     expect(($('#quantity') as HTMLInputElement).value).toBe('');
@@ -70,6 +72,7 @@ describe('outbound order form', () => {
     setValue('#exit_type', 'consumption', 'change');
     expect(($('#assigned_to') as HTMLInputElement).disabled).toBe(true);
     setValue('#asset_id', '5', 'change');
+    setValue('#recipient_type', 'client', 'change');
     setValue('#quantity', '1');
     await submit('#outbound-form');
     expect(calls.find(c => c.method === 'POST')!.body).toMatchObject({ exit_type: 'consumption', assigned_to: null });

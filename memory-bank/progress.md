@@ -27,3 +27,14 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
 ## Historial de corrección
 - 2026-10-26: el profesor rechazó la entrega por usar una versión geográfica distinta y exigió el archivo oficial `nexova-BRIEFING.es.md` del syllabus (Valencia/Miami). Se ajustaron los siete entregables documentales del hito; no se altera el contexto histórico ni el código de aplicación.
 - QA de la corrección: pendiente de verificación completa del diff y sincronización Git local; no reutilizar el PASS previo como prueba de estos cambios.
+
+## Entregas posteriores (ruta de AI Engineering)
+- 2026-12-12 · `feat/ai-eng-telemetry-capture` (task 08). **Hechos verificados:**
+  - stub `POST /telemetry/events`, `TelemetryService` e instrumentación del backoffice;
+  - API: `cost_variance`, `threshold_crossed` y 405 `direct_stock_edit_rejected`;
+  - migración `infra/migrations/0002_inventory_telemetry_fields.sql` aplicada solo en PostgreSQL local (**no** en Supabase);
+  - seed `scripts/seed_telemetry_briefing.py`.
+
+  Validación: API 161 tests OK (live excluidos), frontend 188 tests OK; E2E local con lote de 13 eventos → 200.
+
+  **Pendiente:** aplicar la migración 0002 en Supabase antes de desplegar (necesita a Francisco). Fase 3: persistencia real (task 09).

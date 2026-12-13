@@ -10,6 +10,8 @@ export function createInventoryApi(options) {
     const { request } = createApiClient(options);
     return {
         listProducts: () => request('GET', '/inventory/products'),
+        listSupplierOptions: () => request('GET', '/inventory/suppliers'),
+        attemptStockEdit: (assetId, currentStock) => request('PATCH', `/inventory/products/${encodeURIComponent(String(assetId))}`, { current_stock: currentStock }),
         createInboundOrder: order => request('POST', '/inventory/orders/inbound', order),
         createOutboundOrder: order => request('POST', '/inventory/orders/outbound', order),
         listOrders: () => request('GET', '/inventory/orders'),

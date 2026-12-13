@@ -26,6 +26,10 @@ MANDATORY = {
     "kit_cost_variance_detected",
 }
 BRIEFING_FIELDS = ["office", "product_id", "product_category", "programme_id", "quantity", "currency"]
+# Decisions of the capture task: everything the backoffice tracks goes through track() (source
+# backoffice_web) and userId is the internal user id (UUID), with no pseudonymisation key.
+BACKOFFICE_EVENTS = MANDATORY | {"inbound_order_rejected", "outbound_order_rejected"}
+UUID_PATTERN = "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 ENVELOPE = ["eventId", "timestamp", "sessionId", "userId", "event_type", "schemaVersion", "requestId", "properties"]
 NAME_RE = re.compile(r"^[a-z]+(_[a-z]+)+$")
 
@@ -81,6 +85,13 @@ def main() -> int:
         check({"training_kit", "certification", "onboarding_equipment"} <= set(props["properties"]["product_category"]["enum"]),
               f"{name}: product_category enum")
 
+    # 2b. capture-task decisions
+    check(doc["definitions"]["envelope"]["userId"]["pattern"] == UUID_PATTERN, "userId must be the internal user UUID")
+    for name in BACKOFFICE_EVENTS:
+        check(events[name]["properties"]["source"] == {"const": "backoffice_web"}, f"{name}: must be emitted by the backoffice (track())")
+    raw_texts = SCHEMA_PATH.read_text(encoding="utf-8") + PLAN_PATH.read_text(encoding="utf-8")
+    check("TELEMETRY_PSEUDONYM_KEY" not in raw_texts and "usr_" not in raw_texts, "pseudonymisation key / usr_ ids must not appear")
+
     # 3. every example validates against exactly one schema
     for name, schema in events.items():
         for example in schema["examples"]:
@@ -101,6 +112,9 @@ def main() -> int:
     off = copy.deepcopy(sample); off["properties"]["office"] = "Valencia"; bad_cases["office not normalized"] = off
     anon = copy.deepcopy(events["user_login_failed"]["examples"][0]); anon["userId"] = sample["userId"]
     bad_cases["login_failed with userId"] = anon
+    hashed = copy.deepcopy(sample); hashed["userId"] = "usr_" + "a" * 32; bad_cases["pseudonymised userId"] = hashed
+    email_id = copy.deepcopy(sample); email_id["userId"] = "person@example.com"; bad_cases["email as userId"] = email_id
+    api_src = copy.deepcopy(sample); api_src["source"] = "api"; bad_cases["mandatory event from the API"] = api_src
     for label, instance in bad_cases.items():
         check(not validator.is_valid(instance), f"negative case accepted: {label}")
     print(f"[ok] {len(bad_cases)} negative cases checked")

@@ -3,7 +3,7 @@
  * an "entrada de activos" is a purchase/delivery received; a "salida de activos" is an
  * allocation to an employee ("asignación") or a consumption event ("consumo").
  */
-import type { Category, ExitType, InventoryOrder } from './lib/inventory.js';
+import type { Category, ExitType, InventoryOrder, RecipientType } from './lib/inventory.js';
 
 export const TERMS = {
   asset: 'Activo',
@@ -17,6 +17,11 @@ export const TERMS = {
   registerOutbound: 'Registrar salida',
   history: 'Historial de órdenes',
   supplier: 'Proveedor',
+  unitCost: 'Costo unitario',
+  recipientType: 'Tipo de destinatario',
+  programme: 'Programa',
+  minStock: 'Stock mínimo',
+  adjustStock: 'Ajustar stock',
   office: 'Oficina',
   quantity: 'Cantidad',
   assignedTo: 'Empleado asignado',
@@ -25,11 +30,18 @@ export const TERMS = {
   createdAt: 'Fecha',
 } as const;
 
+/** Material categories of the telemetry BRIEFING. */
 export const CATEGORY_LABELS: Record<Category, string> = {
-  hardware: 'Hardware',
-  peripherals: 'Periféricos',
-  office_supplies: 'Material de oficina',
-  training_materials: 'Material de formación',
+  training_kit: 'Kit de formación',
+  certification: 'Certificación',
+  onboarding_equipment: 'Equipo de incorporación',
+};
+
+export const RECIPIENT_TYPE_LABELS: Record<RecipientType, string> = {
+  client: 'Cliente',
+  candidate: 'Candidato',
+  consultant: 'Consultor',
+  support_agent: 'Agente de soporte',
 };
 
 export const EXIT_TYPE_LABELS: Record<ExitType, string> = {

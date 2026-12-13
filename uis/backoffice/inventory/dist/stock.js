@@ -9,10 +9,11 @@
  * Indicators are advisory only; the API remains authoritative for stock validation.
  */
 export const LOW_STOCK_THRESHOLD = 5;
-export function stockLevel(currentStock) {
+/** `threshold` is the product's `min_stock` from the API (LOW_STOCK_THRESHOLD is the default). */
+export function stockLevel(currentStock, threshold = LOW_STOCK_THRESHOLD) {
     if (currentStock <= 0)
         return 'out';
-    if (currentStock <= LOW_STOCK_THRESHOLD)
+    if (currentStock <= threshold)
         return 'low';
     return 'ok';
 }

@@ -47,20 +47,20 @@ live('live API integration (FastAPI + PostgreSQL)', () => {
 
   it('rejects protected writes without a token (real 401)', async () => {
     const anonymous = createInventoryApi({ apiBase: API!, getAuthorizationHeader: () => 'Bearer invalid.token.value' });
-    await expect(anonymous.createInboundOrder({ asset_id: 1, quantity: 1, supplier: 'x', office: 'Valencia' })).rejects.toMatchObject({ status: 401 });
+    await expect(anonymous.createInboundOrder({ asset_id: 1, quantity: 1, supplier_id: 1, unit_cost_minor: 100, office: 'Valencia' })).rejects.toMatchObject({ status: 401 });
   });
 
   it('inbound order increases stock; outbound decreases it; over-stock is a real HTTP 400', async () => {
     const before = (await api.listProducts()).find(a => a.sku === 'NXV-PER-001')!;
-    const entry = await api.createInboundOrder({ asset_id: before.id, quantity: 3, supplier: 'Office Depot Valencia', office: before.office });
+    const entry = await api.createInboundOrder({ asset_id: before.id, quantity: 3, supplier_id: 1, unit_cost_minor: 100, office: before.office });
     expect(entry.user_uuid).toMatch(/^[0-9a-f-]{36}$/);
     const afterIn = (await api.listProducts()).find(a => a.id === before.id)!;
     expect(afterIn.current_stock).toBe(before.current_stock + 3);
-    await api.createOutboundOrder({ asset_id: before.id, quantity: 1, exit_type: 'consumption', assigned_to: null, office: before.office });
+    await api.createOutboundOrder({ asset_id: before.id, quantity: 1, exit_type: 'consumption', assigned_to: null, recipient_type: 'candidate', office: before.office });
     expect((await api.listProducts()).find(a => a.id === before.id)!.current_stock).toBe(afterIn.current_stock - 1);
-    const error = await api.createOutboundOrder({ asset_id: before.id, quantity: 10_000, exit_type: 'consumption', assigned_to: null, office: before.office }).catch(e => e);
+    const error = await api.createOutboundOrder({ asset_id: before.id, quantity: 10_000, exit_type: 'consumption', assigned_to: null, recipient_type: 'candidate', office: before.office }).catch(e => e);
     expect(error).toMatchObject({ status: 400, message: expect.stringContaining('Insufficient stock') });
-    const validation = await api.createOutboundOrder({ asset_id: before.id, quantity: 1, exit_type: 'allocation', assigned_to: null, office: before.office }).catch(e => e);
+    const validation = await api.createOutboundOrder({ asset_id: before.id, quantity: 1, exit_type: 'allocation', assigned_to: null, recipient_type: 'candidate', office: before.office }).catch(e => e);
     expect(validation.status).toBe(422);
     expect(validation.message).toContain('assigned_to is required for allocation');
   });
@@ -74,6 +74,7 @@ live('live API integration (FastAPI + PostgreSQL)', () => {
     await waitFor(() => document.querySelector('[data-available-stock]') !== null);
     expect($('[data-available-stock]').textContent).toBe(String(target.current_stock));
     setValue('#exit_type', 'consumption', 'change');
+    setValue('#recipient_type', 'consultant', 'change');
     setValue('#quantity', String(target.current_stock + 1));
     expect($('#quantity-warning').hidden).toBe(false);
     await submit('#outbound-form');
@@ -84,6 +85,7 @@ live('live API integration (FastAPI + PostgreSQL)', () => {
     setValue('#asset_id', String(target.id), 'change');
     setValue('#exit_type', 'allocation', 'change');
     setValue('#assigned_to', 'Employee E2E');
+    setValue('#recipient_type', 'candidate', 'change');
     setValue('#quantity', '1');
     await submit('#outbound-form');
     await waitFor(() => document.querySelector('[data-state="success"]') !== null);

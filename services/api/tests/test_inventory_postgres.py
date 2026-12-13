@@ -104,7 +104,7 @@ def pg_engine(monkeypatch):
 def _new_asset(session: Session, *, sku: str | None = None, name: str = "PG test asset"):
     from app.inventory_models import Asset
 
-    asset = Asset(name=name, sku=sku or f"PG-{uuid4().hex}", category="hardware", office="Valencia")
+    asset = Asset(name=name, sku=sku or f"PG-{uuid4().hex}", category="onboarding_equipment", office="Valencia")
     session.add(asset)
     session.commit()
     session.refresh(asset)
@@ -116,6 +116,18 @@ def _assert_db_rejects(session: Session, row) -> None:
     with pytest.raises(IntegrityError):
         session.flush()
     session.rollback()
+
+
+def _local_supplier(tmp_path) -> int:
+    """Active supplier in a throw-away TinyDB store (inbound orders require a supplier_id)."""
+    from app.database import _database_for, get_suppliers_table
+    from app.main import app
+
+    suppliers = _database_for(str(tmp_path / "pg-suppliers.json")).table("suppliers")
+    doc_id = suppliers.insert({"name": "Integration supplier", "currency": "EUR", "status": "active"})
+    suppliers.update({"id": doc_id}, doc_ids=[doc_id])
+    app.dependency_overrides[get_suppliers_table] = lambda: suppliers
+    return doc_id
 
 
 def _cleanup_sku(engine, sku: str) -> None:
@@ -161,7 +173,7 @@ def test_postgres_tables_foreign_keys_checks_and_unique_sku(pg_engine):
             assert entry.created_at is not None
             _assert_db_rejects(
                 session,
-                Asset(name="duplicate", sku=sku, category="hardware", office="Valencia"),
+                Asset(name="duplicate", sku=sku, category="onboarding_equipment", office="Valencia"),
             )
             _assert_db_rejects(
                 session,
@@ -169,7 +181,7 @@ def test_postgres_tables_foreign_keys_checks_and_unique_sku(pg_engine):
             )
             _assert_db_rejects(
                 session,
-                Asset(name="bad office", sku=f"{sku}-O", category="hardware", office="Paris"),
+                Asset(name="bad office", sku=f"{sku}-O", category="onboarding_equipment", office="Paris"),
             )
             _assert_db_rejects(
                 session,
@@ -192,7 +204,7 @@ def test_postgres_tables_foreign_keys_checks_and_unique_sku(pg_engine):
 
 
 @pytest.mark.postgres_integration
-def test_postgres_api_stock_calculation_and_order_persistence(pg_engine, monkeypatch):
+def test_postgres_api_stock_calculation_and_order_persistence(pg_engine, tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
     from app.auth import get_current_user
     from app.inventory_models import AssetEntry, AssetExit
@@ -212,20 +224,21 @@ def test_postgres_api_stock_calculation_and_order_persistence(pg_engine, monkeyp
 
     app.dependency_overrides[get_db] = database_dependency
     app.dependency_overrides[get_current_user] = lambda: user
+    supplier_id = _local_supplier(tmp_path)
     try:
         with TestClient(app) as client:
             created = client.post("/inventory/products", json={
-                "name": "PG integration asset", "sku": sku, "category": "hardware", "office": "Valencia"
+                "name": "PG integration asset", "sku": sku, "category": "onboarding_equipment", "programme_id": "onboarding-soporte", "office": "Valencia"
             }, headers={"Authorization": "Bearer integration-test"})
             assert created.status_code == 201, "PostgreSQL product creation failed"
             asset = created.json()
             assert asset["current_stock"] == 0
             inbound = client.post("/inventory/orders/inbound", json={
-                "asset_id": asset["id"], "quantity": 9, "supplier": "Integration supplier", "office": "Valencia"
+                "asset_id": asset["id"], "quantity": 9, "supplier_id": supplier_id, "unit_cost_minor": 1250, "office": "Valencia"
             }, headers={"Authorization": "Bearer integration-test"})
             assert inbound.status_code == 201
             outbound = client.post("/inventory/orders/outbound", json={
-                "asset_id": asset["id"], "quantity": 4, "exit_type": "allocation", "assigned_to": "Integration user", "office": "Valencia"
+                "asset_id": asset["id"], "quantity": 4, "exit_type": "allocation", "assigned_to": "Integration user", "recipient_type": "candidate", "office": "Valencia"
             }, headers={"Authorization": "Bearer integration-test"})
             assert outbound.status_code == 201
             detail = client.get(f"/inventory/products/{asset['id']}")
@@ -236,7 +249,7 @@ def test_postgres_api_stock_calculation_and_order_persistence(pg_engine, monkeyp
             with Session(pg_engine) as session:
                 before_rejected_exit = len(session.scalars(select(AssetExit).where(AssetExit.asset_id == asset["id"])).all())
             rejected = client.post("/inventory/orders/outbound", json={
-                "asset_id": asset["id"], "quantity": 6, "exit_type": "consumption", "assigned_to": None, "office": "Valencia"
+                "asset_id": asset["id"], "quantity": 6, "exit_type": "consumption", "assigned_to": None, "recipient_type": "consultant", "office": "Valencia"
             }, headers={"Authorization": "Bearer integration-test"})
             assert rejected.status_code == 400
             assert rejected.json()["detail"] == f"Insufficient stock for asset '{asset['name']}'. Available: 5, requested: 6."
@@ -271,6 +284,7 @@ def test_real_tinydb_login_uuid_is_persisted_on_postgres_order(pg_engine, tmp_pa
     monkeypatch.setenv("JWT_SECRET_KEY", "postgres-auth-integration-test-secret-key")
     app.dependency_overrides[get_users_table] = lambda: users
     app.dependency_overrides[get_profiles_table] = lambda: profiles
+    supplier_id = _local_supplier(tmp_path)
     try:
         with TestClient(app) as client:
             email = f"{uuid4().hex}@example.com"  # SER-03: registration no longer echoes the e-mail
@@ -282,11 +296,11 @@ def test_real_tinydb_login_uuid_is_persisted_on_postgres_order(pg_engine, tmp_pa
             assert login.status_code == 200
             headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
             created = client.post("/inventory/products", json={
-                "name": "TinyDB/Postgres auth asset", "sku": sku, "category": "hardware", "office": "Valencia"
+                "name": "TinyDB/Postgres auth asset", "sku": sku, "category": "onboarding_equipment", "programme_id": "onboarding-soporte", "office": "Valencia"
             }, headers=headers)
             assert created.status_code == 201
             inbound = client.post("/inventory/orders/inbound", json={
-                "asset_id": created.json()["id"], "quantity": 2, "supplier": "Auth integration", "office": "Valencia"
+                "asset_id": created.json()["id"], "quantity": 2, "supplier_id": supplier_id, "unit_cost_minor": 1250, "office": "Valencia"
             }, headers=headers)
             assert inbound.status_code == 201
             assert inbound.json()["user_uuid"] == identity["user_uuid"]
@@ -333,7 +347,7 @@ def test_postgres_concurrent_exits_do_not_oversell(pg_engine):
 
     app.dependency_overrides[get_db] = independent_session
     app.dependency_overrides[get_current_user] = lambda: user
-    payload = {"asset_id": asset_id, "quantity": 4, "exit_type": "consumption", "assigned_to": None, "office": "Valencia"}
+    payload = {"asset_id": asset_id, "quantity": 4, "exit_type": "consumption", "assigned_to": None, "recipient_type": "consultant", "office": "Valencia"}
     try:
         with TestClient(app) as client:
             def request_exit():
@@ -384,9 +398,9 @@ def test_postgres_seed_exact_counts_net_stock_and_idempotency(pg_engine, tmp_pat
 
     prefix = f"TST-{uuid4().hex[:10].upper()}-"
     catalog = SeedCatalog(
-        assets=[(name, prefix + sku, category, office) for name, sku, category, office in CANONICAL_CATALOG.assets],
+        assets=[(name, prefix + sku, category, office, programme) for name, sku, category, office, programme in CANONICAL_CATALOG.assets],
         entries=[(prefix + sku, qty, supplier) for sku, qty, supplier in CANONICAL_CATALOG.entries],
-        exits=[(prefix + sku, qty, kind, assigned) for sku, qty, kind, assigned in CANONICAL_CATALOG.exits],
+        exits=[(prefix + sku, qty, kind, assigned, recipient) for sku, qty, kind, assigned, recipient in CANONICAL_CATALOG.exits],
     )
     expected = {
         "NXV-IT-001": 12, "NXV-IT-002": 8, "NXV-PER-001": 17,

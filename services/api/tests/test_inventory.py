@@ -7,6 +7,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
 from app.auth import get_current_user
+from app.database import _database_for, get_suppliers_table
 from app.inventory_models import Asset, AssetEntry, AssetExit
 from app.main import app
 from app.sql_database import get_db
@@ -23,9 +24,14 @@ def inventory_client(tmp_path, monkeypatch):
         with Session(engine) as session:
             yield session
 
+    suppliers = _database_for(str(tmp_path / "suppliers.json")).table("suppliers")
+    for name, status in (("Imprenta Turia", "active"), ("Proveedor suspendido", "suspended")):
+        doc_id = suppliers.insert({"name": name, "currency": "EUR", "status": status})
+        suppliers.update({"id": doc_id}, doc_ids=[doc_id])
     user = {"id": 23, "user_uuid": "d67bdd0d-dd09-49c9-9fc3-8aac1130217d", "is_active": True, "email": "db-only@example.test", "role": "user"}
     app.dependency_overrides[get_db] = db_session
     app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_suppliers_table] = lambda: suppliers
     with TestClient(app) as client:
         yield client, engine, user
     app.dependency_overrides.clear()
@@ -39,7 +45,8 @@ def auth_headers():
 
 
 def create_asset(client, **changes):
-    data = {"name": "Laptop", "sku": "TEST-001", "category": "hardware", "office": "Valencia"}
+    data = {"name": "Laptop", "sku": "TEST-001", "category": "onboarding_equipment", "office": "Valencia",
+            "programme_id": "onboarding-soporte"}
     data.update(changes)
     return client.post("/inventory/products", json=data, headers=auth_headers())
 
@@ -61,19 +68,19 @@ def test_unique_sku_and_fields_validation(inventory_client):
     assert create_asset(client, name="Duplicate").status_code == 409
     assert create_asset(client, sku="TEST-002", category="unknown").status_code == 422
     assert create_asset(client, sku="TEST-003", office="Paris").status_code == 422
-    assert client.post("/inventory/products", json={"name":"a","sku":"s","category":"hardware","office":"Valencia","current_stock":5}, headers=auth_headers()).status_code == 422
+    assert client.post("/inventory/products", json={"name":"a","sku":"s","category":"training_kit","office":"Valencia","programme_id":"ventas-b2b","current_stock":5}, headers=auth_headers()).status_code == 422
 
 
 def test_inbound_outbound_attribution_office_and_stock(inventory_client):
     client, _, user = inventory_client
     asset = create_asset(client).json()
-    inbound = {"asset_id": asset["id"], "quantity": 10, "supplier": "Trusted Supplier", "office": "Valencia"}
+    inbound = {"asset_id": asset["id"], "quantity": 10, "supplier_id": 1, "unit_cost_minor": 1250, "office": "Valencia"}
     response = client.post("/inventory/orders/inbound", json=inbound, headers=auth_headers())
     assert response.status_code == 201, response.text
     assert response.json()["user_uuid"] == user["user_uuid"]
     assert client.get(f"/inventory/products/{asset['id']}").json()["current_stock"] == 10
     assert client.post("/inventory/orders/inbound", json={**inbound, "office":"Miami"}, headers=auth_headers()).status_code == 422
-    outbound = {"asset_id": asset["id"], "quantity": 4, "exit_type":"allocation", "assigned_to":"Employee", "office":"Valencia"}
+    outbound = {"asset_id": asset["id"], "quantity": 4, "exit_type":"allocation", "assigned_to":"Employee", "recipient_type":"support_agent", "office":"Valencia"}
     result = client.post("/inventory/orders/outbound", json=outbound, headers=auth_headers())
     assert result.status_code == 201 and result.json()["user_uuid"] == user["user_uuid"]
     assert client.get(f"/inventory/products/{asset['id']}").json()["current_stock"] == 6
@@ -85,7 +92,7 @@ def test_inbound_outbound_attribution_office_and_stock(inventory_client):
 def test_insufficient_stock_is_exact_and_does_not_write(inventory_client):
     client, engine, _ = inventory_client
     asset = create_asset(client).json()
-    payload = {"asset_id":asset["id"],"quantity":1,"exit_type":"consumption","assigned_to":None,"office":"Valencia"}
+    payload = {"asset_id":asset["id"],"quantity":1,"exit_type":"consumption","assigned_to":None,"recipient_type":"consultant","office":"Valencia"}
     rejected = client.post("/inventory/orders/outbound", json=payload, headers=auth_headers())
     assert rejected.status_code == 400
     assert rejected.json()["detail"] == "Insufficient stock for asset 'Laptop'. Available: 0, requested: 1."
@@ -97,8 +104,8 @@ def test_insufficient_stock_is_exact_and_does_not_write(inventory_client):
 def test_exit_type_assignment_validation(inventory_client, kind, assigned, valid):
     client, _, _ = inventory_client
     asset = create_asset(client).json()
-    client.post("/inventory/orders/inbound", json={"asset_id":asset["id"],"quantity":1,"supplier":"S","office":"Valencia"}, headers=auth_headers())
-    payload = {"asset_id":asset["id"],"quantity":1,"exit_type":kind,"assigned_to":assigned,"office":"Valencia"}
+    client.post("/inventory/orders/inbound", json={"asset_id":asset["id"],"quantity":1,"supplier_id":1,"unit_cost_minor":100,"office":"Valencia"}, headers=auth_headers())
+    payload = {"asset_id":asset["id"],"quantity":1,"exit_type":kind,"assigned_to":assigned,"recipient_type":"candidate","office":"Valencia"}
     response = client.post("/inventory/orders/outbound", json=payload, headers=auth_headers())
     assert (response.status_code == 201) == valid
     if not valid:
@@ -111,7 +118,7 @@ def test_authentication_fk_constraints_and_order_listing_queries(inventory_clien
     # Writes resolve to auth dependency; override removed temporarily to test auth layer explicitly.
     original = app.dependency_overrides.pop(get_current_user)
     try:
-        assert client.post("/inventory/products", json={"name":"x","sku":"x","category":"hardware","office":"Valencia"}).status_code == 401
+        assert client.post("/inventory/products", json={"name":"x","sku":"x","category":"training_kit","office":"Valencia","programme_id":"ventas-b2b"}).status_code == 401
     finally:
         app.dependency_overrides[get_current_user] = original
     with engine.connect() as conn:
@@ -121,7 +128,7 @@ def test_authentication_fk_constraints_and_order_listing_queries(inventory_clien
         assert {fk.target_fullname for fk in fk_entry} == {"inventory_assets.id"}
         assert {fk.target_fullname for fk in fk_exit} == {"inventory_assets.id"}
         assert "users" not in SQLModel.metadata.tables
-    assert client.post("/inventory/orders/inbound", json={"asset_id":999,"quantity":1,"supplier":"s","office":"Valencia"}, headers=auth_headers()).status_code == 404
+    assert client.post("/inventory/orders/inbound", json={"asset_id":999,"quantity":1,"supplier_id":1,"unit_cost_minor":100,"office":"Valencia"}, headers=auth_headers()).status_code == 404
 
 
 def test_seed_is_idempotent_with_existing_tinydb_user(monkeypatch, tmp_path):
@@ -167,7 +174,7 @@ def test_queries_order_list_without_n_plus_one(inventory_client):
     client, engine, _ = inventory_client
     for i in range(3):
         asset = create_asset(client, sku=f"SKU-{i}").json()
-        client.post("/inventory/orders/inbound", json={"asset_id":asset["id"],"quantity":2,"supplier":"S","office":"Valencia"}, headers=auth_headers())
+        client.post("/inventory/orders/inbound", json={"asset_id":asset["id"],"quantity":2,"supplier_id":1,"unit_cost_minor":100,"office":"Valencia"}, headers=auth_headers())
     seen = []
     def count_queries(conn, cursor, statement, parameters, context, executemany):
         if statement.lstrip().lower().startswith("select"):

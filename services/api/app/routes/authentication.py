@@ -25,6 +25,8 @@ class CurrentAccount(BaseModel):
     email: EmailStr
     role: Roles
     profile: ProfileOut
+    # Internal id of the account, used as the telemetry userId (no e-mail or name in events).
+    user_uuid: str
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -46,4 +48,5 @@ def get_current_account(current: CurrentUser, profiles: ProfileTable) -> dict:
     profile = _profile_for_user(profiles, current["id"])
     if profile is None:
         raise HTTPException(status_code=404, detail="Profile not found")
-    return {"email": current["email"], "role": current["role"], "profile": _profile_out(profile)}
+    return {"email": current["email"], "role": current["role"], "profile": _profile_out(profile),
+            "user_uuid": str(current.get("user_uuid") or "")}

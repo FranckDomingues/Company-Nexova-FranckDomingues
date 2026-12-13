@@ -1,0 +1,23 @@
+PASS tests/telemetry-instrumentation.test.ts
+PASS tests/auth.test.ts
+PASS tests/password.test.ts
+PASS tests/inbound.test.ts
+PASS tests/supplier-directory.test.ts
+PASS tests/products.test.ts
+PASS tests/route-states.test.ts
+PASS tests/routes.test.ts
+PASS tests/history.test.ts
+PASS tests/outbound.test.ts
+PASS tests/terminology.test.ts
+PASS tests/auth-session.test.ts
+PASS tests/telemetry.test.ts
+PASS tests/api.test.ts
+PASS tests/public-website.test.ts
+PASS tests/auth-ssr.test.ts
+PASS tests/performance.test.ts
+PASS tests/telemetry-catalog.test.ts
+Test Suites: 1 skipped, 18 passed, 18 of 19 total
+Tests:       14 skipped, 188 passed, 202 total
+eslint (src tests e2e scripts): 0 problems
+typecheck (src + tests): OK
+live suite tests/live.integration.test.ts: skipped (INVENTORY_E2E_API_URL not set) — never run against Supabase

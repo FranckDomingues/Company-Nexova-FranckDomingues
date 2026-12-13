@@ -36,15 +36,15 @@
           "null"
         ],
         "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-        "description": "UUID v4 de la sesión del navegador (cabecera X-Session-Id). null solo en eventos agregados o sin navegador."
+        "description": "UUID v4 de la sesión de trabajo: lo genera el TelemetryService al iniciar sesión (y uno anónimo antes del login) y lo guarda en sessionStorage. null solo en eventos agregados o sin navegador."
       },
       "userId": {
         "type": [
           "string",
           "null"
         ],
-        "pattern": "^usr_[0-9a-f]{32}$",
-        "description": "Seudónimo estable: 'usr_' + 32 hex de HMAC-SHA256(TELEMETRY_PSEUDONYM_KEY, user_uuid). null si no hay usuario autenticado."
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+        "description": "Id interno (user_uuid, UUID v4) del usuario autenticado, tomado de GET /auth/me. Nunca email, nombre ni contraseña. null si no hay sesión iniciada."
       },
       "event_type": {
         "type": "string",
@@ -59,7 +59,7 @@
       "requestId": {
         "type": "string",
         "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-        "description": "UUID v4 de correlación (cabecera X-Request-Id) entre frontend, API y logs."
+        "description": "UUID v4 de correlación. Hoy lo genera el TelemetryService por evento; la fase de almacenamiento lo unirá a la cabecera X-Request-Id de la API."
       },
       "source": {
         "type": "string",
@@ -89,7 +89,7 @@
     "events": {
       "inbound_order_created": {
         "title": "inbound_order_created",
-        "description": "Llega un nuevo lote de material desde un proveedor: `POST /inventory/orders/inbound` responde 201, después del commit en `inventory_asset_entries`.",
+        "description": "Llega un nuevo lote de material desde un proveedor: el backoffice recibe 201 de `POST /inventory/orders/inbound` (la orden ya está confirmada en `inventory_asset_entries`).",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -142,7 +142,7 @@
             "$ref": "#/definitions/envelope/requestId"
           },
           "source": {
-            "const": "api"
+            "const": "backoffice_web"
           },
           "environment": {
             "$ref": "#/definitions/envelope/environment"
@@ -276,7 +276,7 @@
         "x-delivery-reason": "La planificación de producción de Elena es semanal; una carga horaria basta. La detección de sobrecoste no depende de este evento: la calcula la API en el momento y emite `kit_cost_variance_detected` (stream).",
         "x-hypothesis": "cuánto material se produce o compra, para qué programa y con qué costo",
         "x-decision": "planificar la producción de material según la demanda esperada de matrículas (Elena)",
-        "x-instrumentation-point": "`services/api/app/routes/inventory.py` → `create_inbound_order`, tras `commit()`; nunca si la transacción falla.",
+        "x-instrumentation-point": "`uis/backoffice/inventory/src/views/inbound.ts`, tras la respuesta 201, con `track()`; los datos salen de la respuesta (`id`, `currency`, `unit_cost_minor`, `stock_after`) y del producto seleccionado.",
         "x-pii": "No contiene PII: solo identificadores de catálogo y enumeraciones.",
         "x-allowlist": [
           "office",
@@ -296,11 +296,11 @@
             "eventId": "bdb9468e-a8f1-484c-aee0-c143886a8134",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "inbound_order_created",
             "schemaVersion": "1.0.0",
             "requestId": "ac084db8-59bb-4356-afd5-5d7bad2ec44a",
-            "source": "api",
+            "source": "backoffice_web",
             "environment": "production",
             "appVersion": "6932e7f",
             "properties": {
@@ -321,7 +321,7 @@
       },
       "outbound_order_created": {
         "title": "outbound_order_created",
-        "description": "Se entrega un kit o certificado a un cliente, candidato, consultor o agente: `POST /inventory/orders/outbound` responde 201, tras el commit en `inventory_asset_exits`.",
+        "description": "Se entrega un kit o certificado a un cliente, candidato, consultor o agente: el backoffice recibe 201 de `POST /inventory/orders/outbound`.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -374,7 +374,7 @@
             "$ref": "#/definitions/envelope/requestId"
           },
           "source": {
-            "const": "api"
+            "const": "backoffice_web"
           },
           "environment": {
             "$ref": "#/definitions/envelope/environment"
@@ -510,7 +510,7 @@
         "x-delivery-reason": "El ritmo de consumo se lee en tendencias de días/semanas; carga horaria. La urgencia (quedarse sin stock) la cubre `stock_threshold_triggered` en stream.",
         "x-hypothesis": "qué programas consumen más material y a qué ritmo",
         "x-decision": "anticipar la reposición antes de una ola grande de matrículas (Elena)",
-        "x-instrumentation-point": "`services/api/app/routes/inventory.py` → `create_outbound_order`, tras `commit()`.",
+        "x-instrumentation-point": "`uis/backoffice/inventory/src/views/outbound.ts`, tras la respuesta 201, con `track()`.",
         "x-pii": "Riesgo: la orden real guarda `assigned_to` (nombre de la persona). Sanitización: el emisor construye `properties` desde el allowlist y jamás copia `assigned_to`; el destinatario se reduce a `recipient_type`.",
         "x-allowlist": [
           "office",
@@ -529,11 +529,11 @@
             "eventId": "35443266-d451-490d-a4f2-c62c2dbe4ec6",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "outbound_order_created",
             "schemaVersion": "1.0.0",
             "requestId": "13f1ae53-0509-4dc8-a402-d571c1282f6a",
-            "source": "api",
+            "source": "backoffice_web",
             "environment": "production",
             "appVersion": "6932e7f",
             "properties": {
@@ -553,7 +553,7 @@
       },
       "stock_threshold_triggered": {
         "title": "stock_threshold_triggered",
-        "description": "El stock de un producto cruza hacia abajo su mínimo configurado (`stock_before > threshold` y `stock_after <= threshold`) por una orden de salida, o el mínimo se sube por encima del stock actual. Una sola vez por cruce: se rearma cuando una entrada deja el stock por encima del mínimo.",
+        "description": "El stock de un producto cruza hacia abajo su mínimo configurado (`stock_before > threshold` y `stock_after <= threshold`) por una orden de salida. La API lo detecta (`threshold_crossed: true` en la respuesta 201, con `stock_before`, `stock_after` y `threshold` = `min_stock` del producto) y el backoffice lo emite. Una sola vez por cruce: se rearma cuando una entrada deja el stock por encima del mínimo. `threshold_raised` queda reservado para cuando exista edición de `min_stock`.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -606,7 +606,7 @@
             "$ref": "#/definitions/envelope/requestId"
           },
           "source": {
-            "const": "api"
+            "const": "backoffice_web"
           },
           "environment": {
             "$ref": "#/definitions/envelope/environment"
@@ -751,7 +751,7 @@
         "x-delivery-reason": "Un kit agotado bloquea la incorporación de una nueva contratación o la entrega de un certificado; reimprimir o reasignar lleva días, así que cada hora de retraso en saberlo cuenta.",
         "x-hypothesis": "con qué frecuencia un programa se queda sin material disponible",
         "x-decision": "ajustar el umbral mínimo o acelerar la reimpresión/reproducción de ese material",
-        "x-instrumentation-point": "`services/api/app/routes/inventory.py` → `create_outbound_order` (tras commit) y el futuro endpoint que edite `min_stock`.",
+        "x-instrumentation-point": "`uis/backoffice/inventory/src/views/outbound.ts`, tras `outbound_order_created`, si la respuesta trae `threshold_crossed: true`.",
         "x-pii": "No contiene PII: solo identificadores de catálogo y enumeraciones.",
         "x-allowlist": [
           "office",
@@ -772,11 +772,11 @@
             "eventId": "eaece89d-3d3c-46a9-a6f0-9118cd2fd8a6",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "stock_threshold_triggered",
             "schemaVersion": "1.0.0",
             "requestId": "0a4216b9-18b2-45a3-a56d-e101cb180563",
-            "source": "api",
+            "source": "backoffice_web",
             "environment": "production",
             "appVersion": "6932e7f",
             "properties": {
@@ -798,7 +798,7 @@
       },
       "direct_stock_edit_rejected": {
         "title": "direct_stock_edit_rejected",
-        "description": "Un usuario intenta modificar el stock fuera de una orden y la API lo rechaza: `PUT`/`PATCH` sobre `/inventory/products/{asset_id}` (405) o un campo de stock (`current_stock`, `stock`, `quantity`) en el cuerpo de `POST /inventory/products` (422 `extra_forbidden`).",
+        "description": "Un usuario intenta fijar el stock fuera de una orden con la acción «Ajustar stock» de la lista de activos: `PATCH /inventory/products/{asset_id}` (o `PUT`) responde siempre 405 con `code: direct_stock_edit_rejected`, el contexto del producto y los campos intentados.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -851,7 +851,7 @@
             "$ref": "#/definitions/envelope/requestId"
           },
           "source": {
-            "const": "api"
+            "const": "backoffice_web"
           },
           "environment": {
             "$ref": "#/definitions/envelope/environment"
@@ -1051,7 +1051,7 @@
         "x-delivery-reason": "Una ráfaga de intentos indica a alguien intentando saltarse la trazabilidad ahora mismo (cuenta comprometida o integración mal hecha); seguridad debe poder cortarla mientras ocurre. Patricia consume además el agregado semanal por oficina.",
         "x-hypothesis": "si el personal intenta saltarse el control de trazabilidad del material",
         "x-decision": "reforzar la capacitación o los permisos en la oficina donde esto ocurre con más frecuencia (Patricia)",
-        "x-instrumentation-point": "Handler explícito de rechazo en `services/api/app/routes/inventory.py` (prerrequisito P8) y validación de campos prohibidos en `create_product`.",
+        "x-instrumentation-point": "`uis/backoffice/inventory/src/views/products.ts` (diálogo «Ajustar stock»), al recibir el 405, con `track()`; el rechazo lo aplica `reject_direct_stock_edit` en `services/api/app/routes/inventory.py`.",
         "x-pii": "No contiene PII: solo identificadores de catálogo y enumeraciones.",
         "x-allowlist": [
           "office",
@@ -1072,11 +1072,11 @@
             "eventId": "2ef24152-5d41-4caf-a462-e4d7e39fb489",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "direct_stock_edit_rejected",
             "schemaVersion": "1.0.0",
             "requestId": "d7e91177-cb61-4b54-a219-f98ea71f187b",
-            "source": "api",
+            "source": "backoffice_web",
             "environment": "production",
             "appVersion": "6932e7f",
             "properties": {
@@ -1100,7 +1100,7 @@
       },
       "kit_cost_variance_detected": {
         "title": "kit_cost_variance_detected",
-        "description": "Al crear una orden de entrada, su `unit_cost_minor` difiere más de `threshold_pct` (10 %) de la mediana de las últimas 5 órdenes del mismo producto, proveedor y moneda en 365 días. Sin histórico suficiente (menos de 3 órdenes) no se emite.",
+        "description": "Al crear una orden de entrada, su `unit_cost_minor` difiere más de `threshold_pct` (10 %) de la mediana de las últimas 5 órdenes anteriores del mismo producto, proveedor y oficina (misma moneda). La API lo calcula y lo devuelve en `cost_variance` de la respuesta 201; sin histórico suficiente (menos de 3 órdenes) es `null` y no se emite.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -1153,7 +1153,7 @@
             "$ref": "#/definitions/envelope/requestId"
           },
           "source": {
-            "const": "api"
+            "const": "backoffice_web"
           },
           "environment": {
             "$ref": "#/definitions/envelope/environment"
@@ -1240,7 +1240,7 @@
               "baseline_unit_cost_minor": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Mediana histórica (últimas 5 órdenes, mismo producto + proveedor + moneda, 365 días)."
+                "description": "Mediana de las últimas 5 órdenes anteriores (mismo producto + proveedor + oficina/moneda)."
               },
               "baseline_sample_size": {
                 "type": "integer",
@@ -1308,7 +1308,7 @@
         "x-delivery-reason": "La alerta debe llegar antes de que se confirmen más pedidos al precio nuevo; esperar al lote diario puede significar otra orden aceptada con sobrecoste.",
         "x-hypothesis": "cuándo un proveedor de material sube precios de forma anómala",
         "x-decision": "alertar a Elena y a Laura para renegociar o buscar un proveedor alternativo",
-        "x-instrumentation-point": "`services/api/app/routes/inventory.py` → `create_inbound_order`, tras el commit y tras emitir `inbound_order_created`.",
+        "x-instrumentation-point": "`uis/backoffice/inventory/src/views/inbound.ts`, tras `inbound_order_created`, si `cost_variance` no es `null`.",
         "x-pii": "No contiene PII: solo identificadores de catálogo y enumeraciones.",
         "x-allowlist": [
           "office",
@@ -1331,11 +1331,11 @@
             "eventId": "e2bd32cb-46c5-4fd0-ae79-66756dac6b0f",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "kit_cost_variance_detected",
             "schemaVersion": "1.0.0",
             "requestId": "111c924c-5297-4811-acef-35214a42a18c",
-            "source": "api",
+            "source": "backoffice_web",
             "environment": "production",
             "appVersion": "6932e7f",
             "properties": {
@@ -1359,7 +1359,7 @@
       },
       "inbound_order_rejected": {
         "title": "inbound_order_rejected",
-        "description": "`POST /inventory/orders/inbound` responde 404 (producto inexistente), 422 (oficina distinta a la del producto) o 422 de validación.",
+        "description": "`POST /inventory/orders/inbound` responde 404 (producto inexistente), 422 (oficina distinta a la del producto, proveedor inexistente o inactivo) o 422 de validación.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -1412,7 +1412,7 @@
             "$ref": "#/definitions/envelope/requestId"
           },
           "source": {
-            "const": "api"
+            "const": "backoffice_web"
           },
           "environment": {
             "$ref": "#/definitions/envelope/environment"
@@ -1456,6 +1456,7 @@
                 "enum": [
                   "product_not_found",
                   "office_mismatch",
+                  "supplier_unavailable",
                   "validation_failed"
                 ],
                 "description": "Motivo del rechazo."
@@ -1489,7 +1490,7 @@
         "x-delivery-reason": "Se analiza como tendencia para priorizar mejoras de formulario; nadie actúa en minutos. Carga diaria.",
         "x-hypothesis": "qué productos y qué campos acumulan más errores al registrar entradas",
         "x-decision": "corregir el formulario de entrada o los datos del catálogo que más fallan",
-        "x-instrumentation-point": "`services/api/app/routes/inventory.py` (404/422 propios) y el handler de `RequestValidationError` para esa ruta.",
+        "x-instrumentation-point": "`uis/backoffice/inventory/src/views/inbound.ts`, en el `catch` del envío (`ApiError` con 400/404/422).",
         "x-pii": "No contiene PII: solo identificadores de catálogo y enumeraciones.",
         "x-allowlist": [
           "office",
@@ -1503,11 +1504,11 @@
             "eventId": "67f98751-2710-4d89-a800-3810e1bb6c39",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "inbound_order_rejected",
             "schemaVersion": "1.0.0",
             "requestId": "bbd63c81-a88b-48b4-a79a-4921d80c3e69",
-            "source": "api",
+            "source": "backoffice_web",
             "environment": "production",
             "appVersion": "6932e7f",
             "properties": {
@@ -1577,7 +1578,7 @@
             "$ref": "#/definitions/envelope/requestId"
           },
           "source": {
-            "const": "api"
+            "const": "backoffice_web"
           },
           "environment": {
             "$ref": "#/definitions/envelope/environment"
@@ -1673,7 +1674,7 @@
         "x-delivery-reason": "La alerta inmediata de falta de material ya es `stock_threshold_triggered`; aquí se mide demanda perdida, que se revisa por día. Carga horaria.",
         "x-hypothesis": "cuánta demanda real queda sin atender por falta de stock y qué validaciones frenan a los operadores",
         "x-decision": "subir el mínimo de los productos con demanda insatisfecha y simplificar las validaciones que más fallan",
-        "x-instrumentation-point": "`services/api/app/routes/inventory.py` → `create_outbound_order` y el handler de validación.",
+        "x-instrumentation-point": "`uis/backoffice/inventory/src/views/outbound.ts`, en el `catch` del envío (`ApiError` con 400/404/422).",
         "x-pii": "No contiene PII: solo identificadores de catálogo y enumeraciones.",
         "x-allowlist": [
           "office",
@@ -1689,11 +1690,11 @@
             "eventId": "d9ee197e-ad26-420d-a424-3f1d44068db5",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "outbound_order_rejected",
             "schemaVersion": "1.0.0",
             "requestId": "23e24ecc-1540-4683-a2c3-dfe0e1f53350",
-            "source": "api",
+            "source": "backoffice_web",
             "environment": "production",
             "appVersion": "6932e7f",
             "properties": {
@@ -1882,7 +1883,7 @@
             "eventId": "a5c349f9-0890-4e39-ad46-141ec063cab7",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "product_created",
             "schemaVersion": "1.0.0",
             "requestId": "3bbe65ee-d184-4a17-acf8-df734e6e4ccf",
@@ -2039,7 +2040,7 @@
             "eventId": "5eba9d39-843a-4d7f-a191-a538f57af201",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "product_create_rejected",
             "schemaVersion": "1.0.0",
             "requestId": "493dfce8-64fd-4382-a245-91ad80cca38f",
@@ -2165,7 +2166,7 @@
             "eventId": "f40b4d86-7fbd-4152-ae33-b803c46b9943",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "order_form_started",
             "schemaVersion": "1.0.0",
             "requestId": "af626bbf-cdac-4208-a4f4-846a1de2a56a",
@@ -2309,7 +2310,7 @@
             "eventId": "56adfb31-5ec1-4365-a018-fa97514dd42e",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "order_form_abandoned",
             "schemaVersion": "1.0.0",
             "requestId": "c475a9c5-6be6-4bfc-abd5-767c95dac155",
@@ -2475,7 +2476,7 @@
             "eventId": "80432fe1-9896-4cfd-abc1-6583a1274a44",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "page_viewed",
             "schemaVersion": "1.0.0",
             "requestId": "85210a60-c3d3-49a3-ab2b-4231a24ce50e",
@@ -2612,7 +2613,7 @@
             "eventId": "34adae3b-67fb-4f66-a503-c97c1a8b4957",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "form_validation_failed",
             "schemaVersion": "1.0.0",
             "requestId": "8cf859de-d8dc-4e8b-a9e1-4f87c08efcd4",
@@ -2707,7 +2708,7 @@
               "message_fingerprint": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{16}$",
-                "description": "SHA-256 (16 hex) del mensaje tras sustituir números, emails y comillas por marcadores. El mensaje no se envía."
+                "description": "FNV-1a de 64 bits (16 hex) del mensaje tras sustituir emails, números y texto entre comillas por marcadores. El mensaje no se envía. (No se usa SHA-256: `crypto.subtle` solo existe en contextos HTTPS y producción sirve HTTP.)"
               },
               "source_file": {
                 "type": "string",
@@ -2775,7 +2776,7 @@
             "eventId": "9cfc6f25-fd96-4440-a0f6-f7ec5344eda2",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "frontend_error_captured",
             "schemaVersion": "1.0.0",
             "requestId": "b9eb6fcc-3c76-4b87-ab2f-6557d2b6e7af",
@@ -2900,7 +2901,7 @@
             "eventId": "c30ad707-1a40-4f2d-a268-bada06111016",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "view_chunk_load_failed",
             "schemaVersion": "1.0.0",
             "requestId": "a55af5cd-b435-4e9c-ade8-d6b1dad1dea4",
@@ -3049,7 +3050,7 @@
             "eventId": "91558f19-c8ac-4dca-a0fe-fcdc1c0b8ff6",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "api_request_failed",
             "schemaVersion": "1.0.0",
             "requestId": "ef716e60-1689-4d86-a2ed-e0375941eab7",
@@ -3169,7 +3170,7 @@
             "eventId": "d5cbfdb0-4bce-4d2d-a7a7-eea1b4406742",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "server_error_raised",
             "schemaVersion": "1.0.0",
             "requestId": "f18eb6c7-e132-49b1-a31a-e432a595afbd",
@@ -3282,7 +3283,7 @@
         "x-hypothesis": "cuántos operadores usan el sistema cada día por rol",
         "x-decision": "dimensionar formación y licencias, y detectar cuentas que ya no se usan para desactivarlas",
         "x-instrumentation-point": "`services/api/app/routes/authentication.py` → `login`.",
-        "x-pii": "`userId` va seudonimizado (HMAC). El email del login nunca se emite.",
+        "x-pii": "`userId` es el id interno de la cuenta (`user_uuid`), no un dato personal. El email del login nunca se emite.",
         "x-allowlist": [
           "user_role",
           "client"
@@ -3292,7 +3293,7 @@
             "eventId": "6921f94c-1fb5-40d7-a530-7af06b29324f",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "user_login_succeeded",
             "schemaVersion": "1.0.0",
             "requestId": "eedd8302-c743-4b7c-a2be-af6b93150e03",
@@ -3384,7 +3385,7 @@
               "account_key": {
                 "type": "string",
                 "pattern": "^ak_[0-9a-f]{16}$",
-                "description": "HMAC-SHA256 del email normalizado con clave que rota cada 24 h (16 hex). Permite contar intentos por cuenta en el día, no identificarla ni unir días."
+                "description": "HMAC-SHA256 del email normalizado con una clave aleatoria que la API genera en memoria cada 24 h (no es una variable de entorno; 16 hex). Permite contar intentos por cuenta en el día, no identificarla ni unir días."
               },
               "client_ip_key": {
                 "type": "string",
@@ -3566,7 +3567,7 @@
             "eventId": "62495f57-4084-41f9-a8db-62833e0deb0f",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "session_expired",
             "schemaVersion": "1.0.0",
             "requestId": "b211da79-cc76-49fa-af5b-4cc023250a70",
@@ -3698,7 +3699,7 @@
             "eventId": "66a477cc-2be1-4c51-acc6-bc4c1a63b12e",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "session_ended",
             "schemaVersion": "1.0.0",
             "requestId": "0a6b8656-302f-437d-ab12-907d327da3d1",
@@ -3914,7 +3915,7 @@
             "eventId": "2397927a-1066-4476-a6d6-97bda1d005c5",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "password_reset_attempted",
             "schemaVersion": "1.0.0",
             "requestId": "4bd1073a-57d4-47e0-a037-8453117ffbae",
@@ -4026,7 +4027,7 @@
             "eventId": "74927803-d9a2-4ceb-a7d1-e86f9d98f018",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "password_change_attempted",
             "schemaVersion": "1.0.0",
             "requestId": "fac20d25-4523-49a6-ab65-a269a8ff4b39",
@@ -4128,7 +4129,7 @@
         "x-hypothesis": "a qué ritmo se incorporan cuentas nuevas y con qué rol",
         "x-decision": "planificar la formación de nuevos operadores y revisar altas con rol elevado",
         "x-instrumentation-point": "`services/api/app/routes/users.py` → `create_user`.",
-        "x-pii": "Ni nombre ni email; `userId` seudonimizado de la cuenta creada.",
+        "x-pii": "Ni nombre ni email; `userId` = id interno de la cuenta creada.",
         "x-allowlist": [
           "user_role"
         ],
@@ -4137,7 +4138,7 @@
             "eventId": "10565635-c836-43c1-aca2-ebb34ad7a06e",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "user_registered",
             "schemaVersion": "1.0.0",
             "requestId": "9c92e965-7b55-48f2-a807-67282ada226e",
@@ -4281,7 +4282,7 @@
             "eventId": "3b42cab6-415e-41ea-abaf-758a3721f1ed",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "resource_access_denied",
             "schemaVersion": "1.0.0",
             "requestId": "62d15d95-f260-4646-a925-9b5267d674c8",
@@ -4438,7 +4439,7 @@
             "eventId": "7659aaf0-823e-4cdd-a96e-8327544dffc6",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "supplier_rate_changed",
             "schemaVersion": "1.0.0",
             "requestId": "c0d11b42-8d55-4842-a5a3-65cf917dd8eb",
@@ -4570,7 +4571,7 @@
             "eventId": "2d805d32-d5e1-4e84-a624-3d0004e12e3a",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "supplier_status_changed",
             "schemaVersion": "1.0.0",
             "requestId": "81cc6763-d0fd-404e-ab97-8df15c34670f",
@@ -4718,7 +4719,7 @@
             "eventId": "56742a64-4097-4f95-a7c5-5a593e556cc2",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "incident_reported",
             "schemaVersion": "1.0.0",
             "requestId": "6f9cdacd-0476-4765-aad7-1cd080f4dcb6",
@@ -4887,7 +4888,7 @@
             "eventId": "2059e096-0fb8-4fb4-a010-c63999f631d3",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "incident_status_changed",
             "schemaVersion": "1.0.0",
             "requestId": "ee1def1f-71dd-4820-ae71-3e1be7b6dc33",
@@ -5026,7 +5027,7 @@
             "eventId": "8b3937f8-6dd8-49f0-ab36-5c5a74e66a25",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "incident_analysis_completed",
             "schemaVersion": "1.0.0",
             "requestId": "5b863666-6eb4-4bf7-a5d1-ca8ea57ff580",
@@ -5359,7 +5360,7 @@
             "eventId": "9771142b-0a77-40e2-a387-3c09df5fca69",
             "timestamp": "2026-12-12T10:15:30.123Z",
             "sessionId": "20e42cf3-926c-4fcb-a7d0-5e50316986ab",
-            "userId": "usr_1f93bee20e6253739079215593939541",
+            "userId": "1f93bee2-0e62-4373-a079-215593939541",
             "event_type": "page_load_measured",
             "schemaVersion": "1.0.0",
             "requestId": "131cd2c5-d1e8-4bad-aa5b-316f2f85fbb3",
