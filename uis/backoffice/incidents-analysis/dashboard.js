@@ -42,8 +42,7 @@
   class UserFacingError extends Error {}
 
   function setMessage(element, message) {
-    element.textContent = message;
-    element.hidden = !message;
+    window.NexovaUIStatus.setMessage(element, message, { hiddenWhenEmpty: true });
   }
 
   function showStatus(message) {
