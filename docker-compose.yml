@@ -1,0 +1,52 @@
+# Nexova monorepo — development stack.  Usage: docker compose up
+#   website    http://localhost:3000
+#   backoffice http://localhost:3001/backoffice/   (API proxied to http://api:8000 inside the network)
+#   api        http://localhost:8000/docs
+# All configuration comes from .env.example (versioned defaults, no secrets) overridden by .env (git-ignored).
+name: nexova
+
+x-env: &env
+  env_file:
+    - path: .env.example
+      required: true
+    - path: .env
+      required: false
+
+services:
+  api:
+    build: ./services
+    <<: *env
+    volumes:
+      - ./services:/repo/services          # code changes → uvicorn --reload
+      - ./scripts:/repo/scripts:ro         # incident analyzer imported by the API
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  uis:
+    build: ./uis
+    <<: *env
+    command: ["./start.sh"]
+    volumes:
+      - ./uis:/repo/uis                    # code changes served without rebuilding
+      - /repo/uis/website/node_modules     # keep the image's dependencies
+      - /repo/uis/backoffice/inventory/node_modules
+      - /repo/uis/backoffice/suppliers/node_modules
+    ports:
+      - "${WEBSITE_PORT:-3000}:3000"
+      - "${BACKOFFICE_PORT:-3001}:3001"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - nexova-net
+
+networks:
+  nexova-net:
+    name: nexova-net

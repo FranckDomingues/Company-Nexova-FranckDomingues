@@ -24,3 +24,6 @@ node_modules/
 # Error-handling audit (EH-01)
 __pycache__/
 *.py[cod]
+
+# Docker Compose local data (services/api/data/compose/)
+services/api/data/compose/
