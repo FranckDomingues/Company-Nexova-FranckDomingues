@@ -1,0 +1,38 @@
+## apply 1: psql -v ON_ERROR_STOP=1 -1 -f infra/migrations/0006_job_runs.sql
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+ALTER TABLE
+DO
+exit 0
+## apply 2: psql -v ON_ERROR_STOP=1 -1 -f infra/migrations/0006_job_runs.sql
+psql:<stdin>:24: NOTICE:  relation "job_runs" already exists, skipping
+CREATE TABLE
+CREATE INDEX
+psql:<stdin>:27: NOTICE:  relation "ix_job_runs_job_target_date" already exists, skipping
+psql:<stdin>:31: NOTICE:  relation "ux_job_runs_one_processing" already exists, skipping
+CREATE INDEX
+ALTER TABLE
+DO
+exit 0
+## structure
+                                    Table "public.job_runs"
+    Column     |           Type           | Collation | Nullable |           Default
+---------------+--------------------------+-----------+----------+------------------------------
+ id            | bigint                   |           | not null | generated always as identity
+ job_name      | text                     |           | not null |
+ target_date   | date                     |           | not null |
+ status        | text                     |           | not null | 'pending'::text
+ started_at    | timestamp with time zone |           |          |
+ finished_at   | timestamp with time zone |           |          |
+ error_message | text                     |           |          |
+ details       | jsonb                    |           |          |
+ created_at    | timestamp with time zone |           | not null | now()
+Indexes:
+    "job_runs_pkey" PRIMARY KEY, btree (id)
+    "ix_job_runs_job_target_date" btree (job_name, target_date)
+    "ux_job_runs_one_processing" UNIQUE, btree (job_name) WHERE status = 'processing'::text
+Check constraints:
+    "ck_job_runs_finished" CHECK ((status = ANY (ARRAY['completed'::text, 'failed'::text])) = (finished_at IS NOT NULL))
+    "ck_job_runs_status" CHECK (status = ANY (ARRAY['pending'::text, 'processing'::text, 'completed'::text, 'failed'::text]))
+Policies (row security enabled): (none)

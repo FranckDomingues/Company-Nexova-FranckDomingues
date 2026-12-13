@@ -1,0 +1,88 @@
+# Local PostgreSQL (nexova_pipeline) · scripts/nightly_export.py with the real Hito 6 pipeline
+
+### 1) success: TARGET_DATE=2026-12-13 python scripts/nightly_export.py
+2026-12-13T13:07:13.780Z INFO job=nightly_export target_date=2026-12-13 status=pending run 1 registered
+2026-12-13T13:07:13.784Z INFO job=nightly_export target_date=2026-12-13 status=processing run 1 started
+2026-12-13T13:07:13.791Z INFO job=nightly_export target_date=2026-12-13 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-13.csv (exported)
+2026-12-13T13:07:23.842Z INFO job=nightly_export target_date=2026-12-13 status=processing pipeline finished (exit 0)
+2026-12-13T13:07:23.851Z INFO job=nightly_export target_date=2026-12-13 status=completed run 1 completed
+exit=0
+### 2) same day again
+2026-12-13T13:07:24.039Z INFO job=nightly_export target_date=2026-12-13 status=skipped_duplicate already completed for this target_date: no export, no pipeline (duplicate)
+exit=0
+
+### 3) two instances launched at the same moment (TARGET_DATE=2026-12-11)
+--- instance A
+2026-12-13T13:07:28.982Z INFO job=nightly_export target_date=2026-12-11 status=pending run 3 registered
+2026-12-13T13:07:28.987Z INFO job=nightly_export target_date=2026-12-11 status=skipped_locked run 3 cancelled: another instance took the lock first
+A exit=0
+--- instance B
+2026-12-13T13:07:28.982Z INFO job=nightly_export target_date=2026-12-11 status=pending run 2 registered
+2026-12-13T13:07:28.985Z INFO job=nightly_export target_date=2026-12-11 status=processing run 2 started
+2026-12-13T13:07:28.987Z INFO job=nightly_export target_date=2026-12-11 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-11.csv (exported)
+2026-12-13T13:07:34.644Z INFO job=nightly_export target_date=2026-12-11 status=processing pipeline finished (exit 0)
+2026-12-13T13:07:34.651Z INFO job=nightly_export target_date=2026-12-11 status=completed run 2 completed
+B exit=0
+
+### 4) second instance starts 2 s later, while the first is processing (TARGET_DATE=2026-12-10)
+--- first
+2026-12-13T13:07:44.330Z INFO job=nightly_export target_date=2026-12-10 status=pending run 4 registered
+2026-12-13T13:07:44.334Z INFO job=nightly_export target_date=2026-12-10 status=processing run 4 started
+2026-12-13T13:07:44.339Z INFO job=nightly_export target_date=2026-12-10 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-10.csv (exported)
+2026-12-13T13:07:49.690Z INFO job=nightly_export target_date=2026-12-10 status=processing pipeline finished (exit 0)
+2026-12-13T13:07:49.697Z INFO job=nightly_export target_date=2026-12-10 status=completed run 4 completed
+C exit=0
+--- second
+2026-12-13T13:07:46.326Z INFO job=nightly_export target_date=2026-12-10 status=skipped_locked another nightly_export is processing: this instance aborts (lock held)
+D exit=0
+
+### 5) the pipeline fails (PIPELINE_PYTHON = an interpreter without Prefect), TARGET_DATE=2026-12-09
+2026-12-13T13:07:49.885Z INFO job=nightly_export target_date=2026-12-09 status=pending run 5 registered
+2026-12-13T13:07:49.889Z INFO job=nightly_export target_date=2026-12-09 status=processing run 5 started
+2026-12-13T13:07:49.893Z INFO job=nightly_export target_date=2026-12-09 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-09.csv (exported)
+2026-12-13T13:07:49.918Z ERROR job=nightly_export target_date=2026-12-09 status=failed run 5 failed: RuntimeError: pipeline exited with 1: ModuleNotFoundError: No module named 'prefect'
+RuntimeError: pipeline exited with 1: ModuleNotFoundError: No module named 'prefect'
+exit=1
+
+### 6) SIGTERM while processing (TARGET_DATE=2026-12-08): cron/host stop
+2026-12-13T13:07:50.110Z INFO job=nightly_export target_date=2026-12-08 status=pending run 6 registered
+2026-12-13T13:07:50.114Z INFO job=nightly_export target_date=2026-12-08 status=processing run 6 started
+2026-12-13T13:07:50.118Z INFO job=nightly_export target_date=2026-12-08 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-08.csv (exported)
+2026-12-13T13:07:52.969Z ERROR job=nightly_export target_date=2026-12-08 status=failed run 6 failed: SystemExit: 143
+exit=143
+
+### 7) a run killed with SIGKILL left a 'processing' row 7 h ago; the next run closes it and proceeds (TARGET_DATE=2026-12-07)
+inserted zombie run 7
+INSERT 0 1
+2026-12-13T13:07:53.231Z WARNING job=nightly_export target_date=2026-12-07 status=failed closed 1 abandoned processing run(s) as failed
+2026-12-13T13:07:53.241Z INFO job=nightly_export target_date=2026-12-07 status=pending run 8 registered
+2026-12-13T13:07:53.245Z INFO job=nightly_export target_date=2026-12-07 status=processing run 8 started
+2026-12-13T13:07:53.249Z INFO job=nightly_export target_date=2026-12-07 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-07.csv (exported)
+2026-12-13T13:07:56.431Z ERROR job=nightly_export target_date=2026-12-07 status=failed run 8 failed: RuntimeError: pipeline exited with 2: {"status": "already_running", "run_id": "747ca476-7acb-486e-abe4-86ec1934aadd"}
+RuntimeError: pipeline exited with 2: {"status": "already_running", "run_id": "747ca476-7acb-486e-abe4-86ec1934aadd"}
+exit=1
+
+### 6b) SIGTERM while the pipeline subprocess is running (TARGET_DATE=2026-12-05), after the forwarding fix
+2026-12-13T13:08:41.243Z INFO job=nightly_export target_date=2026-12-05 status=pending run 9 registered
+2026-12-13T13:08:41.247Z INFO job=nightly_export target_date=2026-12-05 status=processing run 9 started
+2026-12-13T13:08:41.252Z INFO job=nightly_export target_date=2026-12-05 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-05.csv (exported)
+2026-12-13T13:08:46.686Z ERROR job=nightly_export target_date=2026-12-05 status=failed run 9 failed: SystemExit: 143
+exit=143
+--- reporting.pipeline_runs written by that pipeline subprocess:
+failed|load|TerminationSignal:
+
+### 7b) next night retries the failed day 2026-12-07 (a failed run never blocks a retry)
+2026-12-13T13:08:46.973Z INFO job=nightly_export target_date=2026-12-07 status=pending run 10 registered
+2026-12-13T13:08:46.976Z INFO job=nightly_export target_date=2026-12-07 status=processing run 10 started
+2026-12-13T13:08:46.976Z INFO job=nightly_export target_date=2026-12-07 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-07.csv (kept_existing)
+2026-12-13T13:08:52.443Z INFO job=nightly_export target_date=2026-12-07 status=processing pipeline finished (exit 0)
+2026-12-13T13:08:52.451Z INFO job=nightly_export target_date=2026-12-07 status=completed run 10 completed
+exit=0
+
+### 8) the crontab line itself, under cron's minimal environment (env -i), TARGET_DATE unset → yesterday UTC
+cd "$NEXOVA_REPO" && NIGHTLY_ENV_FILE="<scratch>/local.env" PIPELINE_PYTHON="$NEXOVA_REPO/data/pipelines/.venv/bin/python" "$NEXOVA_REPO/data/pipelines/.venv/bin/python" scripts/nightly_export.py >> "$NEXOVA_REPO/data/raw/nightly_export.log" 2>&1
+2026-12-13T13:09:05.725Z INFO job=nightly_export target_date=2026-12-12 status=pending run 11 registered
+2026-12-13T13:09:05.730Z INFO job=nightly_export target_date=2026-12-12 status=processing run 11 started
+2026-12-13T13:09:05.735Z INFO job=nightly_export target_date=2026-12-12 status=processing csv /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/raw/telemetry_2026-12-12.csv (exported)
+2026-12-13T13:09:11.740Z INFO job=nightly_export target_date=2026-12-12 status=processing pipeline finished (exit 0)
+2026-12-13T13:09:11.747Z INFO job=nightly_export target_date=2026-12-12 status=completed run 11 completed

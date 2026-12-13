@@ -1,0 +1,9 @@
+# Nexova — nightly telemetry job (ticket DEV-53): scripts/nightly_export.py
+# Install with `crontab scripts/cron/nightly_export.crontab` on the host that runs it (adjust NEXOVA_REPO).
+# Every day at 02:15 UTC: yesterday's UTC day is closed, and it runs well before the Monday-morning report
+# (05:00 UTC). CRON_TZ keeps the schedule in UTC regardless of the host's timezone (Vixie cron/cronie; on
+# hosts without CRON_TZ set the host clock to UTC). The script decides target_date itself (yesterday, UTC).
+CRON_TZ=UTC
+SHELL=/bin/sh
+NEXOVA_REPO=/opt/nexova/repo
+15 2 * * * cd "$NEXOVA_REPO" && NIGHTLY_ENV_FILE="$NEXOVA_REPO/services/api/.env" PIPELINE_PYTHON="$NEXOVA_REPO/data/pipelines/.venv/bin/python" "$NEXOVA_REPO/data/pipelines/.venv/bin/python" scripts/nightly_export.py >> "$NEXOVA_REPO/data/raw/nightly_export.log" 2>&1

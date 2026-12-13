@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import json
 import os
+import signal
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -319,7 +320,7 @@ def weekly_office_program_performance_flow(week_start: date | None = None, lookb
             if stats.events_rejected else None,
         }
         finish_pipeline_run(engine, run_id, summary)
-    except Exception as exc:
+    except BaseException as exc:  # also SystemExit from SIGTERM (see main): the run row never stays 'running'
         store.fail_run(engine, run_id, f"{exc.__class__.__name__}: {exc}", {"flow_run_id": str(runtime_flow_run.id)})
         raise
     result = {"run_id": run_id, "status": "completed", "window_start": window_start, "window_end": window_end,
@@ -341,7 +342,14 @@ def backfill_weekly_office_program_performance(from_week: date, to_week: date) -
 
 
 # ---------------------------------------------------------------- CLI
+def _terminate(signum, _frame):
+    """SIGTERM (a scheduler or the nightly job stopping this process) → SystemExit, so the flow's except
+    block records the run as failed instead of leaving it 'running' until the stale timeout."""
+    raise SystemExit(128 + signum)
+
+
 def main(argv: list[str] | None = None) -> int:
+    signal.signal(signal.SIGTERM, _terminate)
     parser = argparse.ArgumentParser(description="Weekly office × programme business performance pipeline")
     parser.add_argument("--week-start", type=date.fromisoformat, help="last ISO week to recompute (a Monday)")
     parser.add_argument("--lookback-weeks", type=int, help="weeks to recompute ending at --week-start (default 2)")

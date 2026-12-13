@@ -79,3 +79,14 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - API 233 OK y backoffice 197 OK.
 
   **Planificado, no hecho:** las rutas de reporting en producción (la imagen de la API y nginx no las incluyen) y la alerta de silencio del lunes (tarea de procesos en segundo plano).
+- 2026-12-13 · `feat/ai-eng-cronjobs` (task 14). **Hechos verificados en PostgreSQL local:**
+  - `0006_job_runs.sql` (estado = lock con un índice único parcial);
+  - `services/job_runner/`;
+  - `scripts/nightly_export.py`;
+  - escenarios reales: éxito, duplicado, carrera de 2 instancias, lock, fallo del pipeline, SIGTERM, zombi y la línea de cron con `env -i`;
+  - fix: SIGTERM reenviado al pipeline, que ahora marca su corrida `failed`;
+  - API 245 OK.
+
+  **Pendiente de Francisco:**
+  - dónde instalar el crontab (Mac o VPS);
+  - aplicar `0006` en Nexova-test si el disparador va al VPS.

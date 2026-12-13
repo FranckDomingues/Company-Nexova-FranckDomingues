@@ -1,0 +1,42 @@
+# Procesos en segundo plano: script nocturno de telemetría (DEV-53)
+
+- **Qué pedía el reto:** un script que cada noche, fuera de la API:
+  - exporte a CSV los `telemetry_events` del día anterior;
+  - lance el pipeline de datos;
+  - registre su estado en `job_runs` (`pending → processing → completed | failed`).
+  - Además: lock mediante el propio estado `processing`, idempotencia por `target_date` y ningún registro zombi.
+- **Qué se hizo y decisiones clave:**
+  - **`infra/migrations/0006_job_runs.sql`:**
+    - tabla `job_runs`, con `target_date`, CHECK de estados y `details jsonb`;
+    - índice `(job_name, target_date)`;
+    - índice único parcial `ux_job_runs_one_processing`, que convierte el estado `processing` en el lock sin tabla aparte;
+    - RLS.
+  - **`services/job_runner/`:** solo SQLAlchemy, con funciones `create_run`, `start_run` (lanza `LockHeld`), `finish_run`, `fail_run`, `has_processing_lock`, `has_completed_for_date` y `mark_stale_runs`. El SQL es portable, así que los tests corren con SQLite en la CI.
+  - **`scripts/nightly_export.py`:**
+    - `TARGET_DATE` o ayer en UTC;
+    - el CSV se escribe en `data/raw/` de forma atómica (`.partial` + `os.replace`) y solo si no existe;
+    - lanza `data/pipelines/pipeline.py --week-start <lunes> --lookback-weeks 1 --trigger scheduled`;
+    - `try/except BaseException/finally`;
+    - SIGTERM → `SystemExit`, que se reenvía al pipeline.
+  - **Disparador:** crontab del sistema (`scripts/cron/nightly_export.crontab`, `15 2 * * *` UTC). No usa `APScheduler` ni un hook de FastAPI.
+- **Conceptos clave:**
+  - *El estado como lock:* dos instancias registradas en el mismo milisegundo intentan pasar a `processing`. El índice único parcial deja ganar a una y la otra recibe `IntegrityError → LockHeld` (`runs.txt`, escenario 3).
+  - *Idempotencia por fecha, no por nombre:* `has_completed_for_date('nightly_export', 2026-12-13)`. Un día `failed` se puede reintentar; uno `completed`, no.
+  - *Zombis:* `finally` cubre excepciones y SIGTERM, pero no SIGKILL. Para ese caso está `mark_stale_runs`, que cierra las filas `processing` de más de 6 h.
+  - *Dos capas:* `job_runs` registra qué hizo la noche (CSV, subproceso). `reporting.pipeline_runs` registra qué hizo el ETL (fases, filas).
+- **Comandos que conviene recordar:**
+  - `TARGET_DATE=2026-12-13 data/pipelines/.venv/bin/python scripts/nightly_export.py`
+  - `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f infra/migrations/0006_job_runs.sql`
+  - `crontab scripts/cron/nightly_export.crontab` (en el host elegido; ajusta `NEXOVA_REPO`)
+  - `uv run pytest -q tests/test_nightly_export.py` (en `services/api`)
+- **Errores que aparecieron y cómo se resolvieron:**
+  - **SIGTERM a mitad del pipeline:** la fila de `job_runs` quedó bien (`failed`), pero `subprocess.run` mató al pipeline con SIGKILL. Su fila de `pipeline_runs` siguió en `running` y la noche siguiente el pipeline se negó a correr (exit 2, `already_running`).
+    - Arreglo: el script reenvía SIGTERM (30 s de gracia) y `pipeline.py` convierte SIGTERM en `SystemExit`, que su flow registra como `failed`.
+    - La fila huérfana de esa prueba se cerró a mano en la base local.
+  - Una orden con `rm` dentro de `sh -c` fue bloqueada por la comprobación de seguridad: se repitió sin el `rm`, que era innecesario.
+- **Dónde aplicarlo en el futuro:** cualquier tarea programada (limpiezas, reportes, sincronizaciones) puede seguir el mismo esquema:
+  - una fila de estado por ejecución;
+  - el índice único parcial como lock;
+  - la idempotencia por fecha o clave de negocio;
+  - el cierre de zombis por antigüedad.
+- **Criterios oficiales y evidencia:** ver la tabla del PR y `docs/evidence/ai-eng-cronjobs/README.md`.

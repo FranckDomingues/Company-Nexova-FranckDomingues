@@ -1,0 +1,9 @@
+# data/raw/telemetry_2026-12-13.csv (gitignored backup snapshot; header + first 3 rows, each line cut at 330 chars)
+rows (without header): 32
+id,timestamp,service,event_type,level,value,message,tags
+9669a75e-029e-4d6b-a4ad-6eeec418db8a,2026-12-13T04:24:42.227000+00:00,backoffice,inbound_order_created,info,20,inbound_order_created · office=valencia · product_id=1 · quantity=20 · currency=EUR,"{""_envelope"": {""appVersion"": ""seed"", ""environment"": ""development"", ""eventId"": ""9720f086-90bb-4b32-86fb-3a471d23fed3"", ""
+551055a2-6ad3-41eb-bae7-dc9e3868bb20,2026-12-13T04:24:42.243000+00:00,backoffice,inbound_order_created,info,15,inbound_order_created · office=miami · product_id=2 · quantity=15 · currency=USD,"{""_envelope"": {""appVersion"": ""seed"", ""environment"": ""development"", ""eventId"": ""07097aa1-8101-4674-8bef-41074fcaf710"", ""req
+e3862fe5-a017-417e-b725-2c7a9e015c63,2026-12-13T04:24:42.261000+00:00,backoffice,inbound_order_created,info,12,inbound_order_created · office=valencia · product_id=3 · quantity=12 · currency=EUR,"{""_envelope"": {""appVersion"": ""seed"", ""environment"": ""development"", ""eventId"": ""bf174412-298a-45d1-a68c-195da8a915b0"", ""
+
+# check: same rows as telemetry_events for that UTC day
+telemetry_events rows on 2026-12-13 UTC: 32

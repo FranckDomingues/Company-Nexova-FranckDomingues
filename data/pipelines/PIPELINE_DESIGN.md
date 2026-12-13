@@ -435,6 +435,7 @@ Una fila por corrida, escrita al inicio y actualizada en cada cambio de fase:
 **(Parte 2) Implementación de la resiliencia:**
 - **Fallos:** el flow envuelve las etapas en `try/except`. Cualquier excepción escribe `status = 'failed'`, `phase` y `error_message` en `pipeline_runs` y se vuelve a lanzar, así que el flow termina en `Failed`.
 - **Conciliación:** `count_domain_orders` se invoca con `return_state=True`, y su fallo se maneja explícitamente con `reconciliation.status = 'unavailable'`.
+- **SIGTERM (tarea 14):** `pipeline.py` convierte SIGTERM en `SystemExit` y el flow lo captura (`except BaseException`). Así, si el planificador o el script nocturno detienen el proceso, la corrida queda `failed` y no `running` hasta el timeout.
 - **Reintento de `start_pipeline_run`:** usa `retry_condition_fn` para no reintentar cuando la causa es otra corrida en curso.
 - **Caché de `prepare_weekly_source_events`** (antes `transform_weekly_kpis`; es el paso costoso de la transformación): usa `cache_key_fn`, cuya clave es la ventana + los `id` de `telemetry_events` extraídos + el código de la transformación, con `cache_expiration` = 1 h. Una nueva corrida en la hora siguiente con los mismos datos reutiliza el resultado; un evento nuevo o tardío cambia la clave.
 
