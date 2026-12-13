@@ -1,0 +1,11 @@
+$ docker compose ps
+NAME           SERVICE   STATUS                        PORTS
+nexova-api-1   api       Up About a minute (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+nexova-uis-1   uis       Up About a minute             0.0.0.0:3000-3001->3000-3001/tcp, [::]:3000-3001->3000-3001/tcp
+
+$ docker network inspect nexova-net (containers)
+nexova-api-1 172.19.0.2/16
+nexova-uis-1 172.19.0.3/16
+
+$ docker compose exec uis wget -qO- http://api:8000/health
+{"status":"ok"}

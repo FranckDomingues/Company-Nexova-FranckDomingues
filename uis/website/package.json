@@ -1,0 +1,9 @@
+{
+  "name": "nexova-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nexova public website (static HTML/CSS/JS, no runtime dependencies)",
+  "scripts": {
+    "dev": "node dev-server.cjs"
+  }
+}

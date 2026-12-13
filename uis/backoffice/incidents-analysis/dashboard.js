@@ -6,7 +6,8 @@
   const codespacesHostname = window.location.hostname.match(/^(.+)-5500\.(app\.github\.dev)$/);
   const API_BASE_URL = codespacesHostname
     ? `${window.location.protocol}//${codespacesHostname[1]}-8000.${codespacesHostname[2]}`
-    : "http://127.0.0.1:8000";
+    : (window.NEXOVA_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+  // NEXOVA_API_URL comes from /backoffice/config.js (same origin behind the Docker/nginx proxy).
   // Codespaces private ports need the session cookie; locally CORS does not allow credentials.
   const API_CREDENTIALS = codespacesHostname ? "include" : "same-origin";
   const CATEGORIES = ["TECHNICAL", "BILLING", "ACCESS", "HR_QUERY", "COMPLAINT"];

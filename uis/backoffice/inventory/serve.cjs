@@ -7,7 +7,11 @@
  *                                        -> inventory/index.html (client-side routing)
  *   /login, /register, /account/profile, /account/change-password, /forgot-password, /reset-password
  *                                        -> 302 to the /backoffice/ equivalents (AUTH-02/03 route names)
- * Usage: node serve.cjs [--port 5500]  (env: PORT, NEXOVA_API_URL)
+ * Usage: node serve.cjs [--port 5500]  (env: PORT, HOST, NEXOVA_API_URL, API_INTERNAL_URL)
+ *   API_INTERNAL_URL (e.g. http://api:8000 in Docker Compose): API paths (/auth, /users, /profiles,
+ *   /suppliers, /inventory, /api, /health) are proxied server-side to that URL, so the browser stays
+ *   same-origin and container-to-container traffic uses the Compose service name.
+ *   NEXOVA_API_URL=same-origin makes /backoffice/config.js point the browser at this server.
  */
 const http = require('node:http');
 const fs = require('node:fs');
@@ -27,6 +31,18 @@ const ALIASES = {
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
+const API_INTERNAL_URL = process.env.API_INTERNAL_URL ? new URL(process.env.API_INTERNAL_URL) : null;
+const API_PATHS = /^\/(auth|users|profiles|suppliers|inventory|api|health)(\/|$)/;
+
+function proxyToApi(req, res) {
+  const upstream = http.request({
+    hostname: API_INTERNAL_URL.hostname, port: API_INTERNAL_URL.port || 80, method: req.method,
+    path: req.url, headers: { ...req.headers, host: API_INTERNAL_URL.host },
+  }, upstreamRes => { res.writeHead(upstreamRes.statusCode || 502, upstreamRes.headers); upstreamRes.pipe(res); });
+  upstream.on('error', () => send(res, 502, JSON.stringify({ detail: 'API unavailable' }), TYPES['.json']));
+  req.pipe(upstream);
+}
+
 function send(res, status, body, type) {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
   res.end(body);
@@ -36,10 +52,12 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Bad request', 'text/plain'); }
+  if (API_INTERNAL_URL && API_PATHS.test(pathname)) return proxyToApi(req, res);
   if (pathname === '/' ) { res.writeHead(302, { Location: '/backoffice/' }); return res.end(); }
   if (Object.hasOwn(ALIASES, pathname)) { res.writeHead(302, { Location: `${ALIASES[pathname]}${url.search}` }); return res.end(); }
   if (pathname === '/backoffice/config.js') {
     const apiUrl = process.env.NEXOVA_API_URL;
+    if (apiUrl === 'same-origin') return send(res, 200, 'window.NEXOVA_API_URL = window.location.origin;\n', TYPES['.js']);
     return send(res, 200, apiUrl ? `window.NEXOVA_API_URL = ${JSON.stringify(apiUrl)};\n` : '/* default API base */\n', TYPES['.js']);
   }
   if (!pathname.startsWith('/backoffice/')) return send(res, 404, 'Not found', 'text/plain');
