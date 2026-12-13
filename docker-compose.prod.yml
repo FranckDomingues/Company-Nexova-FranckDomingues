@@ -1,0 +1,59 @@
+# Nexova — lightweight production stack (VPS).  Usage on the server:
+#   docker compose -f docker-compose.prod.yml up -d
+#   website    http://<server-ip>:3000
+#   backoffice http://<server-ip>:3001/backoffice/   (API proxied to http://api:8000 by nginx)
+#   api        http://<server-ip>:8000/docs
+# Secrets live only in the server's .env (NEXOVA_ENV_FILE, default /opt/nexova/.env, chmod 600).
+# Non-secret settings are fixed below. No bind mounts, no --reload; memory capped per container.
+name: nexova-prod
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.api
+    image: nexova-api:prod
+    env_file:
+      - path: ${NEXOVA_ENV_FILE:-/opt/nexova/.env}
+        required: true
+    environment:
+      SUPPLIER_DB_PATH: /repo/services/api/data/suppliers.json
+      INCIDENTS_DATABASE_URL: sqlite:////repo/services/api/data/incidents.db
+      NEXOVA_INCIDENT_WEBHOOK_ENABLED: "false"
+    volumes:
+      - api-data:/repo/services/api/data
+    ports:
+      - "8000:8000"
+    mem_limit: 256m
+    memswap_limit: 384m
+    restart: unless-stopped
+    networks: [nexova-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    image: nexova-web:prod
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+    mem_limit: 48m
+    memswap_limit: 64m
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [nexova-net]
+
+volumes:
+  api-data:
+
+networks:
+  nexova-net:
+    name: nexova-prod-net

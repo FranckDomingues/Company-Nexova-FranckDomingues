@@ -1,4 +1,5 @@
-const API_BASE = window.NEXOVA_API_URL || new URLSearchParams(window.location.search).get('api') || 'http://127.0.0.1:8000/api';
+// NEXOVA_API_URL (from /backoffice/config.js) may be an origin or already end in /api; the router lives under /api.
+const API_BASE = window.NEXOVA_API_URL ? `${window.NEXOVA_API_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/api` : new URLSearchParams(window.location.search).get('api') || 'http://127.0.0.1:8000/api';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const labels = {

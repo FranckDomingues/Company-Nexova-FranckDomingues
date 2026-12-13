@@ -37,6 +37,19 @@ sobrescribe un `.env` opcional ignorado por Git. El código va montado: los camb
 backoffice llega a la API por la red de Compose como `http://api:8000`. Detalles:
 [`docs/evidence/ai-eng-container-project/`](./docs/evidence/ai-eng-container-project/README.md).
 
+### Producción (VPS)
+
+`docker-compose.prod.yml` es el stack ligero de producción: `web` (nginx sirve la web estática en `:3000`
+y el backoffice en `:3001`, que redirige las rutas de la API a `http://api:8000`) y `api` (uvicorn sin
+`--reload`, código dentro de la imagen, usuario sin privilegios). No hay bind mounts. Cada contenedor tiene
+un límite de memoria (`api` 256 MB, `web` 48 MB), los datos viven en el volumen `api-data` y la API no
+arranca sin `JWT_SECRET_KEY`. Los secretos vienen solo de `/opt/nexova/.env` en el servidor
+(plantilla: [`deploy/env.production.example`](deploy/env.production.example)).
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
 ## Cómo arrancarlo en local (sin Docker)
 
 Requisitos: Python 3.11+ con [uv](https://docs.astral.sh/uv/), Node.js 20+.

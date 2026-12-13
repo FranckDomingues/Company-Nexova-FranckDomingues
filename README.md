@@ -36,6 +36,19 @@ Configuration comes from [`.env.example`](./.env.example) (versioned defaults, n
 optional git-ignored `.env`. Code is bind-mounted: edits reload without rebuilding. The backoffice reaches the API
 through the Compose network as `http://api:8000`. Details: [`docs/evidence/ai-eng-container-project/`](./docs/evidence/ai-eng-container-project/README.md).
 
+### Production (VPS)
+
+`docker-compose.prod.yml` is the lightweight production stack: `web` (nginx serving the static website on
+`:3000` and the backoffice on `:3001`, which proxies API paths to `http://api:8000`) and `api` (uvicorn
+without `--reload`, code baked into the image, unprivileged user). There are no bind mounts, each container
+has a memory limit (`api` 256 MB, `web` 48 MB), data lives in the `api-data` volume, and the API refuses to
+start without `JWT_SECRET_KEY`. Secrets come only from the server's `/opt/nexova/.env`
+(template: [`deploy/env.production.example`](deploy/env.production.example)).
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
 ## Run it locally (without Docker)
 
 Requirements: Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node.js 20+.
