@@ -1,6 +1,6 @@
 # Evidencia — Pipeline de desempeño de negocio resiliente (Hito 6, parte 2)
 
-Todo se ejecutó contra un **PostgreSQL local** (Docker, base `nexova_pipeline`), nunca contra Supabase. Prefect 3.9.8 se usó con `uv run --with "prefect>=3,<4"`, sin añadirlo al lockfile de la API (pendiente de aprobación).
+Primero se verificó contra un **PostgreSQL local** (Docker, base `nexova_pipeline`). Después, con la aprobación de Francisco, se aplicó `0005` **solo en Supabase Nexova-test** y el pipeline corrió sobre sus datos reales (archivos `supabase-*`). Prefect 3.9.8 vive en un **entorno aparte** (`data/pipelines/requirements.txt` → `data/pipelines/.venv`, `PIPELINE_PYTHON`): ni el lockfile ni la imagen de la API cambian.
 
 | Archivo | Qué demuestra |
 |---|---|
@@ -15,6 +15,11 @@ Todo se ejecutó contra un **PostgreSQL local** (Docker, base `nexova_pipeline`)
 | `run5-optional-fail.txt` | `PIPELINE_FAULT_INJECTION=snapshot`: `export_eval_snapshot` falla (`return_state=True`) y el flow termina `Completed`; queda en `optional_steps`. |
 | `pipeline-runs.txt` | `reporting.pipeline_runs` de todas las corridas: inicio, fin, registros procesados, estado y error. |
 | `pytest-pg-local.txt` | `tests/test_pipeline_postgres_local.py` (opt-in): 4/4. Doble corrida idéntica, carga fallida sin efecto + recuperación, paso opcional que falla, segunda corrida concurrente rechazada. |
-| `pytest-api.txt` | Suite de la API sin los tests en vivo: 226 passed, 9 skipped (incluye `test_pipeline_transform.py` y `test_reporting.py`). |
+| `pytest-api.txt` | Suite de la API sin los tests en vivo: 233 passed, 9 skipped (incluye `test_pipeline_transform.py` y `test_reporting.py`). |
 | `api-e2e.txt` | API local con usuario manager: `POST /reporting/pipeline-runs` → 202 y otra vez → 409; `GET /reporting/pipeline-runs/latest` → completed con metadata; `GET /reporting/weekly-office-program-performance` → contrato del BRIEFING §6; lunes inválido → 422. |
-| `image-check.txt` | La imagen de producción (`deploy/Dockerfile.api`, amd64) expone las 3 rutas y no carga pandas ni Prefect al arrancar. Sin Prefect, el disparo responde `PipelineUnavailable` (503). |
+| `supabase-0005.txt` | `0005` en Nexova-test (comprobación de ref antes, sin mostrar la URL), aplicada dos veces: mismas tablas, restricciones e índices; RLS activo; `anon`/`authenticated` sin USAGE ni SELECT; `telemetry_events` intacta. |
+| `supabase-run1.txt`, `supabase-run2.txt` | `data/pipelines/.venv/bin/python data/pipelines/pipeline.py` sobre los datos reales: exit 0 (3 eventos, 1 fila); la 2.ª corrida → `transform` `Cached`, `rows_upserted 0`, `rows_unchanged 1`. |
+| `supabase-state.txt` | Destino tras cada corrida: misma huella md5 y 0 duplicados. Verdad de dominio en solo lectura: 5 × 12,50 € = 62,50 €, 1 salida, 1 escasez. La conciliación marca `gap` por la entrada +1 de la verificación de RLS (sin evento de frontend), sin ocultarla. |
+| `supabase-api-e2e.txt` | API local → Nexova-test con `PIPELINE_PYTHON`: 202 → 409 → corrida `completed` con su metadata; KPIs con el contrato del BRIEFING §6; miércoles → 422; sin token → 401. |
+
+La imagen de producción de la API (`deploy/Dockerfile.api`) **no cambia**: no copia `services/reporting/` ni `data/`, y la API arranca sin registrar esas rutas (`test_api_starts_without_services_reporting`). Sin `data/pipelines`, los endpoints responden 503 (`test_without_data_pipelines_the_endpoints_answer_503`).

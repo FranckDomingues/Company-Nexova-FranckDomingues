@@ -17,7 +17,8 @@
   - **`reporting_store.py`:** el upsert va en una transacción con `pg_advisory_xact_lock` y `ON CONFLICT (office, programme_id, week_start) DO UPDATE … WHERE … IS DISTINCT FROM`. Una corrida sobre los mismos datos no toca ni `computed_at`.
   - **`services/reporting/router.py`:**
     - carga `data/pipelines/queries.py` y `triggers.py` por ruta, como el reporte técnico carga `analysis.py`;
-    - el disparo registra la corrida y lanza `pipeline.py --run-id` en otro proceso. Así la API no importa ni Prefect ni Pandas: lo comprueba un test y también la imagen de producción.
+    - el disparo registra la corrida y lanza `pipeline.py --run-id` en otro proceso, con el intérprete de `PIPELINE_PYTHON`. Así la API no importa ni Prefect ni Pandas (lo comprueba un test).
+  - **Entorno aparte (decisión de Francisco, opción b):** `data/pipelines/requirements.txt` → `data/pipelines/.venv`. El lockfile y la imagen de la API no cambian; en esa imagen las rutas de reporting no se registran.
   - **`scripts/seed_telemetry_briefing.py --with-events`:** emite los eventos tal como los construye el backoffice, a través del endpoint real, e incluye un reintento duplicado a propósito.
 
 - **Conceptos clave:**
@@ -28,10 +29,14 @@
   - *Idempotencia medible:* la misma huella md5 del destino después de dos corridas, y rollback completo cuando falla la carga.
   - *Un solo reloj:* `started_at` y `finished_at` los pone PostgreSQL. Un test detectó que el reloj de Python y el del contenedor difieren unos milisegundos.
 - **Comandos que conviene recordar:**
-  - `python data/pipelines/pipeline.py` (o `cd services/api && uv run --with "prefect>=3,<4" python ../../data/pipelines/pipeline.py`)
+  - `uv venv data/pipelines/.venv --python 3.11 && uv pip install --python data/pipelines/.venv/bin/python -r data/pipelines/requirements.txt`
+  - `data/pipelines/.venv/bin/python data/pipelines/pipeline.py` (= `python data/pipelines/pipeline.py` en ese entorno)
+  - `PIPELINE_PYTHON=$PWD/data/pipelines/.venv/bin/python` para que `POST /reporting/pipeline-runs` pueda disparar corridas
   - `PIPELINE_PG_LOCAL_URL=postgresql+psycopg://…@127.0.0.1:55432/nexova_pipeline uv run --with "prefect>=3,<4" pytest -q tests/test_pipeline_postgres_local.py`
   - `psql -1 -f infra/migrations/0005_reporting_schema.sql`
 - **Errores que aparecieron y cómo se resolvieron:**
+  - Con la URL real de Supabase, el pipeline buscó `psycopg2`: la `DATABASE_URL` de la API usa `postgresql+psycopg2://` y el entorno del pipeline solo trae psycopg 3. Ahora `database_url()` normaliza cualquier driver PostgreSQL a `postgresql+psycopg` (test `test_reporting_store_url.py`). Solo apareció con datos reales, no en local.
+  - La conciliación sobre Nexova-test marcó `gap`: la entrada +1 de la verificación de RLS se hizo directamente contra la API, sin evento de frontend. Es justo lo que debe detectar.
   - `finished_at` anterior a `started_at`: Python y PostgreSQL tenían relojes distintos. Ahora el sello lo pone `clock_timestamp()` de la base.
   - `pytest.approx` no compara con `Decimal`: el test usa `Decimal("123.45")`.
   - La imagen base arm64 estaba dañada en la caché local de Docker: se construyó para amd64, la plataforma del VPS.

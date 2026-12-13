@@ -1,0 +1,65 @@
+# 2026-12-13 · API local (:8769) → Supabase Nexova-test, PIPELINE_PYTHON = data/pipelines/.venv/bin/python
+# Manager user only in a throwaway TinyDB in the scratchpad (no production account). 1st attempt registered it (201); this rerun → 409.
+role → manager in the scratch TinyDB (local only)
+login → 200
+# API local :8769 → Supabase Nexova-test · PIPELINE_PYTHON = data/pipelines/.venv/bin/python (Prefect 3.9.8)
+GET  /reporting/pipeline-runs/latest → 200 {'run_id': '7a358c25-c1a4-4208-bfbd-79cc9e63a1d0', 'status': 'completed', 'rows_upserted': 0}
+POST /reporting/pipeline-runs → 202 {'run_id': '3c112e86-2e9d-4ce7-b568-042a4e26710b', 'status': 'running'}
+POST /reporting/pipeline-runs (again, running) → 409 {'detail': {'message': 'A pipeline run is already in progress', 'run_id': '3c112e86-2e9d-4ce7-b568-042a4e26710b'}}
+GET  /reporting/pipeline-runs/latest (after the manual run) → 200 {
+ "run_id": "3c112e86-2e9d-4ce7-b568-042a4e26710b",
+ "pipeline_name": "weekly_office_program_performance",
+ "status": "completed",
+ "phase": "done",
+ "trigger": "manual",
+ "started_at": "2026-12-13T12:44:29.105163Z",
+ "finished_at": "2026-12-13T12:44:37.286084Z",
+ "window_start": "2026-11-30",
+ "window_end": "2026-12-14",
+ "events_extracted": 3,
+ "events_deduplicated": 0,
+ "events_rejected": 0,
+ "rows_computed": 1,
+ "rows_upserted": 0,
+ "rows_removed": 0,
+ "source_max_timestamp": "2026-12-13T03:22:59.761000Z",
+ "reconciliation": {
+  "status": "gap",
+  "by_office_week": {
+   "valencia": {
+    "2026-12-07": {
+     "inbound_gap": 1,
+     "outbound_gap": 0,
+     "inbound_events": 1,
+     "inbound_orders": 2,
+     "outbound_events": 1,
+     "outbound_orders": 1
+    }
+   }
+  }
+ },
+ "optional_steps": {
+  "export_eval_snapshot": {
+   "path": "data/eval/output/weekly_office_program_performance-3c112e86-2e9d-4ce7-b568-042a4e26710b.json",
+   "state": "COMPLETED",
+   "message": null
+  }
+ },
+ "error_message": null
+}
+GET  /reporting/weekly-office-program-performance → 200 {
+ "week_start": "2026-12-07",
+ "entries": [
+  {
+   "office": "valencia",
+   "programme_id": "liderazgo-basico",
+   "total_material_cost": 62.5,
+   "kits_delivered_count": 1,
+   "shortage_events_count": 1,
+   "cost_variance_events_count": 0,
+   "currency": "EUR"
+  }
+ ]
+}
+GET  …?week_start=2026-12-09 (Wednesday) → 422
+GET  /reporting/pipeline-runs/latest without token → 401

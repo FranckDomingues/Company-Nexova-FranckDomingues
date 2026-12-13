@@ -1,0 +1,38 @@
+# 2026-12-13 · Nexova-test · run 2 over the same data (idempotency): transform Cached, upserted 0, unchanged 1
+ref check: Nexova-test OK
+07:43:00.125 | INFO    | prefect - Starting temporary server on http://127.0.0.1:8653
+07:43:01.632 | INFO    | Flow run 'cheerful-lion' - Beginning flow run 'cheerful-lion' for flow 'weekly_office_program_performance_flow'
+07:43:02.991 | INFO    | Task run 'start_pipeline_run-e48' - Finished in state Completed()
+07:43:02.994 | INFO    | Flow run 'cheerful-lion' - run 7a358c25-c1a4-4208-bfbd-79cc9e63a1d0 (manual): weeks 2026-11-30 → 2026-12-14
+07:43:03.308 | INFO    | Task run 'extract_source_events-f2b' - Finished in state Completed()
+07:43:03.570 | INFO    | Task run 'count_domain_orders-a5d' - Finished in state Completed()
+07:43:03.831 | INFO    | Task run 'transform_weekly_kpis-853' - Finished in state Cached(type=COMPLETED)
+07:43:04.347 | INFO    | Task run 'load_weekly_performance-61f' - Finished in state Completed()
+07:43:04.352 | INFO    | Task run 'export_eval_snapshot-a07' - Finished in state Completed()
+07:43:04.535 | INFO    | Task run 'finish_pipeline_run-107' - Finished in state Completed()
+07:43:04.536 | INFO    | Flow run 'cheerful-lion' - run 7a358c25-c1a4-4208-bfbd-79cc9e63a1d0 completed: {"run_id": "7a358c25-c1a4-4208-bfbd-79cc9e63a1d0", "status": "completed", "window_start": "2026-11-30", "window_end": "2026-12-14", "events_extracted": 3, "events_deduplicated": 0, "events_rejected": 0, "rows_computed": 1, "rows_upserted": 0, "rows_removed": 0, "source_max_timestamp": "2026-12-13 03:22:59.761000+00:00", "rows_unchanged": 1, "reconciliation_status": "gap", "optional_steps": {"export_eval_snapshot": {"state": "COMPLETED", "message": null, "path": "data/eval/output/weekly_office_program_performance-7a358c25-c1a4-4208-bfbd-79cc9e63a1d0.json"}}}
+07:43:04.551 | INFO    | Flow run 'cheerful-lion' - Finished in state Completed()
+{
+  "run_id": "7a358c25-c1a4-4208-bfbd-79cc9e63a1d0",
+  "status": "completed",
+  "window_start": "2026-11-30",
+  "window_end": "2026-12-14",
+  "events_extracted": 3,
+  "events_deduplicated": 0,
+  "events_rejected": 0,
+  "rows_computed": 1,
+  "rows_upserted": 0,
+  "rows_removed": 0,
+  "source_max_timestamp": "2026-12-13 03:22:59.761000+00:00",
+  "rows_unchanged": 1,
+  "reconciliation_status": "gap",
+  "optional_steps": {
+    "export_eval_snapshot": {
+      "state": "COMPLETED",
+      "message": null,
+      "path": "data/eval/output/weekly_office_program_performance-7a358c25-c1a4-4208-bfbd-79cc9e63a1d0.json"
+    }
+  }
+}
+07:43:04.559 | INFO    | prefect - Stopping temporary server on http://127.0.0.1:8653
+exit code: 0

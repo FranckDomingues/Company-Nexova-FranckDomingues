@@ -1,2 +1,2 @@
-$ uv run pytest -q --ignore=tests/test_inventory_postgres.py --ignore=tests/test_resend_live.py
-226 passed, 9 skipped, 5 warnings, 9 subtests passed in 32.95s
+$ uv run pytest -q --ignore=tests/test_inventory_postgres.py --ignore=tests/test_resend_live.py   (2026-12-13, after the separate-environment change)
+233 passed, 9 skipped, 9 subtests passed in 31.37s

@@ -3,3 +3,4 @@ tests/test_pipeline_postgres_local.py::test_a_failed_load_changes_nothing_and_th
 tests/test_pipeline_postgres_local.py::test_optional_step_failure_does_not_stop_the_run PASSED [ 75%]
 tests/test_pipeline_postgres_local.py::test_a_second_run_while_one_is_running_is_refused PASSED [100%]
 ============================== 4 passed in 7.23s ===============================
+# 2026-12-13, rerun after the psycopg-3 driver normalisation: 4 passed in 3.89s

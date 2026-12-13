@@ -51,6 +51,9 @@ def database_url(raw: str | None = None) -> URL:
         url = make_url(value)
     except Exception:
         raise RuntimeError("The reporting database URL is not a valid SQLAlchemy URL") from None
+    if url.drivername == "postgres" or url.drivername.startswith("postgresql"):
+        # postgresql:// or postgresql+psycopg2:// (the API's DATABASE_URL): the pipeline env ships psycopg 3 only
+        url = url.set(drivername="postgresql+psycopg")
     if url.get_backend_name() != "postgresql":
         raise RuntimeError("The reporting pipeline needs PostgreSQL")
     return url.update_query_dict({"sslmode": "require"})
