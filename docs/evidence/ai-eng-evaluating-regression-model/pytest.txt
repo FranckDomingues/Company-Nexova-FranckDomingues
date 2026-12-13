@@ -1,0 +1,21 @@
+$ scripts/.venv-forecast/bin/python -m pytest -v tests/pipelines/
+tests/pipelines/test_sales_forecasting.py::test_dataset_is_the_briefing_one PASSED [  6%]
+tests/pipelines/test_sales_forecasting.py::test_split_is_first_8_years_train_last_2_years_test PASSED [ 12%]
+tests/pipelines/test_sales_forecasting.py::test_split_has_no_leakage_between_sets PASSED [ 18%]
+tests/pipelines/test_sales_forecasting.py::test_split_rejects_a_series_that_is_not_10_years PASSED [ 25%]
+tests/pipelines/test_sales_forecasting.py::test_lag_of_row_t_is_the_raw_value_of_t_minus_k PASSED [ 31%]
+tests/pipelines/test_sales_forecasting.py::test_rolling_windows_end_at_t_minus_1 PASSED [ 37%]
+tests/pipelines/test_sales_forecasting.py::test_changing_the_future_does_not_change_past_features PASSED [ 43%]
+tests/pipelines/test_sales_forecasting.py::test_first_months_without_history_are_not_used_for_training PASSED [ 50%]
+tests/pipelines/test_sales_forecasting.py::test_empty_values_and_missing_months_are_filled PASSED [ 56%]
+tests/pipelines/test_sales_forecasting.py::test_non_positive_revenue_is_rejected PASSED [ 62%]
+tests/pipelines/test_sales_forecasting.py::test_missing_briefing_column_is_rejected PASSED [ 68%]
+tests/pipelines/test_sales_forecasting.py::test_metrics_behave_as_documented PASSED [ 75%]
+tests/pipelines/test_sales_forecasting.py::test_cv_folds_preserve_chronological_order PASSED [ 81%]
+tests/pipelines/test_sales_forecasting.py::test_cv_folds_match_sklearn_timeseriessplit PASSED [ 87%]
+tests/pipelines/test_sales_forecasting.py::test_fold_features_do_not_leak_across_the_fold_boundary PASSED [ 93%]
+tests/pipelines/test_sales_forecasting.py::test_time_series_folds_reject_too_few_rows PASSED [100%]
+============================== 16 passed in 0.80s ==============================
+
+$ data/pipelines/.venv/bin/python -m pytest -q tests/pipelines/
+27 passed, 1 skipped in 5.61s

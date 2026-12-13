@@ -1,0 +1,10 @@
+## mutation: training indices shuffled inside the fold
+2 failed, 14 passed in 0.68s
+## mutation: first validation month also in training
+2 failed, 14 passed in 0.67s
+## mutation: validation block shuffled
+2 failed, 14 passed in 0.63s
+## mutation: folds returned latest first
+2 failed, 14 passed in 0.62s
+## mutation: rolling windows look one month ahead (fold-boundary leak)
+5 failed, 11 passed in 0.67s
