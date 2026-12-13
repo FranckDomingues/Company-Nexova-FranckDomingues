@@ -13,7 +13,7 @@
     - Solo pueden leerlo `manager` y `admin`.
     - Carga `analysis.py` (y Pandas) con `importlib` en la primera petición, siguiendo el patrón del analizador de incidencias. Así el contenedor de 256 MB no paga la memoria de Pandas si nadie pide el reporte.
   - Docker: `deploy/Dockerfile.api`, `services/Dockerfile` y `.dockerignore` incluyen `services/telemetry/analysis.py`.
-  - **Pandas no es dependencia de la API.** Añadirla cambia `pyproject.toml`, `uv.lock` y `services/requirements.txt`, que son rutas protegidas. El PR queda en borrador hasta que Francisco lo apruebe. Mientras tanto, los tests del reporte se saltan sin Pandas y se ejecutan con `uv run --with pandas`.
+  - **Pandas como dependencia de la API**, aprobada por Francisco: `pandas>=2.2,<3` en `pyproject.toml` y `uv.lock`, y `services/requirements.txt` regenerado con `uv export`. La condición fue no importarlo al arrancar, por la RAM del VPS. Un test arranca la API en un subproceso y comprueba que `pandas` no está en `sys.modules`.
 
 - **Conceptos clave:**
   - *Filtrar en SQL y refinar en Pandas:* nunca se carga toda la tabla. Ejemplo: `api_failures_by_route` solo trae `api_request_failed` del período.
@@ -23,12 +23,12 @@
   - *Clave de caché estable:* el «ahora» por defecto se trunca al minuto.
   - *Métrica técnica, no de negocio:* volumen, errores, fallos de API y latencia de carga. No hay ventas ni conversión, aunque los datos de inventario estén en la misma tabla.
 - **Comandos que conviene recordar:**
-  - `cd services/api && env -u VIRTUAL_ENV uv run --with "pandas>=2.2,<3" pytest -q tests/test_telemetry_report.py`
+  - `cd services/api && env -u VIRTUAL_ENV uv run pytest -q tests/test_telemetry_report.py`
   - `curl -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8000/telemetry/report?start_date=2026-12-13T00:00:00Z&end_date=2026-12-14T00:00:00Z"`
 - **Errores que aparecieron y cómo se resolvieron:**
   - El test de caché de la tarea 04 exigía que solo existieran dos namespaces. Se amplió para aceptar `telemetry_report`, comprobando que su clave no incluye al usuario.
   - Un total esperado mal contado en un test (15 en lugar de 14): se revisaron las filas de la ventana, una por una.
-  - El permiso para cambiar el lockfile se denegó, así que no se forzó por otra vía.
+  - El sistema de permisos denegó el primer intento de cambiar el lockfile. No se forzó por otra vía: se pidió la aprobación de Francisco y después se añadió.
 - **Dónde aplicarlo en el futuro:** el hito de Data Pipelines (tareas 11–13) reutiliza la misma secuencia cargar → refinar → convertir → agrupar → agregar, ya para preguntas de negocio. El patrón «período resuelto una vez + caché por período» sirve para cualquier endpoint de informes.
 - **Criterios oficiales y evidencia:**
 

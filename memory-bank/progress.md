@@ -46,6 +46,6 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   Frontend y `TelemetryEvent` sin cambios.
 
   **Pendiente:** producción del VPS sin `DATABASE_URL`, a la espera de Francisco. **Riesgo observado y no tocado:** las tablas de inventario en Supabase tienen RLS desactivado.
-- 2026-12-13 · `feat/ai-eng-telemetry-report` (task 10, **PR en borrador**).
+- 2026-12-13 · `feat/ai-eng-telemetry-report` (task 10).
   - **Hechos verificados:** `services/telemetry/analysis.py` (4 métricas técnicas Pandas) y `GET /telemetry/report` (7 días por defecto, caché de 60 s, rol manager/admin), probados contra Supabase Nexova-test.
-  - **Pendiente:** aprobar Pandas como dependencia de la API (`pyproject.toml`, `uv.lock` y `requirements.txt`, rutas protegidas). Sin ella, el endpoint no funciona en producción.
+  - Pandas añadido como dependencia de la API con aprobación de Francisco; se importa solo en el primer reporte.

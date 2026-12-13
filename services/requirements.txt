@@ -47,8 +47,14 @@ idna==3.20
     #   httpx
 libpass==1.9.4
     # via nexova-api
+numpy==2.4.6 ; python_full_version < '3.12'
+    # via pandas
+numpy==2.5.5 ; python_full_version >= '3.12'
+    # via pandas
 opentelemetry-api==1.45.2
     # via fastapi
+pandas==2.3.3
+    # via nexova-api
 psycopg==3.3.10
     # via nexova-api
 psycopg-binary==3.3.10 ; implementation_name != 'pypy'
@@ -67,12 +73,16 @@ pydantic==2.14.3
     #   sqlmodel
 pydantic-core==2.50.4
     # via pydantic
+python-dateutil==4.0.0
+    # via pandas
 python-dotenv==1.2.4
     # via uvicorn
 python-jose==3.5.0
     # via nexova-api
 python-multipart==0.0.33
     # via nexova-api
+pytz==2026.6
+    # via pandas
 pyyaml==6.0.3
     # via uvicorn
 rsa==4.9.1
@@ -105,8 +115,11 @@ typing-inspection==0.4.5
     # via
     #   fastapi
     #   pydantic
-tzdata==2026.6 ; sys_platform == 'win32'
-    # via psycopg
+tzdata==2026.6
+    # via
+    #   pandas
+    #   psycopg
+    #   python-dateutil
 uvicorn==0.54.0
     # via nexova-api
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'

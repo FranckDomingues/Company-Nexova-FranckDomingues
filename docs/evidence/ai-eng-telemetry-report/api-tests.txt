@@ -1,4 +1,4 @@
-$ env -u VIRTUAL_ENV uv run --with "pandas>=2.2,<3" pytest -v tests/test_telemetry_report.py
+$ env -u VIRTUAL_ENV uv run pytest -v tests/test_telemetry_report.py   (pandas from uv.lock)
 tests/test_telemetry_report.py::test_events_per_day_counts_by_utc_day_and_type_inside_the_window PASSED
 tests/test_telemetry_report.py::test_error_rate_by_day_per_service PASSED
 tests/test_telemetry_report.py::test_api_failures_by_route_drops_incomplete_rows PASSED
@@ -14,10 +14,8 @@ tests/test_telemetry_report.py::test_invalid_periods_are_422[params1] PASSED
 tests/test_telemetry_report.py::test_invalid_periods_are_422[params2] PASSED
 tests/test_telemetry_report.py::test_report_is_cached_for_60_seconds PASSED
 tests/test_telemetry_report.py::test_report_requires_manager_or_admin PASSED
-======================== 15 passed, 3 warnings in 0.69s ========================
+tests/test_telemetry_report.py::test_api_startup_does_not_import_pandas PASSED
+======================== 16 passed, 3 warnings in 1.06s ========================
 
-$ env -u VIRTUAL_ENV uv run --with "pandas>=2.2,<3" pytest -q --ignore=tests/test_inventory_postgres.py --ignore=tests/test_resend_live.py
-193 passed, 5 skipped, 4 warnings, 9 subtests passed in 32.06s
-
-$ env -u VIRTUAL_ENV uv run pytest -q --ignore=tests/test_inventory_postgres.py --ignore=tests/test_resend_live.py   (no pandas, as CI today: report tests skip)
-178 passed, 6 skipped, 2 warnings, 9 subtests passed in 31.61s
+$ env -u VIRTUAL_ENV uv run pytest -q --ignore=tests/test_inventory_postgres.py --ignore=tests/test_resend_live.py
+194 passed, 5 skipped, 4 warnings, 9 subtests passed in 31.95s

@@ -1,7 +1,6 @@
 """services/telemetry/analysis.py + GET /telemetry/report (task 10).
 
-Needs Pandas. Until it is an API dependency (pending approval of the lockfile change) run with:
-    env -u VIRTUAL_ENV uv run --with "pandas>=2.2,<3" pytest tests/test_telemetry_report.py
+Pandas is an API dependency (services/api/pyproject.toml); it is imported only by the first report.
 """
 
 import ast
@@ -215,3 +214,14 @@ def test_report_requires_manager_or_admin(engine):
             assert test_client.get("/telemetry/report").status_code == 403
     finally:
         app.dependency_overrides.clear()
+
+
+def test_api_startup_does_not_import_pandas():
+    """VPS RAM (957 MB): Pandas is loaded only by the first GET /telemetry/report, never at start-up."""
+    import subprocess
+    import sys
+    code = ("import sys; import app.main; from fastapi.testclient import TestClient; "
+            "TestClient(app.main.app).get('/health'); print('pandas' in sys.modules)")
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1],
+                            env={**__import__("os").environ, "DATABASE_URL": ""}, timeout=120)
+    assert result.stdout.strip().splitlines()[-1] == "False", result.stderr[-500:]
