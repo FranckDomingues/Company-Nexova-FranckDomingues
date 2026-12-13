@@ -1,0 +1,7 @@
+$ cd services/api && env -u VIRTUAL_ENV uv run --with jsonschema python ../../docs/telemetry/check_event_schemas.py
+[ok] draft-07 schema is valid; 34 event schemas
+[ok] 9 negative cases checked
+[info] total=34 obligatorio=5 oportunidad=29
+[info] categories=['autenticacion', 'errores', 'incidencias', 'inventario', 'navegacion', 'proveedores', 'rendimiento'] delivery={'stream': 10, 'batch': 24}
+[ok] Markdown catalogue, allowlists and example match the JSON schemas
+ALL CHECKS PASSED
