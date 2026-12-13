@@ -1,0 +1,10 @@
+$ docker compose -f docker-compose.prod.yml ps   (2026-12-13T01:32:28Z)
+NAME                IMAGE             COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+nexova-prod-api-1   nexova-api:prod   "api-entrypoint.sh u…"   api       About a minute ago   Up About a minute (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+nexova-prod-web-1   nexova-web:prod   "/docker-entrypoint.…"   web       About a minute ago   Up About a minute             80/tcp, 0.0.0.0:3000-3001->3000-3001/tcp, [::]:3000-3001->3000-3001/tcp
+
+$ docker stats --no-stream
+nexova-prod-web-1  2.328MiB / 48MiB  0.00%
+nexova-prod-api-1  58.98MiB / 256MiB  0.26%
+
+OpenClaw gateway PID before deploy: 996248  after deploy: 996248  elapsed: 59-22:26:45

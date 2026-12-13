@@ -43,4 +43,4 @@
 - **Dónde aplicarlo en el futuro:** cualquier proyecto con frontend + API: proxy en el servidor del frontend para
   usar nombres de servicio, valores por defecto versionados sin secretos y secretos solo en `.env`.
 - **Criterios oficiales y evidencia:** ver la tabla de [`docs/evidence/ai-eng-container-project/README.md`](../evidence/ai-eng-container-project/README.md)
-  (7 ✅; producción preparada, a la espera del `.env`).
+  (8 ✅; Next.js como excepción documentada, pendiente de la respuesta de Alex). Producción en http://147.182.180.147:3000 / :3001 / :8000/docs.
