@@ -1,0 +1,9 @@
+# Environment of the business reporting pipeline (data/pipelines/pipeline.py), separate from the API's
+# (task 12 decision: Prefect never enters services/api/pyproject.toml, uv.lock or the API image).
+# The API starts runs with this interpreter: PIPELINE_PYTHON=<repo>/data/pipelines/.venv/bin/python
+#   uv venv data/pipelines/.venv --python 3.11
+#   uv pip install --python data/pipelines/.venv/bin/python -r data/pipelines/requirements.txt
+prefect==3.9.8
+pandas==2.3.3
+SQLAlchemy==2.1.8
+psycopg[binary]==3.3.10

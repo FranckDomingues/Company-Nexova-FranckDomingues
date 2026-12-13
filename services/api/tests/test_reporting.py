@@ -168,3 +168,32 @@ def test_api_startup_imports_neither_prefect_nor_pandas():
     out = subprocess.run([sys.executable, "-c", code], cwd=REPO / "services" / "api", capture_output=True, text=True,
                          env={"PATH": "/usr/bin:/bin", "DATABASE_URL": "", "JWT_SECRET_KEY": "x" * 40}, check=True)
     assert out.stdout.strip() == "[]"
+
+
+def test_without_data_pipelines_the_endpoints_answer_503(monkeypatch, tmp_path):
+    """The production API image ships neither data/ nor Prefect (task 12 decision): 503, not a 500."""
+    as_role("manager")
+    app.dependency_overrides[reporting.reporting_engine] = lambda: object()
+    monkeypatch.setattr(reporting, "PIPELINES_DIR", tmp_path)
+    monkeypatch.setattr(reporting, "_modules", {})
+    try:
+        client = TestClient(app)
+        assert client.get("/reporting/pipeline-runs/latest").status_code == 503
+        assert client.get("/reporting/weekly-office-program-performance").status_code == 503
+        assert client.post("/reporting/pipeline-runs").status_code == 503
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_api_starts_without_services_reporting(tmp_path):
+    """Image built from deploy/Dockerfile.api, which does not copy services/reporting/: the API still starts."""
+    import shutil
+    api = tmp_path / "services" / "api"
+    shutil.copytree(REPO / "services" / "api" / "app", api / "app")  # what deploy/Dockerfile.api copies, minus
+    (tmp_path / "scripts").mkdir()                                     # services/reporting and data/
+    shutil.copy(REPO / "scripts" / "analyze.py", tmp_path / "scripts" / "analyze.py")
+    shutil.copytree(REPO / "services" / "telemetry", tmp_path / "services" / "telemetry")
+    code = "import app.main as m; print(sorted(p for p in m.app.openapi()['paths'] if p.startswith('/reporting')))"
+    out = subprocess.run([sys.executable, "-c", code], cwd=api, capture_output=True, text=True,
+                         env={"PATH": "/usr/bin:/bin", "DATABASE_URL": "", "JWT_SECRET_KEY": "x" * 40}, check=True)
+    assert out.stdout.strip() == "[]"

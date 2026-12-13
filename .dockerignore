@@ -4,12 +4,6 @@
 !services/api/app/
 !scripts/analyze.py
 !services/telemetry/analysis.py
-!services/reporting/
-!data/pipelines/reporting_store.py
-!data/pipelines/queries.py
-!data/pipelines/triggers.py
-!data/pipelines/pipeline.py
-!data/process/weekly_office_program_performance.py
 !deploy/
 !uis/website/index.html
 !uis/website/application.html

@@ -522,11 +522,15 @@ python data/pipelines/pipeline.py --backfill-from 2026-11-02 --backfill-to 2026-
 python data/pipelines/pipeline.py --serve                            # proceso que sirve el cron "0 5 * * 1"
 ```
 
-Con el entorno de la API (sin instalar Prefect en él):
+**Entorno del pipeline (aparte del de la API).** Prefect no entra en `services/api/pyproject.toml`, `uv.lock` ni en la imagen de la API. El pipeline tiene sus propias dependencias fijadas en `data/pipelines/requirements.txt` (Prefect, Pandas, SQLAlchemy, psycopg):
 
 ```bash
-cd services/api && uv run --with "prefect>=3,<4" python ../../data/pipelines/pipeline.py
+uv venv data/pipelines/.venv --python 3.11
+uv pip install --python data/pipelines/.venv/bin/python -r data/pipelines/requirements.txt
+data/pipelines/.venv/bin/python data/pipelines/pipeline.py           # = python data/pipelines/pipeline.py en ese entorno
 ```
+
+La API dispara las corridas manuales con ese intérprete: `PIPELINE_PYTHON=<repo>/data/pipelines/.venv/bin/python` (y `PIPELINE_LOG_DIR` para el log de cada corrida). Sin `PIPELINE_PYTHON`, `POST /reporting/pipeline-runs` responde **503**. La imagen de producción de la API (`deploy/Dockerfile.api`) no copia `services/reporting/` ni `data/`, así que allí los endpoints de reporting no se registran. Su despliegue en el VPS es una decisión posterior.
 
 - **Códigos de salida:** `0` completada · `1` fallida (la fila de `pipeline_runs` dice `failed`, la fase y el error) · `2` ya hay otra corrida en curso.
 - **Prueba de fallos** (solo para pruebas; nunca se define en producción):

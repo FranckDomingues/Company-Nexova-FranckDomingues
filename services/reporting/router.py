@@ -41,6 +41,15 @@ def pipelines_module(name: str) -> ModuleType:
     return _modules[name]
 
 
+def pipeline_function(module: str, name: str) -> Any:
+    """A function of data/pipelines/<module>.py. The API image ships neither data/ nor Prefect (decision of
+    task 12: the pipeline runs in its own environment, PIPELINE_PYTHON), so a missing file is a 503, not a 500."""
+    try:
+        return getattr(pipelines_module(module), name)
+    except OSError:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The reporting pipeline is not deployed here") from None
+
+
 def reporting_engine() -> Engine:
     return get_engine()
 
@@ -111,7 +120,7 @@ def weekly_office_program_performance(
     week_start: Annotated[date | None, Query(description="ISO week (Monday). Default: latest computed week.")] = None,
 ) -> dict[str, Any]:
     try:
-        return pipelines_module("queries").get_weekly_performance(engine, _monday(week_start))
+        return pipeline_function("queries", "get_weekly_performance")(engine, _monday(week_start))
     except SQLAlchemyError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Reporting storage unavailable") from None
 
@@ -119,7 +128,7 @@ def weekly_office_program_performance(
 @router.get("/pipeline-runs/latest", response_model=PipelineRun)
 def latest_pipeline_run(_user: ManagerOrAdminUser, engine: EngineDep) -> dict[str, Any]:
     try:
-        run = pipelines_module("queries").get_latest_run(engine)
+        run = pipeline_function("queries", "get_latest_run")(engine)
     except SQLAlchemyError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Reporting storage unavailable") from None
     if run is None:
@@ -131,12 +140,13 @@ def latest_pipeline_run(_user: ManagerOrAdminUser, engine: EngineDep) -> dict[st
 def trigger_pipeline_run(user: ManagerOrAdminUser, engine: EngineDep,
                          body: Annotated[RunRequest | None, Body()] = None) -> dict[str, str]:
     request = body or RunRequest()
-    triggers = pipelines_module("triggers")
+    trigger_manual_run = pipeline_function("triggers", "trigger_manual_run")
+    run_already_running = pipeline_function("triggers", "RunAlreadyRunning")
     try:
-        run_id = triggers.trigger_manual_run(engine, requested_by=str(user.get("user_uuid") or ""),
+        run_id = trigger_manual_run(engine, requested_by=str(user.get("user_uuid") or ""),
                                              week_start=_monday(request.week_start),
                                              lookback_weeks=request.lookback_weeks)
-    except triggers.RunAlreadyRunning as exc:
+    except run_already_running as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, {"message": "A pipeline run is already in progress",
                                                        "run_id": exc.run_id}) from None
     except SQLAlchemyError:

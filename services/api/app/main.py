@@ -102,8 +102,12 @@ app.include_router(telemetry_report_router)
 
 def _reporting_router():
     """services/reporting/router.py (business reporting pipeline endpoints), loaded by file path like
-    services/telemetry/analysis.py: services/ is not an installed package. It imports neither Prefect nor Pandas."""
+    services/telemetry/analysis.py: services/ is not an installed package. It imports neither Prefect nor Pandas.
+    The production API image does not ship it (the pipeline runs in its own environment): no router then."""
     path = Path(__file__).resolve().parents[2] / "reporting" / "router.py"
+    if not path.is_file():
+        logging.getLogger(__name__).info("services/reporting not present in this image: reporting endpoints disabled")
+        return None
     spec = importlib.util.spec_from_file_location("nexova_services_reporting", path)
     if spec is None or spec.loader is None:
         raise RuntimeError("services/reporting/router.py unavailable")
@@ -113,7 +117,9 @@ def _reporting_router():
     return module.router
 
 
-app.include_router(_reporting_router())
+_reporting = _reporting_router()
+if _reporting is not None:
+    app.include_router(_reporting)
 
 
 class HealthStatus(BaseModel):

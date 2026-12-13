@@ -15,7 +15,6 @@ RUN uv pip install --system --no-cache -r requirements.txt
 
 COPY api/ ./api/
 COPY telemetry/ ./telemetry/
-COPY reporting/ ./reporting/
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 

@@ -16,12 +16,6 @@ COPY services/api/app ./api/app
 COPY scripts/analyze.py /repo/scripts/analyze.py
 # GET /telemetry/report loads the Pandas analysis pipeline from <repo>/services/telemetry/analysis.py.
 COPY services/telemetry/analysis.py ./telemetry/analysis.py
-# services/reporting/ (business reporting endpoints) imports its functions from <repo>/data/pipelines/.
-# The image ships no Prefect: POST /reporting/pipeline-runs answers 503 unless PIPELINE_PYTHON points at a
-# pipeline environment; the read endpoints only need SQLAlchemy.
-COPY services/reporting ./reporting
-COPY data/pipelines/reporting_store.py data/pipelines/queries.py data/pipelines/triggers.py data/pipelines/pipeline.py /repo/data/pipelines/
-COPY data/process/weekly_office_program_performance.py /repo/data/process/weekly_office_program_performance.py
 COPY deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint.sh
 
 RUN chmod 755 /usr/local/bin/api-entrypoint.sh \
