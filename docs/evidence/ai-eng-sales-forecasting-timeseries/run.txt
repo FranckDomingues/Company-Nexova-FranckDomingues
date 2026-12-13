@@ -1,0 +1,58 @@
+$ shasum -a 256 data/raw/nexova_sales.csv (and the course original)
+e3af15657506fae36a81eec6a9a544a54473bf38f41f2ee1bb066799ff94440a  data/raw/nexova_sales.csv
+e3af15657506fae36a81eec6a9a544a54473bf38f41f2ee1bb066799ff94440a  <course repo>/content/contexts/sales-forecasting/nexova/nexova_sales.csv
+
+$ scripts/.venv-forecast/bin/python scripts/train_sales_forecast.py
+{
+  "split": {
+    "train": [
+      "2016-01-01",
+      "2023-12-01",
+      96
+    ],
+    "train_rows_with_full_history": 83,
+    "test": [
+      "2024-01-01",
+      "2025-12-01",
+      24
+    ]
+  },
+  "test_metrics": {
+    "mse_usd2": 1387792584.77,
+    "rmse_usd": 37253.09,
+    "rmse_pct_of_mean_month": 3.88,
+    "mse_pct_of_mean_month_squared": 0.1508,
+    "mean_month_usd": 959363.25,
+    "psi_train_vs_test_revenue": 4.5394,
+    "psi_train_vs_test_seasonal_ratio": 0.0219,
+    "psi_actual_vs_predicted_test": 0.1387,
+    "gini": 0.8309,
+    "k2_score_dagostino": 1.9386,
+    "k2_p_value": 0.3794,
+    "r2": 0.814,
+    "mape_pct": 3.25,
+    "mean_error_usd": -731.82,
+    "coverage_tree_p10_p90_pct": 83.3,
+    "coverage_cv_band_90_pct": 100.0,
+    "cv_band_half_width_pct": 10.73
+  },
+  "baselines_on_test": {
+    "seasonal_naive_lag_12": {
+      "mse_usd2": 3190168976.25,
+      "rmse_pct_of_mean_month": 5.89,
+      "gini": 0.7968
+    },
+    "recursive_24_months": {
+      "mse_usd2": 3437812823.81,
+      "rmse_pct_of_mean_month": 6.11,
+      "gini": 0.8572
+    }
+  }
+}
+variant: ratio_to_lag_12 · cv: {'level': 4085188583.49, 'ratio_to_lag_12': 3027737429.79}
+
+$ md5 of two consecutive runs (random_state=42)
+a1485249d68600151a55defb8c4c946e
+6bc8323a9d382e4c1fd176ec16e56b1b
+a1485249d68600151a55defb8c4c946e
+6bc8323a9d382e4c1fd176ec16e56b1b

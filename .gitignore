@@ -33,3 +33,4 @@ data/eval/output/
 
 # Separate environment of the business reporting pipeline (data/pipelines/requirements.txt)
 data/pipelines/.venv/
+scripts/.venv-forecast/

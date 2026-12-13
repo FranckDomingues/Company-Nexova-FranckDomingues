@@ -79,3 +79,10 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - API 233 OK y backoffice 197 OK.
 
   **Planificado, no hecho:** las rutas de reporting en producción (la imagen de la API y nginx no las incluyen) y la alerta de silencio del lunes (tarea de procesos en segundo plano).
+- 2026-12-13 · `feat/ai-eng-sales-forecasting-timeseries` (task 18). **Hechos verificados en local:**
+  - `data/raw/nexova_sales.csv` (CSV oficial del curso, sha256 registrada), `data/process/sales_forecasting.py` y `scripts/train_sales_forecast.py`;
+  - Random Forest sobre `ingresos / lag_12`, entrenado con 2016–2023 y probado con 2024–2025: RMSE 3,88 % del mes medio, Gini 0,83, K² 1,94 (p 0,38), PSI del factor estacional 0,02;
+  - `tests/pipelines/test_sales_forecasting.py` (12) con 6 mutaciones detectadas;
+  - entorno aparte `scripts/requirements-forecast.txt`, sin cambios en la API.
+
+  **Supuesto documentado:** «K2 Score» = K² de D'Agostino-Pearson, con R² reportado también. **No hecho:** PSI por línea de negocio, porque el CSV solo trae `consolidated`.
