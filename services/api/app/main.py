@@ -1,8 +1,10 @@
+import logging
 import os
+import time
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -58,6 +60,29 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
     allow_credentials=bool(codespace_name and forwarding_domain),
 )
+
+timing_logger = logging.getLogger("api.timing")
+if not timing_logger.handlers:  # uvicorn configures only its own loggers
+    _timing_handler = logging.StreamHandler()
+    _timing_handler.setFormatter(logging.Formatter("%(levelname)s:     [timing] %(message)s"))
+    timing_logger.addHandler(_timing_handler)
+    timing_logger.setLevel(logging.INFO)
+    timing_logger.propagate = False
+
+
+@app.middleware("http")
+async def timing_middleware(request: Request, call_next):
+    """One log line per request (method, path, status, ms): the evidence for CACHING_REPORT.md."""
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - start) * 1000
+    timing_logger.info("%s %s -> %s | %.1fms", request.method, request.url.path, response.status_code, duration_ms)
+    # Opt-in header for local benchmarks only (scripts/bench_endpoints.py). Off by default and never in
+    # production: per-request timings would let a client tell known from unknown e-mails on forgot-password.
+    if os.environ.get("NEXOVA_SERVER_TIMING") == "1":
+        response.headers["Server-Timing"] = f"app;dur={duration_ms:.1f}"
+    return response
+
 
 app.include_router(authentication_router)
 app.include_router(password_router)

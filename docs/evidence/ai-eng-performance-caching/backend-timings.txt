@@ -1,0 +1,30 @@
+# 96 incidents (authorized CSV) + 15 suppliers (seed) — before caching
+endpoint                                              first ms  median ms   p95 ms     KiB
+GET /api/incidents/summary                                 7.5        0.8      0.9     0.4
+GET /api/incidents                                         1.6        1.0      1.1    16.0
+GET /api/incidents?status=open&branch=miami_office         1.2        0.5      0.6     0.0
+GET /suppliers                                             2.0        0.7      0.7     3.1
+GET /suppliers?country=USA                                 0.6        0.6      0.7     1.4
+
+# 20,000 incidents + 2,000 suppliers (scripts/seed_load.py, synthetic) — before caching
+endpoint                                              first ms  median ms   p95 ms     KiB
+GET /api/incidents/summary                               117.1      101.8    116.5     0.4
+GET /api/incidents                                       173.8      179.1    194.6  3561.1
+GET /api/incidents?status=open&branch=miami_office        28.3       11.4     25.0   313.1
+GET /suppliers                                            10.0        9.1     23.2   509.7
+GET /suppliers?country=USA                                 7.3        7.3     20.8   249.4
+
+# same data — after caching (first = miss, then hits)
+endpoint                                              first ms  median ms   p95 ms     KiB
+GET /api/incidents/summary                               119.7        0.3      0.4     0.4
+GET /api/incidents                                       197.5        0.3      0.4  3561.1
+GET /api/incidents?status=open&branch=miami_office        11.6        0.3      0.4   313.1
+GET /suppliers                                            10.5        9.0     22.9   509.7
+GET /suppliers?country=USA                                 7.6        7.3     20.6   249.4
+
+# timing middleware log sample (after caching)
+INFO:     [timing] GET /api/incidents/summary -> 200 | 120.4ms
+INFO:     [timing] GET /api/incidents/summary -> 200 | 0.5ms
+INFO:     [timing] GET /api/incidents/summary -> 200 | 0.5ms
+INFO:     [timing] GET /api/incidents -> 200 | 180.9ms
+INFO:     [timing] GET /api/incidents -> 200 | 0.5ms

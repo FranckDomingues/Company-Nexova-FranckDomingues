@@ -4,6 +4,7 @@ import { ApiError } from '../lib/inventory.js';
 import { TERMS, EXIT_TYPE_LABELS } from '../terms.js';
 import { pageHeader, stockBadge } from './products.js';
 import { banner, field, fillProductSelect, parseQuantity, setFieldError } from './forms.js';
+import { createMemo } from '../memo.js';
 /**
  * "Salida de activos": an allocation to an employee or a consumption event.
  * The stock shown and the over-quantity warning are advisory; POST /inventory/orders/outbound
@@ -22,7 +23,10 @@ export async function renderOutbound(ctx) {
     const submit = h('button', { type: 'submit', className: UI.primary }, TERMS.registerOutbound);
     const form = h('form', { id: 'outbound-form', className: 'mt-5 grid gap-4 sm:grid-cols-2', novalidate: true }, asset.wrapper, h('div', {}, h('span', { className: UI.label }, TERMS.availableStock), stockPanel), exitType.wrapper, assignedTo.wrapper, quantity.wrapper, h('div', { className: 'sm:col-span-2' }, submit));
     ctx.root.append(pageHeader('Inventario · Salidas', TERMS.outbound, 'Registra la asignación de un activo a un empleado o un consumo de material. El stock disminuye al confirmar.'), status, h('section', { className: `mt-5 p-5 sm:p-7 ${UI.card}`, 'aria-labelledby': 'outbound-title' }, h('h2', { id: 'outbound-title', className: 'text-xl font-semibold' }, 'Nueva salida'), form), h('p', { className: 'mt-4 text-sm' }, h('a', { href: PATHS.products, 'data-link': true, className: 'font-medium text-sky-800 underline' }, '← Volver a activos')));
-    const selected = () => assets.find(a => String(a.id) === asset.control.value);
+    // useMemo-equivalent: the id → asset index is rebuilt only when `assets` changes (a new array after each
+    // loadAssets), not on every quantity keystroke; lookups are O(1) instead of a scan of the whole catalogue.
+    const assetIndex = createMemo((list) => new Map(list.map(item => [String(item.id), item])));
+    const selected = () => assetIndex(assets).get(asset.control.value);
     /** Reactive stock display + client-side warning; recalculated on product/quantity change. */
     function refreshStockView() {
         const chosen = selected();
