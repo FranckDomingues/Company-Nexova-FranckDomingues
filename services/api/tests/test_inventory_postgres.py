@@ -273,9 +273,9 @@ def test_real_tinydb_login_uuid_is_persisted_on_postgres_order(pg_engine, tmp_pa
     app.dependency_overrides[get_profiles_table] = lambda: profiles
     try:
         with TestClient(app) as client:
-            registration = client.post("/users", json={"email": f"{uuid4().hex}@example.com", "password": "integration-password-123"})
+            email = f"{uuid4().hex}@example.com"  # SER-03: registration no longer echoes the e-mail
+            registration = client.post("/users", json={"email": email, "password": "integration-password-123"})
             assert registration.status_code == 201
-            email = registration.json()["email"]
             identity = users.get(doc_id=registration.json()["id"])
             assert identity and identity.get("user_uuid")
             login = client.post("/auth/login", data={"username": email, "password": "integration-password-123"})
