@@ -29,6 +29,7 @@ ROUTER_MODULES = (
     "app.api.routes.incidents",
     "app.incidents.router",
     "app.telemetry.router",
+    "app.telemetry.report",
 )
 SENSITIVE_FIELDS = {"password", "hashed_password", "new_password", "current_password", "token", "token_hash"}
 
@@ -73,7 +74,7 @@ def bearer(client, email="person@example.com", role=None):
 
 def test_every_route_declares_response_model_in_its_decorator():
     routes = list(all_routes())
-    assert len(routes) == 34
+    assert len(routes) == 35
     for route in routes:
         source = inspect.getsource(route.endpoint)
         decorator = source[: source.index("def ")]

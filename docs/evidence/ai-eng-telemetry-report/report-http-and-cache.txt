@@ -1,0 +1,9 @@
+# GET /telemetry/report against Supabase Nexova-test (local API, manager user in a local TinyDB)
+first request: 1191 ms (pipeline ran) · second request, same period: 2 ms (served from the 60 s cache) · identical JSON: True
+
+INFO:     [timing] GET /telemetry/report -> 200 | 1190.0ms
+INFO:     127.0.0.1:63881 - "GET /telemetry/report HTTP/1.1" 200 OK
+INFO:     [timing] GET /telemetry/report -> 200 | 1.1ms
+INFO:     127.0.0.1:63882 - "GET /telemetry/report HTTP/1.1" 200 OK
+INFO:     [timing] GET /telemetry/report -> 200 | 953.0ms
+INFO:     127.0.0.1:63883 - "GET /telemetry/report?start_date=2026-12-13T00:00:00Z&end_date=2026-12-14T00:00:00Z HTTP/1.1" 200 OK
