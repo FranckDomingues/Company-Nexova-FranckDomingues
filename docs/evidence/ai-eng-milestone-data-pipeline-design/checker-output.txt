@@ -1,0 +1,61 @@
+$ python3 data/pipelines/check_pipeline_design.py
+PASS section 'Estado actual' present and not empty
+PASS section 'Brecha de negocio' present and not empty
+PASS section 'Propósito' present and not empty
+PASS section 'Formato de extracción' present and not empty
+PASS section 'Flujo de datos' present and not empty
+PASS section 'Registros que se actualizan' present and not empty
+PASS section 'Destino' present and not empty
+PASS section 'Idempotencia' present and not empty
+PASS section 'Log de ejecución' present and not empty
+PASS section 'Mapeo a Prefect' present and not empty
+PASS section 'Integración con la aplicación' present and not empty
+PASS gap names GET /telemetry/report and the 4 BRIEFING KPIs
+PASS purpose is one quoted sentence
+PASS purpose names the business deliverable
+PASS purpose names the 4 BRIEFING KPIs and the mandatory events they come from
+PASS extraction: source table, read-only
+PASS extraction: windowed SQL query
+PASS extraction: payload shape (tags + _envelope)
+PASS extraction: update cadence + weekly schedule
+PASS event 'inbound_order_created' exists in event-schemas.json
+PASS event 'inbound_order_created' carries ['office', 'programme_id', 'currency', 'order_id', 'total_cost_minor']
+PASS design names event 'inbound_order_created'
+PASS event 'outbound_order_created' exists in event-schemas.json
+PASS event 'outbound_order_created' carries ['office', 'programme_id', 'currency', 'order_id']
+PASS design names event 'outbound_order_created'
+PASS event 'stock_threshold_triggered' exists in event-schemas.json
+PASS event 'stock_threshold_triggered' carries ['office', 'programme_id', 'currency', 'trigger_order_id', 'product_id']
+PASS design names event 'stock_threshold_triggered'
+PASS event 'kit_cost_variance_detected' exists in event-schemas.json
+PASS event 'kit_cost_variance_detected' carries ['office', 'programme_id', 'currency', 'order_id']
+PASS design names event 'kit_cost_variance_detected'
+PASS data flow: Mermaid flowchart
+PASS data flow: 3 distinct E/T/L stages
+PASS data flow: real source and destination table names
+PASS updates: concrete mechanism (upsert on the natural key + eventId dedup)
+PASS destination: exact BRIEFING table name and DDL
+PASS design never writes to telemetry_events
+PASS idempotency: explicit second run after a load failure
+PASS run log: >= 5 fields with type (21 found)
+PASS run log: field 'started_at'
+PASS run log: field 'finished_at'
+PASS run log: field 'status'
+PASS run log: field 'error_message'
+PASS run log: processed-records field
+PASS prefect: main flow 'weekly_office_program_performance_flow'
+PASS prefect: task 'extract_source_events'
+PASS prefect: task 'transform_weekly_kpis'
+PASS prefect: task 'load_weekly_performance'
+PASS prefect: Running/Completed/Failed states
+PASS prefect: blocks for the Supabase connection
+PASS endpoint 'GET /reporting/weekly-office-program-performance' in services/reporting
+PASS endpoint 'GET /reporting/pipeline-runs/latest' in services/reporting
+PASS endpoint 'POST /reporting/pipeline-runs' in services/reporting
+PASS endpoint calls data/pipelines function 'get_weekly_performance'
+PASS endpoint calls data/pipelines function 'get_latest_run'
+PASS endpoint calls data/pipelines function 'trigger_manual_run'
+PASS no ETL logic in services/
+PASS technical telemetry route untouched
+
+ALL CHECKS PASSED

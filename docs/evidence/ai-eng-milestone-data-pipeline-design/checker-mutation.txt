@@ -1,0 +1,4 @@
+mutation: wrong destination table name -> exit 1; 1 FAIL: ['FAIL destination: exact BRIEFING table name and DDL']
+mutation: load task removed -> exit 1; 1 FAIL: ["FAIL prefect: task 'load_weekly_performance'"]
+mutation: manual-trigger endpoint removed -> exit 1; 1 FAIL: ["FAIL endpoint 'POST /reporting/pipeline-runs' in services/reporting"]
+restored -> exit 0 ALL CHECKS PASSED

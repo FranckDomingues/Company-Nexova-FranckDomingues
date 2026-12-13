@@ -55,3 +55,10 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - la API sigue leyendo y escribiendo el inventario (evidencia en `docs/evidence/inventory-rls/`).
 
   Así queda resuelto el riesgo de RLS desactivado que se anotó en la task 09.
+- 2026-12-13 · `feat/ai-eng-milestone-data-pipeline-design` (task 11, hito 6 parte 1). **Hechos verificados:**
+  - `data/pipelines/PIPELINE_DESIGN.md`: Reporte Semanal de Desempeño por Oficina y Programa → `reporting.weekly_office_program_performance` + `reporting.pipeline_runs`; Prefect; 3 endpoints `services/reporting/`;
+  - checker `data/pipelines/check_pipeline_design.py`: ALL CHECKS PASSED, con prueba de mutación.
+
+  Solo diseño: no hay código de orquestación, ni esquema `reporting` creado, ni cambios en la ruta técnica.
+
+  **Pendiente (partes 2–3):** migración `0005_reporting_schema.sql`, flow de Prefect y módulo `services/reporting/`. **Dato de negocio abierto:** 15 de 16 productos sin `programme_id` (lo decide Elena).
