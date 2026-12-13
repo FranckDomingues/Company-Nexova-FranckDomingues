@@ -55,10 +55,37 @@ class IncidentCreate(BaseModel):
         return value
 
 
-class Incident(IncidentCreate):
+class Incident(BaseModel):
+    """Incident detail (create/get/status responses). Output only: explicit fields, no input validators."""
     id: int
+    title: str
+    description: str
+    category: IncidentCategory
+    status: IncidentStatus
+    origin: IncidentOrigin
+    branch: Branch
     created_at: datetime
     updated_at: datetime
+
+
+class IncidentListItem(BaseModel):
+    """Incident table row: the columns the dashboard renders (no long description, no updated_at)."""
+    id: int
+    title: str
+    category: IncidentCategory
+    status: IncidentStatus
+    origin: IncidentOrigin
+    branch: Branch
+    created_at: datetime
+
+
+class IncidentSummary(BaseModel):
+    """Dashboard counters: total and counts per status, category, origin and branch."""
+    total: int
+    by_status: dict[str, int]
+    by_category: dict[str, int]
+    by_origin: dict[str, int]
+    by_branch: dict[str, int]
 
 
 class IncidentStatusUpdate(BaseModel):

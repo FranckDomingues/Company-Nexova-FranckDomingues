@@ -9,6 +9,7 @@ from app.database import get_suppliers_table
 from app.models import (
     Country,
     Supplier,
+    SupplierListItem,
     SupplierCreate,
     SupplierRateUpdate,
     SupplierStatus,
@@ -33,19 +34,19 @@ def create_supplier(payload: SupplierCreate, table: SupplierTable, user: Manager
     return _as_supplier(table.get(doc_id=supplier_id))
 
 
-@router.get("", response_model=list[Supplier])
+@router.get("", response_model=list[SupplierListItem])
 def list_suppliers(
     user: ManagerOrAdminUser,
     table: SupplierTable,
     country: Country | None = None,
     category: SupplierCategory | None = Query(default=None),
-) -> list[Supplier]:
+) -> list[SupplierListItem]:
     suppliers = table.all()
     if country is not None:
         suppliers = [record for record in suppliers if record.get("country") == country.value]
     if category is not None:
         suppliers = [record for record in suppliers if category in record.get("categories", [])]
-    return [_as_supplier(record) for record in suppliers]
+    return [SupplierListItem.model_validate(record) for record in suppliers]
 
 
 @router.get("/{supplier_id}", response_model=Supplier)
@@ -82,7 +83,7 @@ def update_supplier_status(
     return _as_supplier(table.get(doc_id=supplier_id))
 
 
-@router.delete("/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{supplier_id}", response_model=None, status_code=status.HTTP_204_NO_CONTENT)
 def delete_supplier(supplier_id: int, table: SupplierTable, user: ManagerOrAdminUser) -> Response:
     if table.get(doc_id=supplier_id) is None:
         raise HTTPException(status_code=404, detail="Supplier not found")

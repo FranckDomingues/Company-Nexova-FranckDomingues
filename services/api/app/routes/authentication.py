@@ -9,7 +9,7 @@ from tinydb.table import Table
 
 from app.auth import CurrentUser, UserTable, create_access_token, find_user_by_email, verify_password
 from app.database import get_profiles_table
-from app.routes.users import _profile_for_user
+from app.routes.users import ProfileOut, Roles, _profile_for_user, _profile_out
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 ProfileTable = Annotated[Table, Depends(get_profiles_table)]
@@ -21,9 +21,10 @@ class TokenResponse(BaseModel):
 
 
 class CurrentAccount(BaseModel):
+    """The caller's own account: e-mail is allowed here (the profile view shows it)."""
     email: EmailStr
-    role: str
-    profile: dict
+    role: Roles
+    profile: ProfileOut
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -45,4 +46,4 @@ def get_current_account(current: CurrentUser, profiles: ProfileTable) -> dict:
     profile = _profile_for_user(profiles, current["id"])
     if profile is None:
         raise HTTPException(status_code=404, detail="Profile not found")
-    return {"email": current["email"], "role": current["role"], "profile": profile}
+    return {"email": current["email"], "role": current["role"], "profile": _profile_out(profile)}

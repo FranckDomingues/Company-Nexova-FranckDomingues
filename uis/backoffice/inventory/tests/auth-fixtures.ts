@@ -19,7 +19,7 @@ export const KEY = NexovaAuth.TOKEN_STORAGE_KEY;
 export const EMAIL = 'ana@nexova.example';
 export const PASSWORD = 'test-only-password-1';
 
-interface User { id: number; email: string; password: string; role: string; profile: { id: number; user_id: number; name: string | null; phone: string | null; address: string | null } }
+interface User { id: number; email: string; password: string; role: string; profile: { name: string | null; phone: string | null; address: string | null } }
 type Reply = { status?: number; body?: unknown };
 
 export function createAuthBackend(options: { role?: string } = {}) {
@@ -27,7 +27,7 @@ export function createAuthBackend(options: { role?: string } = {}) {
   const tokens = new Map<string, User>();
   const addUser = (email: string, password: string, profile: Partial<User['profile']> = {}) => {
     const id = users.size + 1;
-    const user: User = { id, email, password, role: options.role ?? 'user', profile: { id, user_id: id, name: null, phone: null, address: null, ...profile } };
+    const user: User = { id, email, password, role: options.role ?? 'user', profile: { name: null, phone: null, address: null, ...profile } };
     users.set(email, user);
     return user;
   };
@@ -73,7 +73,7 @@ export function createAuthBackend(options: { role?: string } = {}) {
         if (String(body.password ?? '').length < 8) return { status: 422, body: { detail: [{ loc: ['body', 'password'], msg: 'String should have at least 8 characters', type: 'string_too_short' }] } };
         if (users.has(email)) return { status: 409, body: { detail: 'Email is already registered' } };
         const user = addUser(email, String(body.password), { name: body.name ?? null, phone: body.phone ?? null, address: body.address ?? null });
-        return { status: 201, body: { id: user.id, email, is_active: true, role: user.role, created_at: '2026-11-18T12:00:00+00:00' } };
+        return { status: 201, body: { id: user.id, role: user.role, is_active: true, created_at: '2026-11-18T12:00:00+00:00' } }; // RegisteredUser: no e-mail echo
       }
       case 'PUT /profiles/me': {
         const user = bearerUser(call);

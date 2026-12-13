@@ -66,7 +66,8 @@ def test_password_login_and_auth_me_exclude_hashes(client):
     token_value = token(client)
     response = client.get("/auth/me", headers=headers(token_value))
     assert response.status_code == 200
-    assert response.json() == {"email": "person@example.com", "role": "user", "profile": {"id": 1, "user_id": 1, "name": "Ada", "phone": None, "address": None}}
+    # SER-03: the profile projection drops the internal document id and user_id.
+    assert response.json() == {"email": "person@example.com", "role": "user", "profile": {"name": "Ada", "phone": None, "address": None}}
     assert "hashed_password" not in response.text
 
 

@@ -77,9 +77,34 @@ class SupplierInput(BaseModel):
         return self
 
 
-class Supplier(SupplierInput):
+class Supplier(BaseModel):
+    """Supplier detail returned by create/get/patch. Output only: explicit fields, no input validators."""
+
     id: int
+    name: str
+    country: Country
+    categories: list[SupplierCategory]
+    monthly_rate: float
+    currency: Currency
+    status: SupplierStatus
+    contract_renewal_date: str | None = None
+    contact_email: str | None = None
+    notes: str | None = None
     updated_at: datetime
+
+
+class SupplierListItem(BaseModel):
+    """Directory row: what the supplier table renders (no free-text notes, no audit timestamp)."""
+
+    id: int
+    name: str
+    country: Country
+    categories: list[SupplierCategory]
+    monthly_rate: float
+    currency: Currency
+    status: SupplierStatus
+    contract_renewal_date: str | None = None
+    contact_email: str | None = None
 
 
 class SupplierCreate(SupplierInput):

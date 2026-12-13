@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from app.api.routes.incidents import router as incidents_router
 from app.incidents.database import create_schema as create_incident_schema
@@ -67,6 +68,10 @@ app.include_router(incidents_router)
 app.include_router(incident_manager_router)
 
 
-@app.get("/health", tags=["Health"])
+class HealthStatus(BaseModel):
+    status: str
+
+
+@app.get("/health", tags=["Health"], response_model=HealthStatus)
 def health_check() -> dict[str, str]:
     return {"status": "ok"}
