@@ -1,0 +1,40 @@
+# 2026-12-13 · Nexova-test · reporting table after run 1 and after run 2 (read only)
+## after run 1
+ref check: Nexova-test OK · read only
+row: ('valencia', 'liderazgo-basico', datetime.date(2026, 12, 7), Decimal('62.50'), 1, 1, 0, 'EUR')
+md5: 89c76d37b7b32f52f65fbf0ffe7bad16
+duplicates on (office, programme_id, week_start): 0
+run: (UUID('2b766c64-eec7-4e19-810b-2fbc60074865'), 'manual', 'completed', 'done', datetime.datetime(2026, 12, 13, 12, 42, 44, 526226, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 13, 12, 42, 46, 450773, tzinfo=datetime.timezone.utc), 3, 1, 1, 0, None)
+  reconciliation: {"status": "gap", "by_office_week": {"valencia": {"2026-12-07": {"inbound_gap": 1, "outbound_gap": 0, "inbound_events": 1, "inbound_orders": 2, "outbound_events": 1, "outbound_orders": 1}}}}
+## after run 2 (same md5, 0 duplicates)
+ref check: Nexova-test OK · read only
+row: ('valencia', 'liderazgo-basico', datetime.date(2026, 12, 7), Decimal('62.50'), 1, 1, 0, 'EUR')
+md5: 89c76d37b7b32f52f65fbf0ffe7bad16
+duplicates on (office, programme_id, week_start): 0
+run: (UUID('2b766c64-eec7-4e19-810b-2fbc60074865'), 'manual', 'completed', 'done', datetime.datetime(2026, 12, 13, 12, 42, 44, 526226, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 13, 12, 42, 46, 450773, tzinfo=datetime.timezone.utc), 3, 1, 1, 0, None)
+  reconciliation: {"status": "gap", "by_office_week": {"valencia": {"2026-12-07": {"inbound_gap": 1, "outbound_gap": 0, "inbound_events": 1, "inbound_orders": 2, "outbound_events": 1, "outbound_orders": 1}}}}
+run: (UUID('7a358c25-c1a4-4208-bfbd-79cc9e63a1d0'), 'manual', 'completed', 'done', datetime.datetime(2026, 12, 13, 12, 43, 2, 695051, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 13, 12, 43, 4, 541646, tzinfo=datetime.timezone.utc), 3, 1, 0, 0, None)
+  reconciliation: {"status": "gap", "by_office_week": {"valencia": {"2026-12-07": {"inbound_gap": 1, "outbound_gap": 0, "inbound_events": 1, "inbound_orders": 2, "outbound_events": 1, "outbound_orders": 1}}}}
+
+# Domain truth (read only): KPI row valencia/liderazgo-basico/2026-12-07
+ref check: Nexova-test OK · read only
+## inventory_asset_entries, week 2026-12-07
+   (242, 'valencia', 'TEL09-D82646', 'liderazgo-basico', 5, datetime.datetime(2026, 12, 13, 3, 22, 57, 366064, tzinfo=datetime.timezone.utc), 1250)
+   (243, 'valencia', 'TEL09-D82646', 'liderazgo-basico', 1, datetime.datetime(2026, 12, 13, 4, 3, 8, 247252, tzinfo=datetime.timezone.utc), 1250)
+## inventory_asset_exits, week 2026-12-07
+   (133, 'valencia', 'TEL09-D82646', 'liderazgo-basico', 4, datetime.datetime(2026, 12, 13, 3, 22, 59, 465591, tzinfo=datetime.timezone.utc), None)
+## source events (telemetry_events) of the 4 pipeline types, window 2026-11-30 → 2026-12-14
+   ('api_request_failed', 1)
+   ('form_validation_failed', 1)
+   ('frontend_error_captured', 1)
+   ('inbound_order_created', 1)
+   ('order_form_started', 3)
+   ('outbound_order_created', 1)
+   ('page_load_measured', 3)
+   ('page_viewed', 12)
+   ('stock_threshold_triggered', 1)
+
+# Check: entry 242 = 5 × 1250 / 100 = 62.50 EUR (inbound event) → total_material_cost 62.50 ✓; exit 133 → kits_delivered_count 1 ✓;
+# stock_threshold_triggered 1 → shortage_events_count 1 ✓; cost_variance 0 ✓.
+# Entry 243 (+1, 04:03 UTC) is the RLS verification of 0004, posted straight to the API: no frontend event, so it is not in
+# the KPI. The reconciliation reports exactly that gap (inbound_orders 2 vs inbound_events 1) instead of hiding it.

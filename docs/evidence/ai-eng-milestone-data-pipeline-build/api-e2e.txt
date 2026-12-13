@@ -1,0 +1,84 @@
+# API local (puerto 8768) → PostgreSQL local nexova_pipeline · usuario con rol manager en TinyDB local
+GET  /reporting/pipeline-runs/latest → 200 {'status': 'failed', 'trigger': 'manual', 'started_at': '2026-12-13T04:32:45.520238Z', 'finished_at': '2026-12-13T04:32:45.600987Z', 'rows_upserted': 0}
+POST /reporting/pipeline-runs → 202 {'run_id': '8d3cb483-391e-4d7b-bff0-8115a1b90c1e', 'status': 'running'}
+POST /reporting/pipeline-runs (otra vez, en curso) → 409 {'detail': {'message': 'A pipeline run is already in progress', 'run_id': '8d3cb483-391e-4d7b-bff0-8115a1b90c1e'}}
+GET  /reporting/pipeline-runs/latest (tras la corrida manual) → 200 {
+ "run_id": "8d3cb483-391e-4d7b-bff0-8115a1b90c1e",
+ "status": "completed",
+ "phase": "done",
+ "trigger": "manual",
+ "started_at": "2026-12-13T04:33:09.180874Z",
+ "finished_at": "2026-12-13T04:33:12.715061Z",
+ "window_start": "2026-11-30",
+ "window_end": "2026-12-14",
+ "events_extracted": 33,
+ "events_deduplicated": 1,
+ "events_rejected": 0,
+ "rows_computed": 7,
+ "rows_upserted": 0,
+ "rows_removed": 0,
+ "error_message": null
+}
+     reconciliation.status = ok · optional_steps = {'export_eval_snapshot': {'path': 'data/eval/output/weekly_office_program_performance-8d3cb483-391e-4d7b-bff0-8115a1b90c1e.json', 'state': 'COMPLETED', 'message': None}}
+GET  /reporting/weekly-office-program-performance → 200
+{
+ "week_start": "2026-12-07",
+ "entries": [
+  {
+   "office": "miami",
+   "programme_id": "liderazgo-basico",
+   "total_material_cost": 390.0,
+   "kits_delivered_count": 1,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "USD"
+  },
+  {
+   "office": "miami",
+   "programme_id": "onboarding-soporte",
+   "total_material_cost": 5295.0,
+   "kits_delivered_count": 3,
+   "shortage_events_count": 1,
+   "cost_variance_events_count": 0,
+   "currency": "USD"
+  },
+  {
+   "office": "miami",
+   "programme_id": "ventas-b2b",
+   "total_material_cost": 323.6,
+   "kits_delivered_count": 2,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "USD"
+  },
+  {
+   "office": "valencia",
+   "programme_id": "liderazgo-basico",
+   "total_material_cost": 399.0,
+   "kits_delivered_count": 2,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "EUR"
+  },
+  {
+   "office": "valencia",
+   "programme_id": "onboarding-soporte",
+   "total_material_cost": 135.0,
+   "kits_delivered_count": 2,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "EUR"
+  },
+  {
+   "office": "valencia",
+   "programme_id": "ventas-b2b",
+   "total_material_cost": 572.5,
+   "kits_delivered_count": 4,
+   "shortage_events_count": 1,
+   "cost_variance_events_count": 1,
+   "currency": "EUR"
+  }
+ ]
+}
+GET  ...?week_start=2026-11-30 → 200 {"week_start": "2026-11-30", "entries": [{"office": "miami", "programme_id": "ventas-b2b", "total_material_cost": 0.0, "kits_delivered_count": 0, "shortage_events_count": 0, "cost_variance_events_count": 1, "currency": "USD"}]}
+GET  ...?week_start=2026-12-09 (miércoles) → 422

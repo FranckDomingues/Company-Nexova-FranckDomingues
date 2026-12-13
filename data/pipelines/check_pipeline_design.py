@@ -56,7 +56,7 @@ FLOW = "weekly_office_program_performance_flow"
 TASKS = ["extract_source_events", "transform_weekly_kpis", "load_weekly_performance"]
 SECTIONS = ["Estado actual", "Brecha de negocio", "Propósito", "Formato de extracción", "Flujo de datos",
             "Registros que se actualizan", "Destino", "Idempotencia", "Log de ejecución", "Mapeo a Prefect",
-            "Integración con la aplicación"]
+            "Integración con la aplicación", "Ejecución y frecuencia"]
 PROTECTED = ["services/telemetry/analysis.py", "services/api/app/telemetry/report.py",
              "services/api/app/telemetry/storage.py", "infra/migrations/0003_telemetry_events.sql"]
 
@@ -137,7 +137,7 @@ def main() -> int:
     for task in TASKS:
         check(f"`{task}`" in prefect, f"prefect: task '{task}'")
     check(all(s in prefect for s in ["`Running`", "`Completed`", "`Failed`"]), "prefect: Running/Completed/Failed states")
-    check("SqlAlchemyConnector" in prefect and "block" in prefect.lower(), "prefect: blocks for the Supabase connection")
+    check("Secret" in prefect and "block" in prefect.lower(), "prefect: blocks for the Supabase connection")
 
     integration = section(text, "Integración con la aplicación")
     for endpoint in ENDPOINTS:
@@ -145,6 +145,9 @@ def main() -> int:
     for function in PIPELINE_FUNCTIONS:
         check(function in integration, f"endpoint calls data/pipelines function '{function}'")
     check("Ninguna lógica de ETL" in integration, "no ETL logic in services/")
+
+    run = section(text, "Ejecución y frecuencia")
+    check("python data/pipelines/pipeline.py" in run and "0 5 * * 1" in run, "execution command and weekly frequency documented")
 
     try:
         changed = subprocess.run(["git", "diff", "--name-only", "origin/main...HEAD"], cwd=ROOT, check=True,

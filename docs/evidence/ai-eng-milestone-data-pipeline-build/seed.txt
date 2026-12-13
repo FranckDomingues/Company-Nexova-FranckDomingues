@@ -1,0 +1,45 @@
+    "Valencia": 8,
+    "Miami": 6
+  },
+  "stock_threshold_triggered": [
+    {
+      "sku": "BRF-VLC-CERT-VB2B",
+      "order_id": 9,
+      "stock_before": 6,
+      "stock_after": 4,
+      "threshold": 5
+    },
+    {
+      "sku": "BRF-MIA-CRED",
+      "order_id": 10,
+      "stock_before": 16,
+      "stock_after": 9,
+      "threshold": 10
+    }
+  ],
+  "kit_cost_variance_detected": [
+    {
+      "sku": "BRF-VLC-CERT-VB2B",
+      "order_id": 11,
+      "baseline_unit_cost_minor": 1250,
+      "baseline_sample_size": 3,
+      "variance_pct": 16.0,
+      "threshold_pct": 10.0,
+      "direction": "increase"
+    }
+  ],
+  "telemetry_events": {
+    "sent": 32,
+    "received": 32,
+    "stored": 32,
+    "rejected": 0,
+    "duplicate_event_id": "8271edff-8c76-408c-bff4-ce73a3c0c42b",
+    "by_type": {
+      "inbound_order_created": 14,
+      "kit_cost_variance_detected": 1,
+      "outbound_order_created": 15,
+      "stock_threshold_triggered": 2
+    }
+  }
+}
+BRIEFING §5 SEED OK

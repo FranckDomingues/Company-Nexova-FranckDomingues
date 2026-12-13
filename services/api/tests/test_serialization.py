@@ -30,6 +30,7 @@ ROUTER_MODULES = (
     "app.incidents.router",
     "app.telemetry.router",
     "app.telemetry.report",
+    "nexova_services_reporting",  # services/reporting/router.py, loaded by app.main
 )
 SENSITIVE_FIELDS = {"password", "hashed_password", "new_password", "current_password", "token", "token_hash"}
 
@@ -74,7 +75,7 @@ def bearer(client, email="person@example.com", role=None):
 
 def test_every_route_declares_response_model_in_its_decorator():
     routes = list(all_routes())
-    assert len(routes) == 35
+    assert len(routes) == 38
     for route in routes:
         source = inspect.getsource(route.endpoint)
         decorator = source[: source.index("def ")]

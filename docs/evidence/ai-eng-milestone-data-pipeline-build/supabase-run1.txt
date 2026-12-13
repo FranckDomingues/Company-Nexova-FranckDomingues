@@ -1,0 +1,38 @@
+# 2026-12-13 · Nexova-test · run 1: data/pipelines/.venv/bin/python data/pipelines/pipeline.py (separate env, Prefect 3.9.8)
+ref check: Nexova-test OK
+07:42:41.712 | INFO    | prefect - Starting temporary server on http://127.0.0.1:8954
+07:42:43.170 | INFO    | Flow run 'shaggy-walrus' - Beginning flow run 'shaggy-walrus' for flow 'weekly_office_program_performance_flow'
+07:42:44.767 | INFO    | Task run 'start_pipeline_run-cb6' - Finished in state Completed()
+07:42:44.769 | INFO    | Flow run 'shaggy-walrus' - run 2b766c64-eec7-4e19-810b-2fbc60074865 (manual): weeks 2026-11-30 → 2026-12-14
+07:42:45.105 | INFO    | Task run 'extract_source_events-060' - Finished in state Completed()
+07:42:45.473 | INFO    | Task run 'count_domain_orders-f39' - Finished in state Completed()
+07:42:45.703 | INFO    | Task run 'transform_weekly_kpis-2bb' - Finished in state Completed()
+07:42:46.244 | INFO    | Task run 'load_weekly_performance-42c' - Finished in state Completed()
+07:42:46.250 | INFO    | Task run 'export_eval_snapshot-832' - Finished in state Completed()
+07:42:46.529 | INFO    | Task run 'finish_pipeline_run-1dc' - Finished in state Completed()
+07:42:46.529 | INFO    | Flow run 'shaggy-walrus' - run 2b766c64-eec7-4e19-810b-2fbc60074865 completed: {"run_id": "2b766c64-eec7-4e19-810b-2fbc60074865", "status": "completed", "window_start": "2026-11-30", "window_end": "2026-12-14", "events_extracted": 3, "events_deduplicated": 0, "events_rejected": 0, "rows_computed": 1, "rows_upserted": 1, "rows_removed": 0, "source_max_timestamp": "2026-12-13 03:22:59.761000+00:00", "rows_unchanged": 0, "reconciliation_status": "gap", "optional_steps": {"export_eval_snapshot": {"state": "COMPLETED", "message": null, "path": "data/eval/output/weekly_office_program_performance-2b766c64-eec7-4e19-810b-2fbc60074865.json"}}}
+07:42:46.546 | INFO    | Flow run 'shaggy-walrus' - Finished in state Completed()
+{
+  "run_id": "2b766c64-eec7-4e19-810b-2fbc60074865",
+  "status": "completed",
+  "window_start": "2026-11-30",
+  "window_end": "2026-12-14",
+  "events_extracted": 3,
+  "events_deduplicated": 0,
+  "events_rejected": 0,
+  "rows_computed": 1,
+  "rows_upserted": 1,
+  "rows_removed": 0,
+  "source_max_timestamp": "2026-12-13 03:22:59.761000+00:00",
+  "rows_unchanged": 0,
+  "reconciliation_status": "gap",
+  "optional_steps": {
+    "export_eval_snapshot": {
+      "state": "COMPLETED",
+      "message": null,
+      "path": "data/eval/output/weekly_office_program_performance-2b766c64-eec7-4e19-810b-2fbc60074865.json"
+    }
+  }
+}
+07:42:46.555 | INFO    | prefect - Stopping temporary server on http://127.0.0.1:8954
+exit code: 0

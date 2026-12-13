@@ -1,0 +1,23 @@
+# 2026-12-13 · 0005 on Supabase Nexova-test (approved by Francisco; only this project)
+## 1st apply
+ref check: DATABASE_URL -> Nexova-test (onnfoktgfezvwhxaamse) OK
+0005 applied (committed)
+tables: [('pipeline_runs',), ('weekly_office_program_performance',)]
+rls: [('pipeline_runs', True), ('weekly_office_program_performance', True)]
+constraints: [('ck_pipeline_runs_phase',), ('ck_pipeline_runs_status',), ('ck_pipeline_runs_trigger',), ('ck_wopp_non_negative',), ('ck_wopp_office_currency',), ('ck_wopp_week_start_monday',), ('pipeline_runs_pkey',), ('weekly_office_program_perform_office_programme_id_week_star_key',), ('weekly_office_program_performance_pkey',)]
+indexes: [('ix_pipeline_runs_latest',), ('ix_wopp_week_start',), ('pipeline_runs_pkey',), ('ux_pipeline_runs_one_running',), ('weekly_office_program_perform_office_programme_id_week_star_key',), ('weekly_office_program_performance_pkey',)]
+anon usage on schema: False | select wopp: False | select runs: False
+authenticated usage on schema: False | select wopp: False | select runs: False
+rows wopp/runs: [(0, 0)]
+telemetry_events rows (untouched): 24
+## 2nd apply (idempotency)
+ref check: DATABASE_URL -> Nexova-test (onnfoktgfezvwhxaamse) OK
+0005 applied (committed)
+tables: [('pipeline_runs',), ('weekly_office_program_performance',)]
+rls: [('pipeline_runs', True), ('weekly_office_program_performance', True)]
+constraints: [('ck_pipeline_runs_phase',), ('ck_pipeline_runs_status',), ('ck_pipeline_runs_trigger',), ('ck_wopp_non_negative',), ('ck_wopp_office_currency',), ('ck_wopp_week_start_monday',), ('pipeline_runs_pkey',), ('weekly_office_program_perform_office_programme_id_week_star_key',), ('weekly_office_program_performance_pkey',)]
+indexes: [('ix_pipeline_runs_latest',), ('ix_wopp_week_start',), ('pipeline_runs_pkey',), ('ux_pipeline_runs_one_running',), ('weekly_office_program_perform_office_programme_id_week_star_key',), ('weekly_office_program_performance_pkey',)]
+anon usage on schema: False | select wopp: False | select runs: False
+authenticated usage on schema: False | select wopp: False | select runs: False
+rows wopp/runs: [(0, 0)]
+telemetry_events rows (untouched): 24
