@@ -1,0 +1,10 @@
+$ curl -s -X POST http://127.0.0.1:5566/telemetry/events -H "Content-Type: application/json" --data @mixed-batch.json
+{"received":6,"stored":2,"rejected":4}
+HTTP 200
+
+# API log for this batch:
+[telemetry] received 6, stored 2, rejected 4: page_viewed, api_request_failed (endpoint=http://localhost:8000/telemetry/events)
+[telemetry] rejected #2 page_viewed: $.properties.email: not in the allowlist
+[telemetry] rejected #3 inbound_order_created: $.userId: expected string; $.properties.currency: not the expected constant
+[telemetry] rejected #4 made_up_event: event_type: not in the approved catalogue
+[telemetry] rejected #5 order_form_started: $.userId: expected string

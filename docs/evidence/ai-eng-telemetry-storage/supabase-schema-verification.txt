@@ -1,0 +1,24 @@
+target: Nexova-test (onnfoktgfezvwhxaamse) — read-only transaction
+
+-- telemetry_events columns
+   id          uuid                      nullable=NO  default=gen_random_uuid()
+   timestamp   timestamp with time zone  nullable=NO  default=
+   service     text                      nullable=NO  default=
+   event_type  text                      nullable=NO  default=
+   level       text                      nullable=NO  default='info'::text
+   value       numeric                   nullable=YES default=
+   message     text                      nullable=YES default=
+   tags        jsonb                     nullable=NO  default='{}'::jsonb
+-- indexes
+   CREATE INDEX ix_telemetry_events_event_type ON public.telemetry_events USING btree (event_type)
+   CREATE INDEX ix_telemetry_events_tags ON public.telemetry_events USING gin (tags)
+   CREATE INDEX ix_telemetry_events_timestamp ON public.telemetry_events USING btree ("timestamp")
+   CREATE UNIQUE INDEX telemetry_events_pkey ON public.telemetry_events USING btree (id)
+-- triggers
+   CREATE TRIGGER trg_telemetry_events_no_truncate BEFORE TRUNCATE ON public.telemetry_events FOR EACH STATEMENT EXECUTE FUNCTION telemetry_events_reject_change()
+   CREATE TRIGGER trg_telemetry_events_no_update_delete BEFORE DELETE OR UPDATE ON public.telemetry_events FOR EACH ROW EXECUTE FUNCTION telemetry_events_reject_change()
+-- RLS enabled: True | policies: 0
+-- grants to anon/authenticated: none
+
+-- 0002: asset categories now [('onboarding_equipment', 14), ('training_kit', 1)]
+-- 0002: new columns ['inventory_asset_entries.supplier_id', 'inventory_asset_entries.unit_cost_minor', 'inventory_asset_exits.recipient_type', 'inventory_assets.min_stock', 'inventory_assets.programme_id']

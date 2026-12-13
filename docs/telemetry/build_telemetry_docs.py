@@ -760,7 +760,10 @@ def main():
     template = (here / "telemetry-plan.template.md").read_text(encoding="utf-8")
     doc = build_document()
     (repo / "docs/telemetry").mkdir(parents=True, exist_ok=True)
-    (repo / "docs/telemetry/event-schemas.json").write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    schema_text = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+    (repo / "docs/telemetry/event-schemas.json").write_text(schema_text, encoding="utf-8")
+    # Copy shipped with the API image (services/ is the Docker build context); tests keep both identical.
+    (repo / "services/api/app/telemetry/event-schemas.json").write_text(schema_text, encoding="utf-8")
     counts = {"total": len(EVENTS), "obligatorio": sum(e["classification"] == "obligatorio" for e in EVENTS)}
     md = (template.replace("<!-- GENERATED:CATALOG -->", catalog_table())
                   .replace("<!-- GENERATED:SHEETS -->", sheets())

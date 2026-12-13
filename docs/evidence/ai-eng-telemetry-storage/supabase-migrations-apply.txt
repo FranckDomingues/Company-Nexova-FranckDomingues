@@ -1,0 +1,10 @@
+# Nexova-test (onnfoktgfezvwhxaamse) — migrations applied 2026-12-13 with a one-transaction runner (no secrets printed)
+applying 0002_inventory_telemetry_fields.sql to Nexova-test (onnfoktgfezvwhxaamse) in one transaction
+0002_inventory_telemetry_fields.sql: COMMIT ok
+  File "/Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/services/api/.venv/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 1192, in do_execute
+    cursor.execute(statement, parameters)
+TypeError: sqlalchemy.util._immutabledict_cy.immutabledict is not a sequence
+applying 0003_telemetry_events.sql to Nexova-test (onnfoktgfezvwhxaamse) in one transaction
+0003_telemetry_events.sql: COMMIT ok
+0002_inventory_telemetry_fields.sql: COMMIT ok
+0003_telemetry_events.sql: COMMIT ok

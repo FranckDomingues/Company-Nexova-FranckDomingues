@@ -38,3 +38,11 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   Validación: API 161 tests OK (live excluidos), frontend 188 tests OK; E2E local con lote de 13 eventos → 200.
 
   **Pendiente:** aplicar la migración 0002 en Supabase antes de desplegar (necesita a Francisco). Fase 3: persistencia real (task 09).
+- 2026-12-13 · `feat/ai-eng-telemetry-storage` (task 09). **Hechos verificados:**
+  - endpoint real `POST /telemetry/events`: validación por evento, un bulk insert y `{received, stored, rejected}`;
+  - tabla `telemetry_events` (migración 0003) y migración 0002 aplicadas en Supabase **Nexova-test** con autorización de Francisco; nada borrado;
+  - 20 eventos reales guardados.
+
+  Frontend y `TelemetryEvent` sin cambios.
+
+  **Pendiente:** producción del VPS sin `DATABASE_URL`, a la espera de Francisco. **Riesgo observado y no tocado:** las tablas de inventario en Supabase tienen RLS desactivado.

@@ -1,0 +1,83 @@
+{
+  "web": "http://127.0.0.1:5566",
+  "sessionId": "6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+  "sku": "TEL09-D82646",
+  "steps": [
+    "product TEL09-D82646 (id 275) reused",
+    "login → products · telemetry sessionId 6e184e1b-3049-47ab-8929-3a808cb0ef8a",
+    "UI: inbound order +5 registered",
+    "UI: outbound order −4 registered (5 → 1, min_stock 2)",
+    "uncaught TypeError thrown in the page"
+  ],
+  "exceptions": [],
+  "requests": [
+    {
+      "requestId": "78992.44",
+      "url": "http://127.0.0.1:5566/telemetry/events",
+      "method": "POST",
+      "type": "Fetch",
+      "initiator": "script",
+      "startedAt": 1797132186.076761,
+      "requestHeaders": {
+        "sec-ch-ua-platform": "\"macOS\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "Content-Type": "application/json",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "status": 200,
+      "responseHeaders": {
+        "Connection": "keep-alive",
+        "access-control-allow-origin": "http://127.0.0.1:5566",
+        "content-length": "40",
+        "Keep-Alive": "timeout=5",
+        "date": "Sun, 13 Dec 2026 03:23:06 GMT",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "server": "uvicorn"
+      },
+      "timing": {
+        "requestTime": 1495151.59337,
+        "proxyStart": -1,
+        "proxyEnd": -1,
+        "dnsStart": -1,
+        "dnsEnd": -1,
+        "connectStart": -1,
+        "connectEnd": -1,
+        "sslStart": -1,
+        "sslEnd": -1,
+        "workerStart": -1,
+        "workerReady": -1,
+        "workerFetchStart": -1,
+        "workerRespondWithSettled": -1,
+        "sendStart": 0.234,
+        "sendEnd": 0.312,
+        "pushStart": 0,
+        "pushEnd": 0,
+        "receiveHeadersStart": 252.608,
+        "receiveHeadersEnd": 252.67
+      },
+      "finished": true,
+      "responseBody": {
+        "received": 12,
+        "stored": 12,
+        "rejected": 0
+      },
+      "events": [
+        "page_viewed",
+        "page_load_measured",
+        "page_viewed",
+        "page_viewed",
+        "order_form_started",
+        "inbound_order_created",
+        "page_viewed",
+        "page_viewed",
+        "order_form_started",
+        "outbound_order_created",
+        "stock_threshold_triggered",
+        "frontend_error_captured"
+      ]
+    }
+  ]
+}

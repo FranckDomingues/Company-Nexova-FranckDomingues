@@ -938,14 +938,96 @@ Diferencias que había entre el código y el BRIEFING, y cómo quedaron resuelta
 | Categorías migradas mal (P1) | La correspondencia la validan Elena y Patricia antes de emitir; hasta entonces los eventos de inventario no se activan en producción. |
 | Bloqueadores de anuncios descartando eventos del navegador | Endpoint del mismo origen (sección 9). Las órdenes y su stock siguen registrados en la base de datos aunque se pierda el evento. |
 
-## 13. Revisiones
+## 13. Almacenamiento: tabla `telemetry_events`
+
+El endpoint `POST /telemetry/events` (`services/api/app/telemetry/router.py`) valida cada evento por separado y guarda los válidos en `public.telemetry_events`. La tabla la crea `infra/migrations/0003_telemetry_events.sql`. Un lote se escribe con **un solo `INSERT … VALUES (…), (…)`** y un único commit.
+
+**Validación por evento.** El cuerpo se lee de forma laxa (`{"events": [...]}`, máximo 100). Cada elemento pasa dos filtros:
+
+1. `TelemetryEvent.model_validate`, el mismo modelo de la tarea de captura, sin cambios.
+2. Su propio esquema de `event-schemas.json`: allowlist cerrado, tipos, enums, rangos, la regla oficina → moneda, y el `source` y los ids no nulos que exige cada evento.
+
+Un evento que falla suma 1 a `rejected` y el bucle sigue. La respuesta es `{"received": N, "stored": M, "rejected": R}` con HTTP 200. Si falla el almacenamiento, el endpoint responde 503 y el `TelemetryService` reintenta. El log de rechazos solo da el índice, el tipo y la regla incumplida, nunca valores.
+
+**Mapeo envelope → fila.**
+
+| Columna | Origen |
+|---|---|
+| `id` | `gen_random_uuid()` en la base de datos |
+| `timestamp` | `event.timestamp` |
+| `service` | `backoffice` si `source = backoffice_web`; si no, el propio `source` (`api`, `job`) |
+| `event_type` | `event.event_type` |
+| `level` | Tabla de niveles de abajo; `info` por defecto |
+| `value` | La propiedad numérica principal del evento (tabla de abajo); `NULL` si el evento no tiene |
+| `message` | Resumen `event_type · office=… · product_id=… · …`, construido solo con claves del allowlist |
+| `tags` | `event.properties` (ya validado contra el allowlist) más `_envelope`: `eventId`, `sessionId`, `userId`, `schemaVersion`, `requestId`, `source`, `environment`, `appVersion` |
+
+Las dimensiones del BRIEFING (`office`, `programme_id`, `product_category`, `currency`, `supplier_id`, `recipient_type`…) se quedan en el primer nivel de `tags`. Así se pueden consultar con el índice GIN, por ejemplo `tags @> '{"office": "valencia"}'`. `_envelope.eventId` permite deduplicar en el análisis los reintentos de un lote que sí llegó.
+
+**Niveles** (`level`; el resto de eventos es `info`):
+
+<!-- STORAGE:LEVELS -->
+| Evento | level |
+|---|---|
+| `frontend_error_captured` | error |
+| `view_chunk_load_failed` | error |
+| `server_error_raised` | error |
+| `api_request_failed` | warn |
+| `stock_threshold_triggered` | warn |
+| `kit_cost_variance_detected` | warn |
+| `direct_stock_edit_rejected` | warn |
+| `inbound_order_rejected` | warn |
+| `outbound_order_rejected` | warn |
+| `product_create_rejected` | warn |
+| `user_login_failed` | warn |
+| `resource_access_denied` | warn |
+| `session_expired` | warn |
+<!-- /STORAGE:LEVELS -->
+
+**Valor numérico** (`value`; `NULL` para el resto de eventos):
+
+<!-- STORAGE:VALUES -->
+| Evento | Propiedad en `value` |
+|---|---|
+| `inbound_order_created` | `quantity` |
+| `outbound_order_created` | `quantity` |
+| `stock_threshold_triggered` | `stock_after` |
+| `direct_stock_edit_rejected` | `quantity` |
+| `kit_cost_variance_detected` | `variance_pct` |
+| `outbound_order_rejected` | `requested_quantity` |
+| `product_created` | `threshold` |
+| `order_form_abandoned` | `time_in_form_ms` |
+| `view_chunk_load_failed` | `failures_in_session` |
+| `api_request_failed` | `duration_ms` |
+| `user_login_failed` | `suppressed_count` |
+| `session_expired` | `session_age_s` |
+| `session_ended` | `session_duration_s` |
+| `supplier_rate_changed` | `change_pct` |
+| `incident_status_changed` | `time_open_s` |
+| `incident_analysis_completed` | `duration_ms` |
+| `api_latency_recorded` | `p95_ms` |
+| `page_load_measured` | `load_ms` |
+| `cache_stats_recorded` | `hits` |
+<!-- /STORAGE:VALUES -->
+
+**Garantías de la tabla:**
+
+- Índices en `timestamp`, en `event_type` y un GIN en `tags`.
+- Es inmutable: un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE`.
+- RLS activado sin políticas, así que los roles `anon` y `authenticated` de Supabase no la ven. La API escribe como propietaria.
+- No existe código de `UPDATE` ni de `DELETE`. Una política de retención futura tendría que ser una migración propia y revisada.
+
+**Riesgo aceptado.** El endpoint es anónimo, porque `sendBeacon` no envía cabeceras. Lo acotan el límite de 100 eventos por lote, la validación estricta y la imposibilidad de leer la tabla desde fuera. Limitar la tasa por IP queda para cuando haya tráfico real.
+
+## 14. Revisiones
 
 | Fecha | Cambio |
 |---|---|
 | 2026-12-12 | Primera versión (PR #18). |
 | 2026-12-12 | Tarea de captura (antes de emitir ningún evento, por eso se mantiene `1.0.0`): todo el tracking del backoffice pasa por `track()`; los obligatorios y los rechazos de órdenes pasan a `source: backoffice_web` y la API solo detecta (`cost_variance`, `threshold_crossed`, 405 de edición directa). `userId` = id interno (UUID) en lugar de un HMAC, sin clave de seudonimización. La huella de errores usa FNV-1a. `inbound_order_rejected` añade `supplier_unavailable`. Prerrequisitos P1–P9 resueltos. |
+| 2026-12-13 | Tarea de almacenamiento: nueva sección 13 (tabla `telemetry_events`, validación por evento, mapeo envelope → fila, niveles y valor numérico). No cambia ningún evento ni allowlist, así que se mantiene `1.0.0`. |
 
-## 14. Cómo validar este plan
+## 15. Cómo validar este plan
 
 ```bash
 cd services/api
