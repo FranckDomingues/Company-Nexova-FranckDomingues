@@ -1,0 +1,43 @@
+# local PostgreSQL 16 (Docker): emulate Supabase's anon/authenticated with full grants, then apply 0004
+DO
+GRANT
+GRANT
+--- before: anon can read
+SET
+ anon_visible_assets
+---------------------
+                  10
+(1 row)
+
+--- apply 0004 (1st)
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+DO
+exit=0
+--- apply 0004 (2nd, idempotent)
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+DO
+exit=0
+--- after: anon / authenticated
+anon: SELECT count(*) FROM inventory_assets →
+ERROR:  permission denied for table inventory_assets
+anon: DELETE FROM inventory_asset_exits →
+ERROR:  permission denied for table inventory_asset_exits
+anon: TRUNCATE inventory_asset_entries →
+ERROR:  permission denied for table inventory_asset_entries
+authenticated: SELECT count(*) FROM inventory_assets →
+ERROR:  permission denied for table inventory_assets
+authenticated: DELETE FROM inventory_asset_exits →
+ERROR:  permission denied for table inventory_asset_exits
+authenticated: TRUNCATE inventory_asset_entries →
+ERROR:  permission denied for table inventory_asset_entries
+--- after: RLS flags
+         relname         | relrowsecurity
+-------------------------+----------------
+ inventory_asset_entries | t
+ inventory_asset_exits   | t
+ inventory_assets        | t
+(3 rows)
