@@ -157,3 +157,48 @@ def test_metrics_behave_as_documented():
     assert sf.gini(a, a[::-1]) < 0  # reversed ranking
     assert sf.psi(np.arange(100.0), np.arange(100.0)) == pytest.approx(0.0, abs=1e-9)
     assert sf.psi(np.arange(100.0), np.arange(100.0) + 80) > 0.25
+
+
+# ------------------------------------------------------------------ task 19: temporal cross-validation
+
+def test_cv_folds_preserve_chronological_order(featured):
+    train, _ = sf.split_train_test(featured)
+    rows = sf.model_rows(train).reset_index(drop=True)
+    folds = sf.time_series_folds(len(rows), n_splits=5, test_size=12)
+    assert len(folds) == 5
+    months = rows["month"].to_numpy()
+    previous_val_end = -1
+    for tr, va in folds:
+        assert np.all(np.diff(tr) == 1) and np.all(np.diff(va) == 1)  # never shuffled: consecutive indices
+        assert tr[0] == 0 and tr[-1] + 1 == va[0]  # the training window ends right before validation
+        assert months[tr].max() < months[va].min()  # every training month is before every validation month
+        assert va[0] > previous_val_end  # no index of a later fold appears before one of an earlier fold
+        previous_val_end = va[-1]
+    # each validation block is one calendar year: 2019 … 2023
+    assert [pd.Timestamp(months[va][0]).year for _, va in folds] == [2019, 2020, 2021, 2022, 2023]
+    assert all(pd.Series(months[va]).dt.year.nunique() == 1 for _, va in folds)
+
+
+def test_cv_folds_match_sklearn_timeseriessplit():
+    sklearn = pytest.importorskip("sklearn.model_selection")  # only in the forecast environment
+    ours = sf.time_series_folds(83, n_splits=5, test_size=12)
+    theirs = list(sklearn.TimeSeriesSplit(n_splits=5, test_size=12).split(np.zeros(83)))
+    for (a, b), (c, d) in zip(ours, theirs, strict=True):
+        assert np.array_equal(a, c) and np.array_equal(b, d)
+
+
+def test_fold_features_do_not_leak_across_the_fold_boundary(sales):
+    clean = sales[0]
+    featured = sf.add_time_features(clean)
+    train, _ = sf.split_train_test(featured)
+    rows = sf.model_rows(train).reset_index(drop=True)
+    for tr, va in sf.time_series_folds(len(rows), 5, 12):
+        fold_months = rows["month"].iloc[np.r_[tr, va]]
+        cut = clean[clean["month"] <= fold_months.max()]  # the world as it was at the end of the fold
+        recomputed = sf.add_time_features(cut).set_index("month").loc[fold_months, sf.FEATURES]
+        pd.testing.assert_frame_equal(recomputed, rows.set_index("month").loc[fold_months, sf.FEATURES])
+
+
+def test_time_series_folds_reject_too_few_rows():
+    with pytest.raises(ValueError, match="cannot make"):
+        sf.time_series_folds(60, n_splits=5, test_size=12)

@@ -153,3 +153,22 @@ def gini(actual, predicted) -> float:
         return float(np.sum(cum - np.arange(1, len(a) + 1) / len(a)))
 
     return _gini(p) / _gini(a)
+
+
+# ---------------------------------------------------------------- temporal cross-validation (task 19)
+
+def time_series_folds(n_rows: int, n_splits: int = 5, test_size: int = 12) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Expanding-window folds over rows already sorted by month (same indices as sklearn's TimeSeriesSplit).
+
+    Fold k validates on the k-th block of `test_size` consecutive months at the end of the series and trains on
+    every month before that block. Nothing is shuffled: train indices are always < validation indices, and each
+    fold's validation block starts where the previous one ended.
+    """
+    if n_splits < 2 or n_rows - n_splits * test_size < 1:
+        raise ValueError(f"cannot make {n_splits} folds of {test_size} rows from {n_rows} rows")
+    first_val = n_rows - n_splits * test_size
+    folds = []
+    for k in range(n_splits):
+        start = first_val + k * test_size
+        folds.append((np.arange(0, start), np.arange(start, start + test_size)))
+    return folds
