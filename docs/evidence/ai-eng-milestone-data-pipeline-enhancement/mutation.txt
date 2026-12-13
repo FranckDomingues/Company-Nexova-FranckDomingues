@@ -1,0 +1,8 @@
+# isolation: env -i (no DATABASE_URL), PREFECT_API_URL pointing at a closed port
+baseline: 10 passed in 0.75s
+mutation s#(Decimal(int(v)) / 100)#(Decimal(int(v)) / 10)# → 4 failed, 6 passed in 0.65s
+mutation s#hits.groupby(KEY).size()#hits.groupby(KEY)["quantity"].size()# → 4 failed, 6 passed in 0.72s
+mutation s#return _count(valid, SHORTAGE, "shortage_events_count")#return _count(valid, OUTBOUND, "shortage_events_count")# → 1 failed, 9 passed in 0.63s
+mutation s#by_fact = by_event.loc\[~business_key(by_event).duplicated(keep="first")\]#by_fact = by_event# → 1 failed, 9 passed in 0.62s
+mutation s#if cost.isna().any() or (cost < 0).any():#if False:# → 1 failed, 9 passed in 0.63s
+restored: 10 passed in 0.62s

@@ -1,0 +1,45 @@
+$ python data/pipelines/pipeline.py      (pipeline environment, REPORTING_DATABASE_URL → local PostgreSQL) → exit 0
+INFO    | Flow run 'popular-toad' - Beginning flow run 'popular-toad' for flow 'weekly_office_program_performance_flow'
+INFO    | Task run 'start_pipeline_run-87c' - Finished in state Completed()
+INFO    | Flow run 'flying-pony' - Beginning subflow run 'flying-pony' for flow 'extract_weekly_performance_sources'
+INFO    | Task run 'extract_source_events-56d' - Finished in state Completed()
+INFO    | Task run 'count_domain_orders-884' - Finished in state Completed()
+INFO    | Flow run 'flying-pony' - Finished in state Completed()
+INFO    | Flow run 'dancing-zebu' - Beginning subflow run 'dancing-zebu' for flow 'transform_weekly_office_program_kpis'
+INFO    | Task run 'prepare_weekly_source_events-297' - Finished in state Cached(type=COMPLETED)
+INFO    | Task run 'compute_total_material_cost-beb' - Finished in state Completed()
+INFO    | Task run 'compute_kits_delivered_count-d7d' - Finished in state Completed()
+INFO    | Task run 'compute_shortage_events_count-84f' - Finished in state Completed()
+INFO    | Task run 'compute_cost_variance_events_count-a65' - Finished in state Completed()
+INFO    | Task run 'assemble_weekly_office_program_rows-246' - Finished in state Completed()
+INFO    | Flow run 'dancing-zebu' - Finished in state Completed()
+INFO    | Flow run 'sensible-shoebill' - Beginning subflow run 'sensible-shoebill' for flow 'load_weekly_office_program_performance'
+INFO    | Task run 'load_weekly_performance-ae7' - Finished in state Completed()
+INFO    | Flow run 'sensible-shoebill' - Finished in state Completed()
+INFO    | Flow run 'natural-cormorant' - Beginning subflow run 'natural-cormorant' for flow 'export_weekly_performance_snapshot'
+INFO    | Task run 'export_eval_snapshot-eb1' - Finished in state Completed()
+INFO    | Flow run 'natural-cormorant' - Finished in state Completed()
+INFO    | Task run 'finish_pipeline_run-dd7' - Finished in state Completed()
+INFO    | Flow run 'popular-toad' - Finished in state Completed()
+{
+  "run_id": "e8bc9be6-f99b-4909-8e4f-87bcff589a79",
+  "status": "completed",
+  "window_start": "2026-11-30",
+  "window_end": "2026-12-14",
+  "events_extracted": 33,
+  "events_deduplicated": 1,
+  "events_rejected": 0,
+  "rows_computed": 7,
+  "rows_upserted": 0,
+  "rows_removed": 0,
+  "source_max_timestamp": "2026-12-13 04:24:42.733000+00:00",
+  "rows_unchanged": 7,
+  "reconciliation_status": "ok",
+  "optional_steps": {
+    "export_eval_snapshot": {
+      "state": "COMPLETED",
+      "message": null,
+    }
+  }
+}
+07:58:12.633 | INFO    | prefect - Stopping temporary server on http://127.0.0.1:8659

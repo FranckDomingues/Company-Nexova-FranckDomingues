@@ -1,0 +1,16 @@
+$ source data/pipelines/.venv/bin/activate   # pipeline environment (requirements-dev.txt)
+$ python -m pytest tests/pipelines/test_pipeline.py -v
+tests/pipelines/test_pipeline.py::test_total_material_cost_matches_the_briefing_definition_computed_by_hand PASSED [ 10%]
+tests/pipelines/test_pipeline.py::test_total_material_cost_is_split_by_iso_week_monday_utc PASSED [ 20%]
+tests/pipelines/test_pipeline.py::test_kits_delivered_count_counts_outbound_orders_not_units PASSED [ 30%]
+tests/pipelines/test_pipeline.py::test_shortage_events_count_counts_threshold_crossings PASSED [ 40%]
+tests/pipelines/test_pipeline.py::test_cost_variance_events_count_counts_variance_alerts PASSED [ 50%]
+tests/pipelines/test_pipeline.py::test_assembled_row_has_the_four_kpis_and_never_mixes_currencies PASSED [ 60%]
+tests/pipelines/test_pipeline.py::test_prepare_rejects_malformed_events_instead_of_counting_them PASSED [ 70%]
+tests/pipelines/test_pipeline.py::test_kpi_tasks_refuse_input_that_was_not_prepared PASSED [ 80%]
+tests/pipelines/test_pipeline.py::test_total_material_cost_refuses_a_bad_cost_that_skipped_validation PASSED [ 90%]
+tests/pipelines/test_pipeline.py::test_a_week_without_source_events_produces_no_rows PASSED [100%]
+============================== 10 passed in 0.75s ==============================
+
+$ python -m pytest tests/pipelines/ -q   (+ test_subflows.py: transform subflow run alone on a throwaway Prefect test server)
+12 passed in 5.14s

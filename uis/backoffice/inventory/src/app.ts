@@ -2,6 +2,7 @@ import { PATHS, type View, type ViewContext } from './context.js';
 import { h, UI } from './dom.js';
 import type { AccountApi } from './lib/account.js';
 import type { InventoryApi } from './lib/inventory.js';
+import type { ReportingApi } from './lib/reporting.js';
 import type { AuthSession, NexovaAuthModule } from './lib/session.js';
 import { lazyView } from './lazy.js';
 import { abandonActiveForms, currentSection, hasUnsavedForm, trackPageView } from './services/instrumentation.js';
@@ -22,6 +23,7 @@ export const PROTECTED_ROUTES: Record<string, Route> = {
   [PATHS.inbound]: { view: lazyView(() => import('./views/inbound.js').then(m => m.renderInbound), 'inbound_order'), title: 'Entrada de activos · Inventario' },
   [PATHS.outbound]: { view: lazyView(() => import('./views/outbound.js').then(m => m.renderOutbound), 'outbound_order'), title: 'Salida de activos · Inventario' },
   [PATHS.orders]: { view: lazyView(() => import('./views/history.js').then(m => m.renderHistory), 'order_history'), title: 'Historial de órdenes · Inventario' },
+  [PATHS.reporting]: { view: lazyView(() => import('./views/reporting.js').then(m => m.renderReporting)), title: 'Reporte semanal' },
   [PATHS.profile]: { view: lazyView(() => import('./views/profile.js').then(m => m.renderProfile), 'profile'), title: 'Mi perfil' },
   [PATHS.changePassword]: { view: lazyView(() => import('./views/change-password.js').then(m => m.renderChangePassword), 'change_password'), title: 'Cambiar contraseña' },
 };
@@ -60,6 +62,7 @@ export interface AppDeps {
   auth: NexovaAuthModule;
   api: InventoryApi;
   accountApi: AccountApi;
+  reportingApi?: ReportingApi;
   /** Optional header elements managed by the shell. */
   nav?: HTMLElement | null;
   account?: HTMLElement | null;
@@ -236,7 +239,7 @@ export function createApp(deps: AppDeps) {
   }
 
   function context(params: URLSearchParams): ViewContext {
-    return { root, api: deps.api, accountApi: deps.accountApi, session, auth: deps.auth, params, navigate, goTo, redirectToLogin };
+    return { root, api: deps.api, accountApi: deps.accountApi, reportingApi: deps.reportingApi, session, auth: deps.auth, params, navigate, goTo, redirectToLogin };
   }
 
   function onClick(event: MouseEvent): void {

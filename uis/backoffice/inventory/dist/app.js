@@ -16,6 +16,7 @@ export const PROTECTED_ROUTES = {
     [PATHS.inbound]: { view: lazyView(() => import('./views/inbound.js').then(m => m.renderInbound), 'inbound_order'), title: 'Entrada de activos · Inventario' },
     [PATHS.outbound]: { view: lazyView(() => import('./views/outbound.js').then(m => m.renderOutbound), 'outbound_order'), title: 'Salida de activos · Inventario' },
     [PATHS.orders]: { view: lazyView(() => import('./views/history.js').then(m => m.renderHistory), 'order_history'), title: 'Historial de órdenes · Inventario' },
+    [PATHS.reporting]: { view: lazyView(() => import('./views/reporting.js').then(m => m.renderReporting)), title: 'Reporte semanal' },
     [PATHS.profile]: { view: lazyView(() => import('./views/profile.js').then(m => m.renderProfile), 'profile'), title: 'Mi perfil' },
     [PATHS.changePassword]: { view: lazyView(() => import('./views/change-password.js').then(m => m.renderChangePassword), 'change_password'), title: 'Cambiar contraseña' },
 };
@@ -209,7 +210,7 @@ export function createApp(deps) {
         await route.view(context(params));
     }
     function context(params) {
-        return { root, api: deps.api, accountApi: deps.accountApi, session, auth: deps.auth, params, navigate, goTo, redirectToLogin };
+        return { root, api: deps.api, accountApi: deps.accountApi, reportingApi: deps.reportingApi, session, auth: deps.auth, params, navigate, goTo, redirectToLogin };
     }
     function onClick(event) {
         const target = event.target;

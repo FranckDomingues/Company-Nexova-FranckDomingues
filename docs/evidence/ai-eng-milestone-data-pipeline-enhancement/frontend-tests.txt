@@ -1,0 +1,17 @@
+$ npm run typecheck && npm run lint && npm test   (uis/backoffice/inventory)
+typecheck exit 0
+lint exit 0
+PASS tests/reporting.test.ts
+Test Suites: 1 skipped, 19 passed, 19 of 20 total
+Tests:       14 skipped, 197 passed, 211 total
+
+$ npx jest tests/reporting.test.ts --verbose
+    ✓ shows one table per BRIEFING KPI, named exactly as in the BRIEFING, from the reporting endpoint (38 ms)
+    ✓ labels the period the data covers (the ISO week, Monday to Sunday) (14 ms)
+    ✓ shows each office in its own currency and never adds EUR and USD together (11 ms)
+    ✓ warns when inventory orders of the week are missing from the figures (run reconciliation) (10 ms)
+    ✓ asks for the chosen week and moves between weeks (13 ms)
+    ✓ explains a failed update, a report that was never computed, a missing role and an outage in plain words (38 ms)
+    ✓ computes weeks in UTC
+    ✓ counts only the positive gaps of the shown week
+Tests:       8 passed, 8 total

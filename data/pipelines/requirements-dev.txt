@@ -1,0 +1,4 @@
+# Pipeline environment + test runner: python -m pytest tests/pipelines/test_pipeline.py
+#   uv pip install --python data/pipelines/.venv/bin/python -r data/pipelines/requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0

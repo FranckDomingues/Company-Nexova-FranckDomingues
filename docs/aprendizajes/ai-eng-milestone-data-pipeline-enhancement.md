@@ -1,0 +1,41 @@
+# Mejora del pipeline: subflows, tests y dashboard (Hito 6, parte 3)
+
+- **Qué pedía el reto:** dividir el flow principal del pipeline de negocio en al menos tres subflows, añadir tests unitarios aislados de las tasks que calculan los KPIs del BRIEFING y mantener el CLI `python data/pipelines/pipeline.py`. También pedía un dashboard en el backoffice que Laura (CEO) y Elena (L&D) puedan leer sin ayuda.
+
+- **Qué se hizo y decisiones clave:**
+  - **`data/pipelines/pipeline.py`:** el flow principal solo registra la corrida y coordina 3 subflows + 1 opcional:
+    - `extract_weekly_performance_sources`;
+    - `transform_weekly_office_program_kpis`;
+    - `load_weekly_office_program_performance`;
+    - `export_weekly_performance_snapshot`, el opcional, invocado con `return_state=True`.
+    - Cada subflow abre su propio engine y recibe y devuelve valores explícitos.
+  - **Transformación por KPI:** `data/process/weekly_office_program_performance.py` tiene ahora `prepare_source_events` más una función por KPI y `assemble_weekly_rows`. Cada una es una task (`compute_total_material_cost`, `compute_kits_delivered_count`, …). La caché pasó a `prepare_weekly_source_events`, que es el paso costoso.
+  - **Defensa:** `flatten` acepta `tags` nulos (el evento se rechaza como `unknown_office`). Las funciones de KPI rechazan una entrada sin preparar (`TypeError`/`ValueError`) o un costo inválido que se haya saltado la validación.
+  - **Tests (`tests/pipelines/`):** llaman a las tasks con `.fn`, sin servidor de Prefect ni base de datos. Corren en el entorno del pipeline (`requirements-dev.txt` añade pytest) porque Prefect no está en la API (decisión de la parte 2).
+  - **Dashboard:** `uis/backoffice/inventory/src/views/reporting.ts`, ruta `/backoffice/inventory/reporting`.
+    - Una tabla por KPI con el nombre exacto del BRIEFING y su «Qué mide».
+    - El periodo aparece como «Semana del lunes … al domingo …», junto con la fecha de actualización.
+    - Cada oficina va en su moneda y nunca se suman EUR y USD.
+    - Un aviso indica si hay pedidos fuera de las cifras.
+    - Va bajo `/backoffice/inventory/` para no tocar nginx.
+- **Conceptos clave:**
+  - *Subflow:* un `@flow` llamado desde otro `@flow`. En Prefect aparece como `Beginning subflow run`. Llamado por sí solo, es un flow run normal (`subflows-standalone.txt`).
+  - *Task aislada:* `task.fn(...)` ejecuta la función sin motor de Prefect, así que el test no necesita servidor. Ejemplo: `pipeline.compute_total_material_cost.fn(valid)`.
+  - *Test a mano contra la definición:* 40 × 12,50 € + 10 × 8,75 € = 587,50 €; el reintento con el mismo `eventId` y la alerta de variación no suman.
+  - *Prueba de mutación:* cambiar ÷100 por ÷10 hace fallar 4 tests. Así se sabe que los tests miran el valor, no solo que algo se devuelva.
+  - *Refactor sin cambiar resultados:* misma huella md5 del destino antes y después.
+- **Comandos que conviene recordar:**
+  - `uv pip install --python data/pipelines/.venv/bin/python -r data/pipelines/requirements-dev.txt`
+  - `data/pipelines/.venv/bin/python -m pytest tests/pipelines/test_pipeline.py`
+  - `data/pipelines/.venv/bin/python data/pipelines/pipeline.py`
+  - `cd uis/backoffice/inventory && npm run typecheck && npm run lint && npm test && npm run build`
+- **Errores que aparecieron y cómo se resolvieron:**
+  - El test que enumera las rutas protegidas falló al añadir `/reporting`. Era lo esperado: se añadió la ruta a la lista, y ahora el guard de autenticación también la cubre.
+  - El nombre de la vista lazy (`view`) forma parte del contrato de telemetría (`view_chunk_load_failed`). Para no cambiar ese contrato, la vista de reporting no lo envía.
+  - El puerto 5501 lo ocupaba otro proceso que no era mío: se usó el 5517 sin tocarlo.
+  - En la base local, la última corrida era una con un fallo inyectado por los tests, y el dashboard mostró «La última actualización falló». Era correcto; para la evidencia se hizo una corrida limpia.
+- **Dónde aplicarlo en el futuro:** cualquier pipeline nuevo puede seguir el mismo esquema:
+  - un subflow por etapa;
+  - una función pura por métrica, con su test `.fn`;
+  - una vista con el contrato del endpoint de lectura.
+- **Criterios oficiales y evidencia:** ver la tabla del PR y `docs/evidence/ai-eng-milestone-data-pipeline-enhancement/README.md`.
