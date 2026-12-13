@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir uv \
 COPY services/api/app ./api/app
 # The incident-analysis router imports the analyzer from <repo>/scripts/analyze.py.
 COPY scripts/analyze.py /repo/scripts/analyze.py
+# GET /telemetry/report loads the Pandas analysis pipeline from <repo>/services/telemetry/analysis.py.
+COPY services/telemetry/analysis.py ./telemetry/analysis.py
 COPY deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint.sh
 
 RUN chmod 755 /usr/local/bin/api-entrypoint.sh \

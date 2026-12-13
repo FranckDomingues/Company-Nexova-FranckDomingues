@@ -1,0 +1,72 @@
+{
+  "period": {
+    "from": "2026-12-06T03:35:00Z",
+    "to": "2026-12-13T03:35:00Z"
+  },
+  "metrics": {
+    "events_per_day": [
+      {
+        "date": "2026-12-13",
+        "event_type": "form_validation_failed",
+        "events": 1
+      },
+      {
+        "date": "2026-12-13",
+        "event_type": "frontend_error_captured",
+        "events": 1
+      },
+      {
+        "date": "2026-12-13",
+        "event_type": "inbound_order_created",
+        "events": 1
+      },
+      {
+        "date": "2026-12-13",
+        "event_type": "order_form_started",
+        "events": 3
+      },
+      {
+        "date": "2026-12-13",
+        "event_type": "outbound_order_created",
+        "events": 1
+      },
+      {
+        "date": "2026-12-13",
+        "event_type": "page_load_measured",
+        "events": 2
+      },
+      {
+        "date": "2026-12-13",
+        "event_type": "page_viewed",
+        "events": 8
+      },
+      {
+        "date": "2026-12-13",
+        "event_type": "stock_threshold_triggered",
+        "events": 1
+      }
+    ],
+    "error_rate_by_day": [
+      {
+        "date": "2026-12-13",
+        "service": "backoffice",
+        "events": 18,
+        "errors": 1,
+        "warnings": 1,
+        "error_rate": 0.0556,
+        "warning_rate": 0.0556
+      }
+    ],
+    "api_failures_by_route": [],
+    "page_load_by_section": [
+      {
+        "date": "2026-12-13",
+        "route_section": "login",
+        "page_loads": 2,
+        "avg_load_ms": 32.0,
+        "max_load_ms": 34,
+        "avg_ttfb_ms": 3.0
+      }
+    ]
+  }
+}

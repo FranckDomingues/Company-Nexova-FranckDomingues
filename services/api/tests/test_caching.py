@@ -61,10 +61,17 @@ def test_ttl_is_mandatory_and_size_is_bounded():
 
 
 def test_only_shared_unauthenticated_reads_are_cached():
-    assert set(cache.REGISTRY) == {"incidents:list", "incidents:summary"}
+    assert set(cache.REGISTRY) >= {"incidents:list", "incidents:summary"}
     for endpoint in (incident_router.list_incidents, incident_router.incident_summary):
         params = inspect.signature(endpoint).parameters
         assert not {"user", "current", "token"} & set(params), "cached endpoints must not depend on the caller"
+    # GET /telemetry/report is role-gated (manager/admin) but its content is the same for every allowed caller:
+    # the role only authorizes, and the cache key is the period alone, never the user.
+    import app.telemetry.report as telemetry_report
+    assert set(cache.REGISTRY) == {"incidents:list", "incidents:summary", "telemetry_report"}
+    source = inspect.getsource(telemetry_report.telemetry_report)
+    assert "report_cache.get_or_set((start.isoformat(), end.isoformat())" in source
+    assert "_user" not in source.split("get_or_set(")[1].split(")")[0]
 
 
 @pytest.fixture

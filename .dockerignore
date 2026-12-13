@@ -3,6 +3,7 @@
 !services/requirements.txt
 !services/api/app/
 !scripts/analyze.py
+!services/telemetry/analysis.py
 !deploy/
 !uis/website/index.html
 !uis/website/application.html

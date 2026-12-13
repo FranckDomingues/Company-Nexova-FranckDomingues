@@ -16,6 +16,7 @@ from app.routes.password import router as password_router
 from app.routes.suppliers import router as suppliers_router
 from app.routes.users import router as users_router
 from app.routes.inventory import router as inventory_router
+from app.telemetry.report import router as telemetry_report_router
 from app.telemetry.router import router as telemetry_router
 from app.inventory_models import Asset, AssetEntry, AssetExit  # register metadata before startup
 from app.sql_database import get_engine
@@ -93,6 +94,7 @@ app.include_router(inventory_router)
 app.include_router(incidents_router)
 app.include_router(incident_manager_router)
 app.include_router(telemetry_router)
+app.include_router(telemetry_report_router)
 
 
 class HealthStatus(BaseModel):
