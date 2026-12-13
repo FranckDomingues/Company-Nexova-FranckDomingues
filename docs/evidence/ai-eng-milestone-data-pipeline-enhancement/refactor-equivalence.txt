@@ -1,0 +1,49 @@
+# Refactor to subflows: same data, same result (local PostgreSQL nexova_pipeline)
+before: 27 rows | md5 ac64644a7f80b3e9d71bd5c13160c439 | weeks 2020-02-17 → 2026-12-07
+after : 27 rows | md5 ac64644a7f80b3e9d71bd5c13160c439 | weeks 2020-02-17 → 2026-12-07
+
+# run with the refactored code: python data/pipelines/pipeline.py --week-start 2026-12-07 --lookback-weeks 2
+INFO    | Flow run 'analytic-cuscus' - Beginning flow run 'analytic-cuscus' for flow 'weekly_office_program_performance_flow'
+INFO    | Task run 'start_pipeline_run-f42' - Finished in state Completed()
+INFO    | Flow run 'carmine-lizard' - Beginning subflow run 'carmine-lizard' for flow 'extract_weekly_performance_sources'
+INFO    | Task run 'extract_source_events-070' - Finished in state Completed()
+INFO    | Task run 'count_domain_orders-fac' - Finished in state Completed()
+INFO    | Flow run 'carmine-lizard' - Finished in state Completed()
+INFO    | Flow run 'bright-oarfish' - Beginning subflow run 'bright-oarfish' for flow 'transform_weekly_office_program_kpis'
+INFO    | Task run 'prepare_weekly_source_events-bdb' - Finished in state Completed()
+INFO    | Task run 'compute_total_material_cost-ab1' - Finished in state Completed()
+INFO    | Task run 'compute_kits_delivered_count-330' - Finished in state Completed()
+INFO    | Task run 'compute_shortage_events_count-747' - Finished in state Completed()
+INFO    | Task run 'compute_cost_variance_events_count-979' - Finished in state Completed()
+INFO    | Task run 'assemble_weekly_office_program_rows-d33' - Finished in state Completed()
+INFO    | Flow run 'bright-oarfish' - Finished in state Completed()
+INFO    | Flow run 'invincible-mushroom' - Beginning subflow run 'invincible-mushroom' for flow 'load_weekly_office_program_performance'
+INFO    | Task run 'load_weekly_performance-6f1' - Finished in state Completed()
+INFO    | Flow run 'invincible-mushroom' - Finished in state Completed()
+INFO    | Flow run 'controversial-shoebill' - Beginning subflow run 'controversial-shoebill' for flow 'export_weekly_performance_snapshot'
+INFO    | Task run 'export_eval_snapshot-60d' - Finished in state Completed()
+INFO    | Flow run 'controversial-shoebill' - Finished in state Completed()
+INFO    | Task run 'finish_pipeline_run-4a7' - Finished in state Completed()
+INFO    | Flow run 'analytic-cuscus' - Finished in state Completed()
+{
+  "run_id": "788d480d-f75a-4dcc-90b4-ee3460dd7ece",
+  "status": "completed",
+  "window_start": "2026-11-30",
+  "window_end": "2026-12-14",
+  "events_extracted": 33,
+  "events_deduplicated": 1,
+  "events_rejected": 0,
+  "rows_computed": 7,
+  "rows_upserted": 0,
+  "rows_removed": 0,
+  "source_max_timestamp": "2026-12-13 04:24:42.733000+00:00",
+  "rows_unchanged": 7,
+  "reconciliation_status": "ok",
+  "optional_steps": {
+    "export_eval_snapshot": {
+      "state": "COMPLETED",
+      "message": null,
+    }
+  }
+}
+07:51:28.372 | INFO    | prefect - Stopping temporary server on http://127.0.0.1:8085

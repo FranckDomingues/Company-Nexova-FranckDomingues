@@ -3,6 +3,7 @@ import { createApp } from '../src/app';
 import { createAccountApi } from '../src/lib/account';
 import type { ApiClientOptions } from '../src/lib/http';
 import { createInventoryApi, type Asset, type InventoryOrder } from '../src/lib/inventory';
+import { createReportingApi } from '../src/lib/reporting';
 import type { AuthSession, NexovaAuthModule } from '../src/lib/session';
 
 export const TOKEN = 'header.payload.signature';
@@ -132,7 +133,7 @@ export async function mountApp(path: string, options: MountOptions = {}) {
   const clientOptions: ApiClientOptions = { apiBase: 'http://api.test', fetcher, getAuthorizationHeader: () => session.getAuthorizationHeader(), onUnauthorized: rejected => { void app?.handleUnauthorized(rejected); } };
   const root = document.getElementById('app')!;
   const assign = jest.fn();
-  app = createApp({ root, win: window, session, auth: fakeAuth, api: createInventoryApi(clientOptions), accountApi: createAccountApi(clientOptions), nav: document.getElementById('inventory-nav'), account: document.getElementById('account-tools'), assign });
+  app = createApp({ root, win: window, session, auth: fakeAuth, api: createInventoryApi(clientOptions), accountApi: createAccountApi(clientOptions), reportingApi: createReportingApi(clientOptions), nav: document.getElementById('inventory-nav'), account: document.getElementById('account-tools'), assign });
   mounted.push(app);
   const started = app.start();
   if (!options.noFlush) { await started; await flush(); }

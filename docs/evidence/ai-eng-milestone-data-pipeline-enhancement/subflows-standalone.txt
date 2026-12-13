@@ -1,0 +1,122 @@
+# Each subflow called on its own (not through the main flow) against the local PostgreSQL
+## extract_weekly_performance_sources(2026-11-30, 2026-12-14)
+{
+ "raw_rows": 33,
+ "event_types": {
+  "outbound_order_created": 15,
+  "inbound_order_created": 14,
+  "kit_cost_variance_detected": 2,
+  "stock_threshold_triggered": 2
+ },
+ "domain_orders": {
+  "miami": {
+   "2026-12-07": {
+    "inbound_orders": 7,
+    "outbound_orders": 6
+   }
+  },
+  "valencia": {
+   "2026-12-07": {
+    "inbound_orders": 7,
+    "outbound_orders": 8
+   }
+  }
+ },
+ "domain_error": null
+}
+## transform_weekly_office_program_kpis(raw, …)
+{
+ "rows": [
+  {
+   "office": "miami",
+   "programme_id": "liderazgo-basico",
+   "week_start": "2026-12-07",
+   "total_material_cost": "390.00",
+   "kits_delivered_count": 1,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "USD"
+  },
+  {
+   "office": "miami",
+   "programme_id": "onboarding-soporte",
+   "week_start": "2026-12-07",
+   "total_material_cost": "5295.00",
+   "kits_delivered_count": 3,
+   "shortage_events_count": 1,
+   "cost_variance_events_count": 0,
+   "currency": "USD"
+  },
+  {
+   "office": "miami",
+   "programme_id": "ventas-b2b",
+   "week_start": "2026-11-30",
+   "total_material_cost": "0.00",
+   "kits_delivered_count": 0,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 1,
+   "currency": "USD"
+  },
+  {
+   "office": "miami",
+   "programme_id": "ventas-b2b",
+   "week_start": "2026-12-07",
+   "total_material_cost": "323.60",
+   "kits_delivered_count": 2,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "USD"
+  },
+  {
+   "office": "valencia",
+   "programme_id": "liderazgo-basico",
+   "week_start": "2026-12-07",
+   "total_material_cost": "399.00",
+   "kits_delivered_count": 2,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "EUR"
+  },
+  {
+   "office": "valencia",
+   "programme_id": "onboarding-soporte",
+   "week_start": "2026-12-07",
+   "total_material_cost": "135.00",
+   "kits_delivered_count": 2,
+   "shortage_events_count": 0,
+   "cost_variance_events_count": 0,
+   "currency": "EUR"
+  },
+  {
+   "office": "valencia",
+   "programme_id": "ventas-b2b",
+   "week_start": "2026-12-07",
+   "total_material_cost": "572.50",
+   "kits_delivered_count": 4,
+   "shortage_events_count": 1,
+   "cost_variance_events_count": 1,
+   "currency": "EUR"
+  }
+ ],
+ "events_deduplicated": 1,
+ "events_rejected": 0
+}
+## load_weekly_office_program_performance(rows, …)  (no run log: the subflow only loads)
+{"rows_upserted": 0, "rows_unchanged": 7, "rows_removed": 0}
+
+# Prefect: each is its own top-level flow run
+INFO    | Flow run 'elusive-crab' - Beginning flow run 'elusive-crab' for flow 'extract_weekly_performance_sources'
+INFO    | Task run 'extract_source_events-1ed' - Finished in state Completed()
+INFO    | Task run 'count_domain_orders-4cb' - Finished in state Completed()
+INFO    | Flow run 'elusive-crab' - Finished in state Completed()
+INFO    | Flow run 'analytic-gibbon' - Beginning flow run 'analytic-gibbon' for flow 'transform_weekly_office_program_kpis'
+INFO    | Task run 'prepare_weekly_source_events-b8b' - Finished in state Cached(type=COMPLETED)
+INFO    | Task run 'compute_total_material_cost-187' - Finished in state Completed()
+INFO    | Task run 'compute_kits_delivered_count-454' - Finished in state Completed()
+INFO    | Task run 'compute_shortage_events_count-46d' - Finished in state Completed()
+INFO    | Task run 'compute_cost_variance_events_count-f9f' - Finished in state Completed()
+INFO    | Task run 'assemble_weekly_office_program_rows-619' - Finished in state Completed()
+INFO    | Flow run 'analytic-gibbon' - Finished in state Completed()
+INFO    | Flow run 'beautiful-collie' - Beginning flow run 'beautiful-collie' for flow 'load_weekly_office_program_performance'
+INFO    | Task run 'load_weekly_performance-26d' - Finished in state Completed()
+INFO    | Flow run 'beautiful-collie' - Finished in state Completed()

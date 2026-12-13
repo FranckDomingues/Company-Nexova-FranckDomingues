@@ -31,6 +31,7 @@
 13. [Respuestas a las preguntas guía](#13-respuestas-a-las-preguntas-guía)
 14. [Fuera de alcance de la v1](#14-fuera-de-alcance-de-la-v1)
 15. [Ejecución y frecuencia (Parte 2)](#15-ejecución-y-frecuencia-parte-2)
+16. [Subflows, tests y dashboard (Parte 3)](#16-subflows-tests-y-dashboard-parte-3)
 
 ---
 
@@ -187,12 +188,12 @@ flowchart LR
         DOM[("public.inventory_asset_entries<br/>public.inventory_asset_exits<br/>public.inventory_assets")]
     end
 
-    subgraph EXTRACT["1 · Extracción — extract_source_events"]
+    subgraph EXTRACT["1 · Extracción — subflow extract_weekly_performance_sources"]
         E1["SELECT por event_type y ventana de timestamp<br/>[window_start, window_end)"]
         E2["count_domain_orders<br/>(entradas y salidas reales por office/semana)"]
     end
 
-    subgraph TRANSFORM["2 · Transformación — transform_weekly_kpis (data/process)"]
+    subgraph TRANSFORM["2 · Transformación — subflow transform_weekly_office_program_kpis (data/process)"]
         T1["json_normalize(tags)"]
         T2["Deduplicar:<br/>1) _envelope.eventId<br/>2) clave de negocio (order_id / trigger_order_id)"]
         T3["Validar: office ∈ {valencia, miami},<br/>currency = EUR/USD según office,<br/>programme_id presente"]
@@ -200,7 +201,7 @@ flowchart LR
         T5["total_material_cost = Σ total_cost_minor / 100<br/>kits_delivered_count · shortage_events_count<br/>cost_variance_events_count · currency"]
     end
 
-    subgraph LOAD["3 · Carga — load_weekly_performance"]
+    subgraph LOAD["3 · Carga — subflow load_weekly_office_program_performance"]
         L1["BEGIN · pg_advisory_xact_lock"]
         L2["INSERT … ON CONFLICT (office, programme_id, week_start)<br/>DO UPDATE"]
         L3["Borrar combinaciones obsoletas<br/>solo de las semanas recalculadas"]
@@ -223,14 +224,14 @@ Versión en texto, por si el visor no renderiza Mermaid:
 
 ```text
 public.telemetry_events (4 event_type, ventana por timestamp)        public.inventory_asset_entries/exits
-        │  [1 EXTRACCIÓN] extract_source_events (READ ONLY)                    │ count_domain_orders (READ ONLY)
+        │  [1 EXTRACCIÓN] extract_weekly_performance_sources: extract_source_events + count_domain_orders (READ ONLY)
         ▼                                                                       ▼
-  DataFrame crudo ──► [2 TRANSFORMACIÓN] transform_weekly_kpis            conteos reales por office/semana
+  DataFrame crudo ──► [2 TRANSFORMACIÓN] transform_weekly_office_program_kpis   conteos reales por office/semana
                        json_normalize → dedup eventId + order_id →             │
                        validar office/currency/programme → week_start →        │ (conciliación)
                        groupby office × programme_id × week_start              │
         ▼                                                                       │
-  DataFrame agregado ──► [3 CARGA] load_weekly_performance                     │
+  DataFrame agregado ──► [3 CARGA] load_weekly_office_program_performance        │
                        1 transacción: advisory lock → UPSERT ON CONFLICT →      │
                        borrar obsoletas de la ventana → COMMIT                  │
         ▼                                                                       ▼
@@ -408,7 +409,14 @@ Una fila por corrida, escrita al inicio y actualizada en cada cambio de fase:
 
 **Deployment:** `weekly_office_program_performance_flow/scheduled`, con un cron `0 5 * * 1` (UTC). **(Parte 2)** Se crea con `python data/pipelines/pipeline.py --serve` (`flow.serve`). Un único worker de proceso fuera del contenedor de la API: el VPS tiene 957 MB y Pandas no debe cargarse en el proceso de la API.
 
-En la Parte 3 cada etapa (extracción, transformación, carga) pasará a ser un **subflow**.
+**(Parte 3) Subflows.** El flow principal ya no contiene la lógica de las etapas: registra la corrida (`start_pipeline_run` / `finish_pipeline_run`) e invoca en secuencia un subflow (`@flow`) por etapa. Cada subflow recibe y devuelve valores explícitos, sin variables globales, y abre su propio engine (`reporting_engine()`), así que se puede ejecutar por separado.
+
+| Subflow | Firma | Tasks que invoca |
+|---|---|---|
+| `extract_weekly_performance_sources` | `(window_start: date, window_end: date) -> {"raw", "domain_orders", "domain_error"}` | `extract_source_events`, `count_domain_orders` (con `return_state=True`) |
+| `transform_weekly_office_program_kpis` | `(raw, window_start: date, window_end: date) -> {"rows", "stats"}` | `prepare_weekly_source_events` → `compute_total_material_cost`, `compute_kits_delivered_count`, `compute_shortage_events_count`, `compute_cost_variance_events_count` → `assemble_weekly_office_program_rows` |
+| `load_weekly_office_program_performance` | `(rows, window_start: date, window_end: date, fault=None) -> {"rows_upserted", "rows_unchanged", "rows_removed"}` | `load_weekly_performance` |
+| `export_weekly_performance_snapshot` (opcional) | `(rows, run_id: str, fault=None) -> str` | `export_eval_snapshot`. El flow principal lo invoca con `return_state=True`. |
 
 ### 11.2 Tasks
 
@@ -417,7 +425,9 @@ En la Parte 3 cada etapa (extracción, transformación, carga) pasará a ser un 
 | `start_pipeline_run` | Control | Marca `failed` las corridas `running` abandonadas, inserta la fila `running` y devuelve `run_id` | 0 (si choca con otra `running` → el flow termina `Failed` con 409 lógico) |
 | `extract_source_events` | **Extracción** | ventana → DataFrame crudo de `telemetry_events` (READ ONLY) | `retries=3`, `retry_delay_seconds=[10, 30, 90]` (pooler de Supabase) |
 | `count_domain_orders` | Extracción (conciliación) | ventana → conteos por office y semana de `inventory_asset_entries` / `inventory_asset_exits` | `retries=3` |
-| `transform_weekly_kpis` | **Transformación** | DataFrame crudo → DataFrame agregado + métricas (`deduplicated`, `rejected`). Llama a las funciones de `data/process/weekly_office_program_performance.py` | 0 (es determinista: reintentar no cambia el resultado) |
+| `prepare_weekly_source_events` | **Transformación** | DataFrame crudo → eventos válidos con `week_start` + métricas (`deduplicated`, `rejected`). Cubre aplanar, quedarse con los 4 tipos, deduplicar y validar (§6, pasos 1–5). **(Parte 3)** Sustituye a `transform_weekly_kpis`, con la misma caché. | 0 (es determinista: reintentar no cambia el resultado) |
+| `compute_total_material_cost` · `compute_kits_delivered_count` · `compute_shortage_events_count` · `compute_cost_variance_events_count` | **Transformación** (Parte 3) | Eventos preparados → un KPI del BRIEFING §2 por office × programa × semana. Cada uno es una función de `data/process/` con su test unitario. | 0 |
+| `assemble_weekly_office_program_rows` | **Transformación** (Parte 3) | Los 4 KPIs → una fila por office × programa × semana, con `currency` (§6, pasos 6–8) | 0 |
 | `load_weekly_performance` | **Carga** | DataFrame agregado → `rows_upserted`, `rows_removed` (transacción única de §9) | `retries=2`, `retry_delay_seconds=60`. Es seguro porque la carga es idempotente. |
 | `export_eval_snapshot` | **Opcional** (Parte 2) | Filas calculadas → JSON en `data/eval/output/`. Se invoca con `return_state=True`: si falla, el flow lo registra en `optional_steps` y continúa. | 0 |
 | `finish_pipeline_run` | Control | Escribe `status = 'completed'`, contadores, `reconciliation`, `finished_at` | `retries=3` |
@@ -426,7 +436,7 @@ En la Parte 3 cada etapa (extracción, transformación, carga) pasará a ser un 
 - **Fallos:** el flow envuelve las etapas en `try/except`. Cualquier excepción escribe `status = 'failed'`, `phase` y `error_message` en `pipeline_runs` y se vuelve a lanzar, así que el flow termina en `Failed`.
 - **Conciliación:** `count_domain_orders` se invoca con `return_state=True`, y su fallo se maneja explícitamente con `reconciliation.status = 'unavailable'`.
 - **Reintento de `start_pipeline_run`:** usa `retry_condition_fn` para no reintentar cuando la causa es otra corrida en curso.
-- **Caché de `transform_weekly_kpis`:** usa `cache_key_fn`, cuya clave es la ventana + los `id` de `telemetry_events` extraídos + el código de la transformación, con `cache_expiration` = 1 h. Una nueva corrida en la hora siguiente con los mismos datos reutiliza el resultado; un evento nuevo o tardío cambia la clave.
+- **Caché de `prepare_weekly_source_events`** (antes `transform_weekly_kpis`; es el paso costoso de la transformación): usa `cache_key_fn`, cuya clave es la ventana + los `id` de `telemetry_events` extraídos + el código de la transformación, con `cache_expiration` = 1 h. Una nueva corrida en la hora siguiente con los mismos datos reutiliza el resultado; un evento nuevo o tardío cambia la clave.
 
 ### 11.3 States relevantes
 
@@ -506,7 +516,7 @@ EUR y USD aparecen lado a lado, nunca sumados (BRIEFING §7).
 - Modificar `services/telemetry/analysis.py`, `GET /telemetry/report` o escribir en `telemetry_events`.
 - Asignar `programme_id` a los 15 productos legados: es un dato de negocio que decide Elena, no el pipeline. Hasta entonces la conciliación muestra la diferencia.
 - Índice único por `eventId` en `telemetry_events` (propuesta para una migración propia de la ruta de telemetría).
-- Dashboard (Parte 3) y subflows (Parte 3).
+- Dashboard y subflows: hechos en la Parte 3 (§16).
 
 ## 15. Ejecución y frecuencia (Parte 2)
 
@@ -536,3 +546,35 @@ La API dispara las corridas manuales con ese intérprete: `PIPELINE_PYTHON=<repo
 - **Prueba de fallos** (solo para pruebas; nunca se define en producción):
   - `PIPELINE_FAULT_INJECTION=load_after_upsert` falla la carga después del upsert y antes del COMMIT;
   - `PIPELINE_FAULT_INJECTION=snapshot` falla el paso opcional.
+
+## 16. Subflows, tests y dashboard (Parte 3)
+
+**Subflows.** Ver §11.1. El CLI de la Parte 2 no cambia: `python data/pipelines/pipeline.py` y sus opciones (§15) siguen siendo válidos. Tras el refactor, una corrida sobre los mismos datos deja el destino con la misma huella md5 (`docs/evidence/ai-eng-milestone-data-pipeline-enhancement/`).
+
+**Tests unitarios** (`tests/pipelines/`, en el entorno del pipeline):
+
+```bash
+uv pip install --python data/pipelines/.venv/bin/python -r data/pipelines/requirements-dev.txt
+data/pipelines/.venv/bin/python -m pytest tests/pipelines/test_pipeline.py   # = python -m pytest tests/pipelines/test_pipeline.py
+```
+
+- `test_pipeline.py`: llama a cada task de transformación con `.fn`, sin servidor de Prefect, base de datos ni API. Usa filas de `telemetry_events` en memoria con la forma del BRIEFING (`properties` + `_envelope`).
+  - Cubre los 4 KPIs, uno calculado a mano: 40 × 12,50 € + 10 × 8,75 € = 587,50 €.
+  - Incluye entradas inválidas: `programme_id` nulo, costo de texto o negativo, moneda de la otra oficina, `tags` nulo, y una task que recibe datos sin preparar.
+- `test_subflows.py`: ejecuta `transform_weekly_office_program_kpis` por separado, con un servidor de Prefect temporal (`prefect_test_harness`).
+
+**Dashboard** (`uis/backoffice/inventory/src/views/reporting.ts`, ruta `/backoffice/inventory/reporting`, enlace «Reporte semanal»):
+- Lo consume `GET /reporting/weekly-office-program-performance` y, para la fecha de actualización, `GET /reporting/pipeline-runs/latest`.
+- Una tabla por KPI con el nombre exacto del BRIEFING y su «Qué mide».
+- El periodo aparece como «Semana del lunes … al domingo …», con navegación entre semanas.
+- Cada oficina va en su moneda y con su propio total; nunca se suman EUR y USD.
+- Un aviso indica si hay pedidos de inventario de la semana que no están en las cifras, según la conciliación de la corrida.
+- Para Laura y Elena (rol manager o admin); con otro rol, un mensaje claro.
+- Va bajo `/backoffice/inventory/` porque esas rutas ya las sirven `serve.cjs` y el nginx de producción. Así no hace falta tocar la configuración de despliegue. La imagen de producción de la API aún no incluye `services/reporting/` (decisión de la Parte 2).
+
+**Mejoras adicionales de las preguntas de diseño:** ninguna nueva en esta parte. Lo que señaló §13 ya está implementado desde la Parte 2:
+- el bloqueo de concurrencia (índice parcial `ux_pipeline_runs_one_running` + `pg_advisory_xact_lock`);
+- el `heartbeat_at`, con la marca de corridas abandonadas;
+- la conciliación con las tablas de dominio.
+
+La alerta de silencio (avisar si el lunes no hay corrida `completed`) necesita un canal de notificación que el proyecto aún no tiene. Queda para la tarea de procesos en segundo plano.

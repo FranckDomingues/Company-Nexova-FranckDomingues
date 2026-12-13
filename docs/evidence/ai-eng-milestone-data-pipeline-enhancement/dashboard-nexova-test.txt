@@ -1,0 +1,46 @@
+unauthenticated /backoffice/inventory/reporting → /backoffice/login?next=%2Fbackoffice%2Finventory%2Freporting
+after login → /backoffice/inventory/reporting
+nav link → Reporte semanal
+{
+ "title": "Reporte semanal · Nexova Backoffice",
+ "h1": "Reporte Semanal de Desempeño por Oficina y Programa",
+ "period": "Semana del lunes, 7 de diciembre al domingo, 13 de diciembre de 2026",
+ "freshness": "Datos actualizados el 13 dic 2026, 7:44.",
+ "coverage": "Aviso: 1 pedido registrado en el inventario esta semana no está incluido en estas cifras (por ejemplo, de productos sin programa asignado).",
+ "state": null,
+ "kpis": [
+  {
+   "kpi": "Costo de material por oficina/programa",
+   "rows": [
+    "Programa | Valencia (EUR) | Miami (USD)",
+    "liderazgo-basico | 62,50 € | —",
+    "Total de la oficina | 62,50 € | 0,00 US$"
+   ]
+  },
+  {
+   "kpi": "Kits entregados",
+   "rows": [
+    "Programa | Valencia | Miami",
+    "liderazgo-basico | 1 | —",
+    "Total de la oficina | 1 | 0"
+   ]
+  },
+  {
+   "kpi": "Frecuencia de escasez",
+   "rows": [
+    "Programa | Valencia | Miami",
+    "liderazgo-basico | 1 | —",
+    "Total de la oficina | 1 | 0"
+   ]
+  },
+  {
+   "kpi": "Frecuencia de variación de costo",
+   "rows": [
+    "Programa | Valencia | Miami",
+    "liderazgo-basico | 0 | —",
+    "Total de la oficina | 0 | 0"
+   ]
+  }
+ ]
+}
+previous week → /backoffice/inventory/reporting?week_start=2026-11-30 · Semana del lunes, 30 de noviembre al domingo, 6 de diciembre de 2026 · 0 KPI tables · No hubo actividad de material registrada esta semana.

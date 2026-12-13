@@ -1,12 +1,12 @@
-/** Item 19: all four routes require authentication and redirect through the login flow. */
+/** Item 19: all four routes (and the Hito 6 weekly report) require authentication and redirect through the login flow. */
 import { PROTECTED_ROUTES, safeNextPath } from '../src/app';
 import { PATHS } from '../src/context';
 import { $, fakeSession, flush, mountApp, setValue, submit } from './helpers';
 
-const ROUTES = [PATHS.products, PATHS.inbound, PATHS.outbound, PATHS.orders];
+const ROUTES = [PATHS.products, PATHS.inbound, PATHS.outbound, PATHS.orders, PATHS.reporting];
 
 describe('route protection', () => {
-  it('protects exactly the four inventory routes plus the AUTH-02 profile and AUTH-03 change-password routes', () => {
+  it('protects exactly the four inventory routes, the weekly report, the AUTH-02 profile and AUTH-03 change-password routes', () => {
     expect(Object.keys(PROTECTED_ROUTES).sort()).toEqual([...ROUTES, PATHS.profile, PATHS.changePassword].sort());
   });
 
@@ -16,7 +16,7 @@ describe('route protection', () => {
     expect(new URLSearchParams(window.location.search).get('next')).toBe(`${route}?asset_id=1`);
     expect(calls).toHaveLength(0);
     expect($('#login-form')).toBeTruthy();
-    expect(document.querySelector('#product-rows, #order-rows, #inbound-form, #outbound-form')).toBeNull();
+    expect(document.querySelector('#product-rows, #order-rows, #inbound-form, #outbound-form, #reporting-content')).toBeNull();
     expect($('#inventory-nav').hidden).toBe(true);
   });
 

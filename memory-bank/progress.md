@@ -70,3 +70,12 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   **Decisiones de Francisco aplicadas (2026-12-13):** Prefect en un entorno aparte (`data/pipelines/requirements.txt`, `PIPELINE_PYTHON`); la imagen, el lockfile y el compose de la API quedan sin cambios (las rutas de reporting solo se registran si existe `services/reporting/`). `0005` aplicada **solo en Supabase Nexova-test** (idempotente, RLS, sin acceso anon/authenticated).
   **Verificado en Nexova-test:** 2 corridas reales con la misma huella (1 fila: valencia/liderazgo-basico/2026-12-07, 62,50 EUR = dominio), conciliación `gap` explicada (entrada de la verificación de RLS sin evento), API local → 202/409/completed, KPIs 200, 422, 401. API 233 tests OK, PG local 4/4.
   **Planificado, no hecho:** desplegar el pipeline y las rutas de reporting en el VPS (decisión aparte).
+- 2026-12-13 · `feat/ai-eng-milestone-data-pipeline-enhancement` (task 13, hito 6 parte 3). **Hechos verificados:**
+  - el flow principal coordina 3 subflows de etapa + 1 opcional;
+  - una task por KPI del BRIEFING;
+  - misma huella md5 del destino antes y después del refactor;
+  - `tests/pipelines/` 12 tests (10 en `test_pipeline.py`), aislados y con mutaciones detectadas;
+  - dashboard `/backoffice/inventory/reporting` probado en Chrome con PostgreSQL local y con Nexova-test (solo lectura);
+  - API 233 OK y backoffice 197 OK.
+
+  **Planificado, no hecho:** las rutas de reporting en producción (la imagen de la API y nginx no las incluyen) y la alerta de silencio del lunes (tarea de procesos en segundo plano).

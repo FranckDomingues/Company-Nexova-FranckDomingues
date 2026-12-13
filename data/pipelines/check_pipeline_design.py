@@ -53,7 +53,11 @@ ENDPOINTS = [
 ]
 PIPELINE_FUNCTIONS = ["get_weekly_performance", "get_latest_run", "trigger_manual_run"]
 FLOW = "weekly_office_program_performance_flow"
-TASKS = ["extract_source_events", "transform_weekly_kpis", "load_weekly_performance"]
+TASKS = ["extract_source_events", "prepare_weekly_source_events", "compute_total_material_cost",
+         "compute_kits_delivered_count", "compute_shortage_events_count", "compute_cost_variance_events_count",
+         "load_weekly_performance"]
+SUBFLOWS = ["extract_weekly_performance_sources", "transform_weekly_office_program_kpis",
+            "load_weekly_office_program_performance"]
 SECTIONS = ["Estado actual", "Brecha de negocio", "Propósito", "Formato de extracción", "Flujo de datos",
             "Registros que se actualizan", "Destino", "Idempotencia", "Log de ejecución", "Mapeo a Prefect",
             "Integración con la aplicación", "Ejecución y frecuencia"]
@@ -136,6 +140,8 @@ def main() -> int:
     check(f"**`{FLOW}`**" in prefect, f"prefect: main flow '{FLOW}'")
     for task in TASKS:
         check(f"`{task}`" in prefect, f"prefect: task '{task}'")
+    for subflow in SUBFLOWS:
+        check(f"`{subflow}`" in prefect, f"prefect: subflow '{subflow}' (Parte 3)")
     check(all(s in prefect for s in ["`Running`", "`Completed`", "`Failed`"]), "prefect: Running/Completed/Failed states")
     check("Secret" in prefect and "block" in prefect.lower(), "prefect: blocks for the Supabase connection")
 
@@ -146,6 +152,9 @@ def main() -> int:
         check(function in integration, f"endpoint calls data/pipelines function '{function}'")
     check("Ninguna lógica de ETL" in integration, "no ETL logic in services/")
 
+    part3 = section(text, "Subflows, tests y dashboard")
+    check("tests/pipelines/test_pipeline.py" in part3 and "/backoffice/inventory/reporting" in part3,
+          "Parte 3: unit tests command and dashboard route documented")
     run = section(text, "Ejecución y frecuencia")
     check("python data/pipelines/pipeline.py" in run and "0 5 * * 1" in run, "execution command and weekly frequency documented")
 

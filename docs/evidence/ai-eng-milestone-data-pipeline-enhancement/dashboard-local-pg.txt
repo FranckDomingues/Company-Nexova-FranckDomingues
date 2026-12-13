@@ -1,0 +1,54 @@
+unauthenticated /backoffice/inventory/reporting → /backoffice/login?next=%2Fbackoffice%2Finventory%2Freporting
+after login → /backoffice/inventory/reporting
+nav link → Reporte semanal
+{
+ "title": "Reporte semanal · Nexova Backoffice",
+ "h1": "Reporte Semanal de Desempeño por Oficina y Programa",
+ "period": "Semana del lunes, 7 de diciembre al domingo, 13 de diciembre de 2026",
+ "freshness": "Datos actualizados el 13 dic 2026, 7:58.",
+ "coverage": null,
+ "state": null,
+ "kpis": [
+  {
+   "kpi": "Costo de material por oficina/programa",
+   "rows": [
+    "Programa | Valencia (EUR) | Miami (USD)",
+    "liderazgo-basico | 399,00 € | 390,00 US$",
+    "onboarding-soporte | 135,00 € | 5295,00 US$",
+    "ventas-b2b | 572,50 € | 323,60 US$",
+    "Total de la oficina | 1106,50 € | 6008,60 US$"
+   ]
+  },
+  {
+   "kpi": "Kits entregados",
+   "rows": [
+    "Programa | Valencia | Miami",
+    "liderazgo-basico | 2 | 1",
+    "onboarding-soporte | 2 | 3",
+    "ventas-b2b | 4 | 2",
+    "Total de la oficina | 8 | 6"
+   ]
+  },
+  {
+   "kpi": "Frecuencia de escasez",
+   "rows": [
+    "Programa | Valencia | Miami",
+    "liderazgo-basico | 0 | 0",
+    "onboarding-soporte | 0 | 1",
+    "ventas-b2b | 1 | 0",
+    "Total de la oficina | 1 | 1"
+   ]
+  },
+  {
+   "kpi": "Frecuencia de variación de costo",
+   "rows": [
+    "Programa | Valencia | Miami",
+    "liderazgo-basico | 0 | 0",
+    "onboarding-soporte | 0 | 0",
+    "ventas-b2b | 1 | 0",
+    "Total de la oficina | 1 | 0"
+   ]
+  }
+ ]
+}
+previous week → /backoffice/inventory/reporting?week_start=2026-11-30 · Semana del lunes, 30 de noviembre al domingo, 6 de diciembre de 2026 · 4 KPI tables ·

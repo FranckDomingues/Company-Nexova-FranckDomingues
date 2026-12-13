@@ -3,6 +3,8 @@ export const PATHS = {
     inbound: '/backoffice/inventory/orders/inbound',
     outbound: '/backoffice/inventory/orders/outbound',
     orders: '/backoffice/inventory/orders',
+    /** Weekly business report (Hito 6, Parte 3): GET /reporting/weekly-office-program-performance. */
+    reporting: '/backoffice/inventory/reporting',
     profile: '/backoffice/account/profile',
     changePassword: '/backoffice/account/change-password',
     forgotPassword: '/backoffice/forgot-password',

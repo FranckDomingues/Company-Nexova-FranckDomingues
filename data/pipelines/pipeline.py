@@ -14,6 +14,11 @@ migrations 0003 and 0005 applied):
     python data/pipelines/pipeline.py --backfill-from 2026-11-02 --backfill-to 2026-12-07
     python data/pipelines/pipeline.py --serve                 # long-running: cron "0 5 * * 1" (Monday 05:00 UTC)
 
+Structure (Parte 3): the main flow only coordinates the run log and four subflows, one per stage —
+    extract_weekly_performance_sources → transform_weekly_office_program_kpis → load_weekly_office_program_performance
+    (+ export_weekly_performance_snapshot, optional, return_state=True)
+Each subflow takes and returns plain values and can be called on its own. Unit tests: tests/pipelines/.
+
 Reporting cycle: weekly, fresh on Monday morning for Valencia and Miami (BRIEFING §1).
 Exit codes: 0 completed · 1 failed · 2 another run is already in progress.
 """
@@ -99,6 +104,7 @@ def start_pipeline_run(engine, trigger: str, week_start: date | None, lookback_w
     return {"run_id": run_id, "window_start": window_start, "window_end": window_end, "trigger": trigger}
 
 
+# EXTRACT and LOAD tasks talk to the database: retries (see above).
 @task(name="extract_source_events", retries=DB_RETRIES, retry_delay_seconds=DB_RETRY_DELAYS, cache_policy=NO_CACHE)
 def extract_source_events(engine, window_start: date, window_end: date):
     """EXTRACT — the 4 source event types of the window from telemetry_events (READ ONLY)."""
@@ -112,7 +118,7 @@ def count_domain_orders(engine, window_start: date, window_end: date) -> dict:
 
 
 def transform_cache_key(context, parameters: dict[str, Any]) -> str:
-    """Cache key of transform_weekly_kpis: the exact input it would aggregate.
+    """Cache key of prepare_weekly_source_events: the exact input it would prepare.
 
     = the window + the sorted telemetry_events ids extracted (+ the transformation's own source code). The
     source table is append-only, so the same ids mean the same rows; any new or late event changes the key.
@@ -122,15 +128,47 @@ def transform_cache_key(context, parameters: dict[str, Any]) -> str:
     ids = ",".join(sorted(map(str, raw["id"]))) if len(raw) else ""
     code = Path(kpis.__file__).read_bytes()
     digest = hashlib.sha256(f"{parameters['window_start']}|{parameters['window_end']}|{ids}".encode() + code)
-    return f"transform_weekly_kpis-{digest.hexdigest()}"
+    return f"prepare_weekly_source_events-{digest.hexdigest()}"
 
 
-@task(name="transform_weekly_kpis", cache_key_fn=transform_cache_key, cache_expiration=TRANSFORM_CACHE_TTL,
+# TRANSFORM tasks. Deterministic, so no retries (a retry would compute the same thing). The expensive one —
+# flatten the JSON tags, deduplicate and validate every event — is cached; each KPI of BRIEFING §2 is its own
+# task over the prepared events, so each one can be tested alone (tests/pipelines/test_pipeline.py).
+@task(name="prepare_weekly_source_events", cache_key_fn=transform_cache_key, cache_expiration=TRANSFORM_CACHE_TTL,
       persist_result=True)
-def transform_weekly_kpis(raw, window_start: date, window_end: date):
-    """TRANSFORM — dedupe, validate and aggregate into one row per office × programme_id × week (§6)."""
-    rows, stats = kpis.compute_weekly_kpis(raw)
-    return rows, stats
+def prepare_weekly_source_events(raw, window_start: date, window_end: date):
+    """flatten → the 4 source types → deduplicate (eventId, then order) → validate → ISO week (§6 steps 1–5)."""
+    return kpis.prepare_source_events(raw)
+
+
+@task(name="compute_total_material_cost", cache_policy=NO_CACHE)
+def compute_total_material_cost(valid):
+    """KPI Costo de material por oficina/programa → total_material_cost."""
+    return kpis.total_material_cost(valid)
+
+
+@task(name="compute_kits_delivered_count", cache_policy=NO_CACHE)
+def compute_kits_delivered_count(valid):
+    """KPI Kits entregados → kits_delivered_count."""
+    return kpis.kits_delivered_count(valid)
+
+
+@task(name="compute_shortage_events_count", cache_policy=NO_CACHE)
+def compute_shortage_events_count(valid):
+    """KPI Frecuencia de escasez → shortage_events_count."""
+    return kpis.shortage_events_count(valid)
+
+
+@task(name="compute_cost_variance_events_count", cache_policy=NO_CACHE)
+def compute_cost_variance_events_count(valid):
+    """KPI Frecuencia de variación de costo → cost_variance_events_count."""
+    return kpis.cost_variance_events_count(valid)
+
+
+@task(name="assemble_weekly_office_program_rows", cache_policy=NO_CACHE)
+def assemble_weekly_office_program_rows(valid, cost, kits, shortages, variances):
+    """One destination row per office × programme_id × week, with the office currency (§6 steps 6–8)."""
+    return kpis.assemble_weekly_rows(valid, cost, kits, shortages, variances)
 
 
 # Retries: the load is idempotent (one transaction + upsert on the BRIEFING's unique key), so retrying
@@ -183,12 +221,61 @@ def reconciliation(domain: dict | None, error: str | None, events: dict) -> dict
     return {"status": "ok" if gaps == 0 else "gap", "by_office_week": offices}
 
 
-# ---------------------------------------------------------------- flows
+# ---------------------------------------------------------------- subflows (Parte 3)
+# One subflow per stage of PIPELINE_DESIGN.md §4. Explicit inputs (window dates, rows) and outputs (dicts);
+# no globals between them. Each opens its own engine (reporting_engine), so each can run on its own:
+#   extract_weekly_performance_sources(date(2026, 12, 7), date(2026, 12, 14))
+@flow(name="extract_weekly_performance_sources")
+def extract_weekly_performance_sources(window_start: date, window_end: date) -> dict[str, Any]:
+    """EXTRACT — the 4 source events of the window (telemetry_events, READ ONLY) and the real orders of the
+    domain tables for the reconciliation. → {"raw", "domain_orders", "domain_error"}"""
+    engine = reporting_engine()
+    raw = extract_source_events(engine, window_start, window_end)
+    # Explicitly handled failure: the reconciliation only enriches the run log, so if it fails after its
+    # retries the subflow reports it and the run continues instead of losing the Monday report.
+    domain_state = count_domain_orders(engine, window_start, window_end, return_state=True)
+    if domain_state.is_completed():
+        return {"raw": raw, "domain_orders": domain_state.result(), "domain_error": None}
+    error = domain_state.message or "count_domain_orders failed"
+    get_run_logger().warning("reconciliation unavailable: %s", error)
+    return {"raw": raw, "domain_orders": None, "domain_error": error}
+
+
+@flow(name="transform_weekly_office_program_kpis")
+def transform_weekly_office_program_kpis(raw, window_start: date, window_end: date) -> dict[str, Any]:
+    """TRANSFORM — the four BRIEFING KPIs per office × programme_id × ISO week. No I/O.
+    → {"rows": destination rows, "stats": TransformStats}"""
+    valid, stats = prepare_weekly_source_events(raw, window_start, window_end)
+    frame = assemble_weekly_office_program_rows(
+        valid,
+        compute_total_material_cost(valid),
+        compute_kits_delivered_count(valid),
+        compute_shortage_events_count(valid),
+        compute_cost_variance_events_count(valid),
+    )
+    return {"rows": to_load_rows(frame), "stats": stats}
+
+
+@flow(name="load_weekly_office_program_performance")
+def load_weekly_office_program_performance(rows: list[dict[str, Any]], window_start: date, window_end: date,
+                                           fault: str | None = None) -> dict[str, int]:
+    """LOAD — upsert the recomputed weeks into reporting.weekly_office_program_performance (§9, one transaction).
+    → {"rows_upserted", "rows_unchanged", "rows_removed"}"""
+    return load_weekly_performance(reporting_engine(), rows, store.weeks_in(window_start, window_end), fault)
+
+
+@flow(name="export_weekly_performance_snapshot")
+def export_weekly_performance_snapshot(rows: list[dict[str, Any]], run_id: str, fault: str | None = None) -> str:
+    """OPTIONAL — JSON snapshot of the computed rows (data/eval/output/). Invoked with return_state=True."""
+    return export_eval_snapshot(rows, run_id, fault)
+
+
+# ---------------------------------------------------------------- main flow
 @flow(name="weekly_office_program_performance_flow")
 def weekly_office_program_performance_flow(week_start: date | None = None, lookback_weeks: int | None = None,
                                            trigger: str = "manual", requested_by: str | None = None,
                                            run_id: str | None = None) -> dict[str, Any]:
-    """extract → transform → load of the weekly KPIs; returns the run summary written to pipeline_runs."""
+    """Coordinates extract → transform → load (+ the optional snapshot) and the run log; no ETL logic here."""
     logger = get_run_logger()
     config = reporting_config()
     engine = reporting_engine()
@@ -198,39 +285,34 @@ def weekly_office_program_performance_flow(week_start: date | None = None, lookb
     run_id, window_start, window_end = run["run_id"], run["window_start"], run["window_end"]
     logger.info("run %s (%s): weeks %s → %s", run_id, run["trigger"], window_start, window_end)
     try:
-        raw = extract_source_events(engine, window_start, window_end)
-        # Explicitly handled failure: the reconciliation only enriches the run log, so if it fails after
-        # its retries the flow records it and continues instead of losing the Monday report.
-        domain_state = count_domain_orders(engine, window_start, window_end, return_state=True)
+        extracted = extract_weekly_performance_sources(window_start, window_end)
+        raw = extracted["raw"]
 
         store.update_run(engine, run_id, phase="transform", events_extracted=len(raw))
-        frame, stats = transform_weekly_kpis(raw, window_start, window_end)
-        rows = to_load_rows(frame)
+        transformed = transform_weekly_office_program_kpis(raw, window_start, window_end)
+        rows, stats = transformed["rows"], transformed["stats"]
         store.update_run(engine, run_id, phase="load", events_deduplicated=stats.events_deduplicated,
                          events_rejected=stats.events_rejected, rows_computed=len(rows),
                          source_max_timestamp=stats.source_max_timestamp)
 
-        loaded = load_weekly_performance(engine, rows, store.weeks_in(window_start, window_end), fault)
+        loaded = load_weekly_office_program_performance(rows, window_start, window_end, fault)
 
-        # Optional, non-critical step: invoked with return_state=True so its failure never stops the run.
-        snapshot_state = export_eval_snapshot(rows, run_id, fault, return_state=True)
+        # Optional, non-critical subflow: invoked with return_state=True so its failure never stops the run.
+        snapshot_state = export_weekly_performance_snapshot(rows, run_id, fault, return_state=True)
         optional = {"export_eval_snapshot": {"state": snapshot_state.type.value,
                                              "message": None if snapshot_state.is_completed() else snapshot_state.message}}
         if snapshot_state.is_completed():
-            optional["export_eval_snapshot"]["path"] = str(Path(snapshot_state.result()).relative_to(REPO)) \
-                if Path(snapshot_state.result()).is_relative_to(REPO) else snapshot_state.result()
+            path = Path(snapshot_state.result())
+            optional["export_eval_snapshot"]["path"] = str(path.relative_to(REPO)) if path.is_relative_to(REPO) else str(path)
         else:
-            logger.warning("optional step export_eval_snapshot failed: %s", snapshot_state.message)
+            logger.warning("optional step export_weekly_performance_snapshot failed: %s", snapshot_state.message)
 
-        domain_error = None if domain_state.is_completed() else (domain_state.message or "count_domain_orders failed")
-        if domain_error:
-            logger.warning("reconciliation unavailable: %s", domain_error)
         summary = {
             "events_extracted": len(raw), "events_deduplicated": stats.events_deduplicated,
             "events_rejected": stats.events_rejected, "rows_computed": len(rows),
             "rows_upserted": loaded["rows_upserted"], "rows_removed": loaded["rows_removed"],
             "source_max_timestamp": stats.source_max_timestamp,
-            "reconciliation": reconciliation(None if domain_error else domain_state.result(), domain_error,
+            "reconciliation": reconciliation(extracted["domain_orders"], extracted["domain_error"],
                                              stats.valid_order_events),
             "optional_steps": optional,
             "error_details": {"rejected_event_ids": stats.rejected_event_ids, "reasons": stats.rejection_reasons}
