@@ -6,11 +6,13 @@ import importlib.util
 import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Literal
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api.routes.incident_results import save_result
 from app.notifications.incident_webhook import (
@@ -79,7 +81,19 @@ spec.loader.exec_module(analyzer)
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 
-@router.post("/analyze")
+class IncidentAnalysisResult(BaseModel):
+    """CSV analysis outcome: counts, aggregate metrics and the id used to export them.
+    `metrics` keys are produced by scripts/analyze.py (e.g. "status_percentage:OPEN"), so they stay a typed map."""
+
+    analysis_id: str
+    total: int
+    valid: int
+    invalid: int
+    metrics: dict[str, int | float | str]
+    notification: Literal["delivered", "disabled", "failed"]
+
+
+@router.post("/analyze", response_model=IncidentAnalysisResult)
 async def analyze_incidents(file: UploadFile = File(...)):
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(
@@ -152,12 +166,16 @@ async def analyze_incidents(file: UploadFile = File(...)):
         await file.close()
 
 
-@router.get("/results/export")
+@router.get(
+    "/results/export",
+    response_model=None,
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/csv": {}}, "description": "CSV with `metric,value` rows"}},
+)
 def export_incident_results(analysis_id: str):
     """Export aggregate metrics for a specific analysis."""
     import io
 
-    from fastapi.responses import StreamingResponse
     from app.api.routes.incident_results import get_result
 
     result = get_result(analysis_id)

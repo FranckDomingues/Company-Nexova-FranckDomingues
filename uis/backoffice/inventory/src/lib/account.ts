@@ -12,11 +12,8 @@ export interface ProfileUpdate {
   address: string | null;
 }
 
-/** Profile document returned by PUT /profiles/me. */
-export interface Profile extends ProfileUpdate {
-  id: number;
-  user_id: number;
-}
+/** `ProfileOut` returned by GET/PUT /profiles/me (and nested in GET /auth/me): only the editable fields. */
+export type Profile = ProfileUpdate;
 
 export interface AccountApi {
   /**

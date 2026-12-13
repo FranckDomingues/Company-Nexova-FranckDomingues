@@ -62,6 +62,7 @@ class UserUpdate(BaseModel):
 
 
 class PublicUser(BaseModel):
+    """Authenticated account view (own account or admin): never credentials or the internal user_uuid."""
     id: int
     email: EmailStr
     is_active: bool
@@ -69,8 +70,31 @@ class PublicUser(BaseModel):
     created_at: datetime
 
 
+class RegisteredUser(BaseModel):
+    """Unauthenticated sign-up confirmation: no credentials and no e-mail echo (the client already sent it)."""
+    id: int
+    role: Roles
+    is_active: bool
+    created_at: datetime
+
+
+class ProfileOut(BaseModel):
+    """Linked profile as the client uses it; the TinyDB document id and user_id stay server-side."""
+    name: str | None
+    phone: str | None
+    address: str | None
+
+
 def _public_user(user: dict) -> dict:
     return {key: user[key] for key in ("id", "email", "is_active", "role", "created_at")}
+
+
+def _registered_user(user: dict) -> dict:
+    return {key: user[key] for key in ("id", "role", "is_active", "created_at")}
+
+
+def _profile_out(profile: dict) -> dict:
+    return {key: profile.get(key) for key in ("name", "phone", "address")}
 
 
 def _profile_for_user(profiles: Table, user_id: int) -> dict | None:
@@ -89,7 +113,7 @@ def _remove_partial_user(users: Table, profiles: Table, user_id: int) -> None:
     users.remove(doc_ids=[user_id])
 
 
-@router.post("/users", response_model=PublicUser, status_code=status.HTTP_201_CREATED)
+@router.post("/users", response_model=RegisteredUser, status_code=status.HTTP_201_CREATED)
 def register_user(payload: UserRegistration, users: UserTable, profiles: ProfileTable) -> dict:
     email = str(payload.email).strip().casefold()
     if find_user_by_email(users, email):
@@ -106,7 +130,7 @@ def register_user(payload: UserRegistration, users: UserTable, profiles: Profile
         })
         users.update({"id": user_id}, doc_ids=[user_id])
         _create_profile(profiles, user_id, {key: getattr(payload, key) for key in ("name", "phone", "address")})
-        return dict(users.get(doc_id=user_id))
+        return _registered_user(dict(users.get(doc_id=user_id)))
     except Exception:
         if user_id is not None:
             _remove_partial_user(users, profiles, user_id)
@@ -125,7 +149,7 @@ def get_user(user_id: int, current: CurrentUser, users: UserTable) -> dict:
     user = users.get(doc_id=user_id)
     if user is None or user.get("id") != user_id:
         raise HTTPException(status_code=404, detail="User not found")
-    return dict(user)
+    return _public_user(dict(user))
 
 
 @router.put("/users/{user_id}", response_model=PublicUser)
@@ -168,10 +192,10 @@ def update_user(
             profiles.update(old_profile, doc_ids=[profile["id"]])
         users.update(old_user, doc_ids=[user_id])
         raise
-    return dict(users.get(doc_id=user_id))
+    return _public_user(dict(users.get(doc_id=user_id)))
 
 
-@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/users/{user_id}", response_model=None, status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: int, current: CurrentUser, users: UserTable, profiles: ProfileTable) -> Response:
     if current["id"] != user_id and current["role"] != "admin":
         raise HTTPException(status_code=403, detail="Cannot delete another user")
@@ -192,18 +216,18 @@ def delete_user(user_id: int, current: CurrentUser, users: UserTable, profiles: 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/profiles/me")
+@router.get("/profiles/me", response_model=ProfileOut)
 def get_my_profile(current: CurrentUser, profiles: ProfileTable) -> dict:
     profile = _profile_for_user(profiles, current["id"])
     if profile is None:
         raise HTTPException(status_code=404, detail="Profile not found")
-    return profile
+    return _profile_out(profile)
 
 
-@router.put("/profiles/me")
+@router.put("/profiles/me", response_model=ProfileOut)
 def update_my_profile(payload: ProfileFields, current: CurrentUser, profiles: ProfileTable) -> dict:
     profile = _profile_for_user(profiles, current["id"])
     if profile is None:
         raise HTTPException(status_code=404, detail="Profile not found")
     profiles.update(payload.model_dump(), doc_ids=[profile["id"]])
-    return dict(profiles.get(doc_id=profile["id"]))
+    return _profile_out(dict(profiles.get(doc_id=profile["id"])))

@@ -28,7 +28,8 @@ export interface RegistrationInput {
 export interface CurrentAccount {
   email: string;
   role: string;
-  profile: Record<string, unknown>;
+  /** `ProfileOut`: name, phone and address (no internal ids). */
+  profile: { name: string | null; phone: string | null; address: string | null };
 }
 
 /** Storage of the raw JWT. Browser-only; on the server (no window) or with blocked storage it degrades to memory. */

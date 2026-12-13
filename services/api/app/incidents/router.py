@@ -23,9 +23,11 @@ from app.incidents.models import (
     Incident,
     IncidentCategory,
     IncidentCreate,
+    IncidentListItem,
     IncidentOrigin,
     IncidentStatus,
     IncidentStatusUpdate,
+    IncidentSummary,
 )
 from app.incidents.orm import IncidentRecord, to_incident
 
@@ -78,7 +80,7 @@ def create_incident(payload: IncidentCreate, session: Session = Depends(get_sess
     return _safe_db(operation)
 
 
-@router.get("", response_model=list[Incident])
+@router.get("", response_model=list[IncidentListItem])
 def list_incidents(
     status: IncidentStatus | None = None, origin: IncidentOrigin | None = None,
     branch: Branch | None = None, category: IncidentCategory | None = None,
@@ -89,11 +91,11 @@ def list_incidents(
         for field, value in (("status", status), ("origin", origin), ("branch", branch), ("category", category)):
             if value is not None:
                 query = query.where(getattr(IncidentRecord, field) == value.value)
-        return [to_incident(record) for record in session.scalars(query).all()]
+        return [IncidentListItem.model_validate(record, from_attributes=True) for record in session.scalars(query).all()]
     return _safe_db(operation)
 
 
-@router.get("/summary")
+@router.get("/summary", response_model=IncidentSummary)
 def incident_summary(session: Session = Depends(get_session)):
     def operation():
         records = session.scalars(select(IncidentRecord)).all()

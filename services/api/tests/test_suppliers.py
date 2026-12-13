@@ -73,9 +73,11 @@ def test_create_list_filter_detail_and_delete(client):
     record = created.json()
     assert record["id"] > 0
     assert record["updated_at"]
-    assert client.get("/suppliers", headers=headers).json() == [record]
+    # SER-03: the directory list is a lighter projection (no notes, no updated_at); detail keeps them.
+    row = {key: value for key, value in record.items() if key not in ("notes", "updated_at")}
+    assert client.get("/suppliers", headers=headers).json() == [row]
     assert client.get("/suppliers?country=USA", headers=headers).json() == []
-    assert client.get("/suppliers?category=ats_software", headers=headers).json() == [record]
+    assert client.get("/suppliers?category=ats_software", headers=headers).json() == [row]
     assert client.get("/suppliers?category=unknown", headers=headers).status_code == 422
     assert client.get(f"/suppliers/{record['id']}", headers=headers).json() == record
     assert client.get("/suppliers/999", headers=headers).status_code == 404

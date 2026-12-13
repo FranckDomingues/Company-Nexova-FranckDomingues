@@ -18,8 +18,14 @@ class AssetCreate(BaseModel):
     office: Office
 
 
-class AssetResponse(AssetCreate):
+class AssetResponse(BaseModel):
+    """Product row/detail; the list view renders every field, so list and detail share it.
+    Output only: no input constraints, and current_stock is computed, never accepted."""
     id: int
+    name: str
+    sku: str
+    category: Category
+    office: Office
     current_stock: int
 
 
