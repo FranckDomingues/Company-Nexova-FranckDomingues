@@ -10,13 +10,15 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app import cache
 from app.incidents.database import get_session
 from app.incidents.models import (
     Branch,
@@ -57,6 +59,22 @@ class IncidentRoute(APIRoute):
 
 router = APIRouter(prefix="/api/incidents", tags=["Incident manager"], route_class=IncidentRoute)
 
+# CACHING_REPORT.md: shared (non-personal) dashboard reads, 30 s TTL, cleared on every incident write.
+# Values are the final JSON bytes, so a hit skips the query *and* the serialization of the whole list.
+INCIDENT_LIST_CACHE = cache.register("incidents:list", ttl_seconds=30, max_entries=256)
+INCIDENT_SUMMARY_CACHE = cache.register("incidents:summary", ttl_seconds=30, max_entries=1)
+_LIST_JSON = TypeAdapter(list[IncidentListItem])
+_SUMMARY_JSON = TypeAdapter(IncidentSummary)
+
+
+def _invalidate_incident_reads() -> None:
+    INCIDENT_LIST_CACHE.invalidate()
+    INCIDENT_SUMMARY_CACHE.invalidate()
+
+
+def _json(body: bytes) -> Response:
+    return Response(content=body, media_type="application/json")
+
 
 def _safe_db(action):
     try:
@@ -75,6 +93,7 @@ def create_incident(payload: IncidentCreate, session: Session = Depends(get_sess
         record = IncidentRecord(**payload.model_dump(mode="json"), created_at=now, updated_at=now)
         session.add(record)
         session.commit()
+        _invalidate_incident_reads()
         session.refresh(record)
         return to_incident(record)
     return _safe_db(operation)
@@ -91,8 +110,11 @@ def list_incidents(
         for field, value in (("status", status), ("origin", origin), ("branch", branch), ("category", category)):
             if value is not None:
                 query = query.where(getattr(IncidentRecord, field) == value.value)
-        return [IncidentListItem.model_validate(record, from_attributes=True) for record in session.scalars(query).all()]
-    return _safe_db(operation)
+        items = [IncidentListItem.model_validate(record, from_attributes=True) for record in session.scalars(query).all()]
+        return _LIST_JSON.dump_json(items)
+    # Key = the full filter combination; the response is the same for every caller (no auth, no user data).
+    key = tuple(value.value if value is not None else None for value in (status, origin, branch, category))
+    return _json(INCIDENT_LIST_CACHE.get_or_set(key, lambda: _safe_db(operation)))
 
 
 @router.get("/summary", response_model=IncidentSummary)
@@ -102,10 +124,11 @@ def incident_summary(session: Session = Depends(get_session)):
         def counts(field, enum_type):
             totals = Counter(getattr(record, field) for record in records)
             return {item.value: totals.get(item.value, 0) for item in enum_type}
-        return {"total": len(records), "by_status": counts("status", IncidentStatus),
-                "by_category": counts("category", IncidentCategory), "by_origin": counts("origin", IncidentOrigin),
-                "by_branch": counts("branch", Branch)}
-    return _safe_db(operation)
+        summary = {"total": len(records), "by_status": counts("status", IncidentStatus),
+                   "by_category": counts("category", IncidentCategory), "by_origin": counts("origin", IncidentOrigin),
+                   "by_branch": counts("branch", Branch)}
+        return _SUMMARY_JSON.dump_json(IncidentSummary.model_validate(summary))
+    return _json(INCIDENT_SUMMARY_CACHE.get_or_set("summary", lambda: _safe_db(operation)))
 
 
 @router.get("/{incident_id}", response_model=Incident)
@@ -132,6 +155,7 @@ def update_status(incident_id: int, payload: IncidentStatusUpdate, session: Sess
         record.status = payload.status.value
         record.updated_at = datetime.now(timezone.utc)
         session.commit()
+        _invalidate_incident_reads()
         session.refresh(record)
         return to_incident(record)
     return _safe_db(operation)

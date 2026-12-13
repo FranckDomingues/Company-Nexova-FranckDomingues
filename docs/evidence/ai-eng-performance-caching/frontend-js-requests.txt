@@ -1,0 +1,125 @@
+# before lazy loading
+
+http://127.0.0.1:5599/backoffice/login
+  23 JS files, 104.2 KiB transferred
+     0.3 KiB  /backoffice/config.js
+    10.5 KiB  /backoffice/inventory/dist/app.js
+     0.9 KiB  /backoffice/inventory/dist/context.js
+     2.8 KiB  /backoffice/inventory/dist/dom.js
+     1.0 KiB  /backoffice/inventory/dist/lib/account.js
+     4.5 KiB  /backoffice/inventory/dist/lib/http.js
+     1.1 KiB  /backoffice/inventory/dist/lib/inventory.js
+     0.6 KiB  /backoffice/inventory/dist/lib/session.js
+     1.4 KiB  /backoffice/inventory/dist/main.js
+     1.3 KiB  /backoffice/inventory/dist/stock.js
+     1.3 KiB  /backoffice/inventory/dist/terms.js
+     5.2 KiB  /backoffice/inventory/dist/views/change-password.js
+     3.5 KiB  /backoffice/inventory/dist/views/forgot-password.js
+     2.4 KiB  /backoffice/inventory/dist/views/forms.js
+     5.5 KiB  /backoffice/inventory/dist/views/history.js
+     6.7 KiB  /backoffice/inventory/dist/views/inbound.js
+     4.1 KiB  /backoffice/inventory/dist/views/login.js
+     9.1 KiB  /backoffice/inventory/dist/views/outbound.js
+     5.2 KiB  /backoffice/inventory/dist/views/products.js
+     6.6 KiB  /backoffice/inventory/dist/views/profile.js
+     5.2 KiB  /backoffice/inventory/dist/views/register.js
+     4.7 KiB  /backoffice/inventory/dist/views/reset-password.js
+    20.3 KiB  /backoffice/suppliers/dist/auth-session.js
+
+# after lazy loading
+
+http://127.0.0.1:5599/backoffice/login
+  19 JS files, 72.2 KiB transferred
+     0.3 KiB  /backoffice/config.js
+    10.8 KiB  /backoffice/inventory/dist/app.js
+     0.9 KiB  /backoffice/inventory/dist/context.js
+     2.8 KiB  /backoffice/inventory/dist/dom.js
+     0.9 KiB  /backoffice/inventory/dist/lazy.js
+     1.0 KiB  /backoffice/inventory/dist/lib/account.js
+     4.5 KiB  /backoffice/inventory/dist/lib/http.js
+     1.1 KiB  /backoffice/inventory/dist/lib/inventory.js
+     0.6 KiB  /backoffice/inventory/dist/lib/session.js
+     1.4 KiB  /backoffice/inventory/dist/main.js
+     1.3 KiB  /backoffice/inventory/dist/stock.js
+     1.3 KiB  /backoffice/inventory/dist/terms.js
+     3.5 KiB  /backoffice/inventory/dist/views/forgot-password.js
+     2.4 KiB  /backoffice/inventory/dist/views/forms.js
+     4.1 KiB  /backoffice/inventory/dist/views/login.js
+     5.2 KiB  /backoffice/inventory/dist/views/products.js
+     5.2 KiB  /backoffice/inventory/dist/views/register.js
+     4.7 KiB  /backoffice/inventory/dist/views/reset-password.js
+    20.3 KiB  /backoffice/suppliers/dist/auth-session.js
+
+# after, with a session (deferred views fetched on demand)
+
+http://127.0.0.1:5599/backoffice/inventory/products
+  page: Activos · Inventario · Nexova Backoffice | h1: Activos en inventario
+  19 JS files, 72.2 KiB transferred
+     0.3 KiB  /backoffice/config.js
+    10.8 KiB  /backoffice/inventory/dist/app.js
+     0.9 KiB  /backoffice/inventory/dist/context.js
+     2.8 KiB  /backoffice/inventory/dist/dom.js
+     0.9 KiB  /backoffice/inventory/dist/lazy.js
+     1.0 KiB  /backoffice/inventory/dist/lib/account.js
+     4.5 KiB  /backoffice/inventory/dist/lib/http.js
+     1.1 KiB  /backoffice/inventory/dist/lib/inventory.js
+     0.6 KiB  /backoffice/inventory/dist/lib/session.js
+     1.4 KiB  /backoffice/inventory/dist/main.js
+     1.3 KiB  /backoffice/inventory/dist/stock.js
+     1.3 KiB  /backoffice/inventory/dist/terms.js
+     3.5 KiB  /backoffice/inventory/dist/views/forgot-password.js
+     2.4 KiB  /backoffice/inventory/dist/views/forms.js
+     4.1 KiB  /backoffice/inventory/dist/views/login.js
+     5.2 KiB  /backoffice/inventory/dist/views/products.js
+     5.2 KiB  /backoffice/inventory/dist/views/register.js
+     4.7 KiB  /backoffice/inventory/dist/views/reset-password.js
+    20.3 KiB  /backoffice/suppliers/dist/auth-session.js
+
+http://127.0.0.1:5599/backoffice/account/profile
+  page: Mi perfil · Nexova Backoffice | h1: Mi perfil
+  20 JS files, 78.8 KiB transferred
+     0.3 KiB  /backoffice/config.js
+    10.8 KiB  /backoffice/inventory/dist/app.js
+     0.9 KiB  /backoffice/inventory/dist/context.js
+     2.8 KiB  /backoffice/inventory/dist/dom.js
+     0.9 KiB  /backoffice/inventory/dist/lazy.js
+     1.0 KiB  /backoffice/inventory/dist/lib/account.js
+     4.5 KiB  /backoffice/inventory/dist/lib/http.js
+     1.1 KiB  /backoffice/inventory/dist/lib/inventory.js
+     0.6 KiB  /backoffice/inventory/dist/lib/session.js
+     1.4 KiB  /backoffice/inventory/dist/main.js
+     1.3 KiB  /backoffice/inventory/dist/stock.js
+     1.3 KiB  /backoffice/inventory/dist/terms.js
+     3.5 KiB  /backoffice/inventory/dist/views/forgot-password.js
+     2.4 KiB  /backoffice/inventory/dist/views/forms.js
+     4.1 KiB  /backoffice/inventory/dist/views/login.js
+     5.2 KiB  /backoffice/inventory/dist/views/products.js
+     6.6 KiB  /backoffice/inventory/dist/views/profile.js
+     5.2 KiB  /backoffice/inventory/dist/views/register.js
+     4.7 KiB  /backoffice/inventory/dist/views/reset-password.js
+    20.3 KiB  /backoffice/suppliers/dist/auth-session.js
+
+http://127.0.0.1:5599/backoffice/inventory/orders/outbound
+  page: Salida de activos · Inventario · Nexova Backoffice | h1: Salida de activos
+  21 JS files, 82.5 KiB transferred
+     0.3 KiB  /backoffice/config.js
+    10.8 KiB  /backoffice/inventory/dist/app.js
+     0.9 KiB  /backoffice/inventory/dist/context.js
+     2.8 KiB  /backoffice/inventory/dist/dom.js
+     0.9 KiB  /backoffice/inventory/dist/lazy.js
+     1.0 KiB  /backoffice/inventory/dist/lib/account.js
+     4.5 KiB  /backoffice/inventory/dist/lib/http.js
+     1.1 KiB  /backoffice/inventory/dist/lib/inventory.js
+     0.6 KiB  /backoffice/inventory/dist/lib/session.js
+     1.4 KiB  /backoffice/inventory/dist/main.js
+     0.9 KiB  /backoffice/inventory/dist/memo.js
+     1.3 KiB  /backoffice/inventory/dist/stock.js
+     1.3 KiB  /backoffice/inventory/dist/terms.js
+     3.5 KiB  /backoffice/inventory/dist/views/forgot-password.js
+     2.4 KiB  /backoffice/inventory/dist/views/forms.js
+     4.1 KiB  /backoffice/inventory/dist/views/login.js
+     9.4 KiB  /backoffice/inventory/dist/views/outbound.js
+     5.2 KiB  /backoffice/inventory/dist/views/products.js
+     5.2 KiB  /backoffice/inventory/dist/views/register.js
+     4.7 KiB  /backoffice/inventory/dist/views/reset-password.js
+    20.3 KiB  /backoffice/suppliers/dist/auth-session.js

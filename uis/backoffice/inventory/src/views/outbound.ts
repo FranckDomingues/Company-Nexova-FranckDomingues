@@ -5,6 +5,7 @@ import { ApiError, type Asset, type ExitType } from '../lib/inventory.js';
 import { TERMS, EXIT_TYPE_LABELS } from '../terms.js';
 import { pageHeader, stockBadge } from './products.js';
 import { banner, field, fillProductSelect, parseQuantity, setFieldError } from './forms.js';
+import { createMemo } from '../memo.js';
 
 /**
  * "Salida de activos": an allocation to an employee or a consumption event.
@@ -36,7 +37,10 @@ export async function renderOutbound(ctx: ViewContext): Promise<void> {
       h('h2', { id: 'outbound-title', className: 'text-xl font-semibold' }, 'Nueva salida'), form),
     h('p', { className: 'mt-4 text-sm' }, h('a', { href: PATHS.products, 'data-link': true, className: 'font-medium text-sky-800 underline' }, '← Volver a activos')));
 
-  const selected = () => assets.find(a => String(a.id) === asset.control.value);
+  // useMemo-equivalent: the id → asset index is rebuilt only when `assets` changes (a new array after each
+  // loadAssets), not on every quantity keystroke; lookups are O(1) instead of a scan of the whole catalogue.
+  const assetIndex = createMemo((list: Asset[]) => new Map(list.map(item => [String(item.id), item] as const)));
+  const selected = () => assetIndex(assets).get(asset.control.value);
 
   /** Reactive stock display + client-side warning; recalculated on product/quantity change. */
   function refreshStockView(): void {

@@ -3,14 +3,10 @@ import { h, UI } from './dom.js';
 import type { AccountApi } from './lib/account.js';
 import type { InventoryApi } from './lib/inventory.js';
 import type { AuthSession, NexovaAuthModule } from './lib/session.js';
-import { renderHistory } from './views/history.js';
-import { renderInbound } from './views/inbound.js';
+import { lazyView } from './lazy.js';
 import { renderLogin } from './views/login.js';
-import { renderOutbound } from './views/outbound.js';
 import { renderProducts } from './views/products.js';
-import { renderChangePassword } from './views/change-password.js';
 import { renderForgotPassword } from './views/forgot-password.js';
-import { renderProfile } from './views/profile.js';
 import { renderRegister } from './views/register.js';
 import { renderResetPassword } from './views/reset-password.js';
 
@@ -19,11 +15,13 @@ interface Route { view: View; title: string }
 /** Private views: require a token that GET /auth/me has accepted during this page load (AUTH02-05). */
 export const PROTECTED_ROUTES: Record<string, Route> = {
   [PATHS.products]: { view: renderProducts, title: 'Activos · Inventario' },
-  [PATHS.inbound]: { view: renderInbound, title: 'Entrada de activos · Inventario' },
-  [PATHS.outbound]: { view: renderOutbound, title: 'Salida de activos · Inventario' },
-  [PATHS.orders]: { view: renderHistory, title: 'Historial de órdenes · Inventario' },
-  [PATHS.profile]: { view: renderProfile, title: 'Mi perfil' },
-  [PATHS.changePassword]: { view: renderChangePassword, title: 'Cambiar contraseña' },
+  // Lazy (CACHING_REPORT.md): write forms, history and account pages are secondary flows reached from the
+  // products landing page; they are not downloaded on the login page or on the first private view.
+  [PATHS.inbound]: { view: lazyView(() => import('./views/inbound.js').then(m => m.renderInbound)), title: 'Entrada de activos · Inventario' },
+  [PATHS.outbound]: { view: lazyView(() => import('./views/outbound.js').then(m => m.renderOutbound)), title: 'Salida de activos · Inventario' },
+  [PATHS.orders]: { view: lazyView(() => import('./views/history.js').then(m => m.renderHistory)), title: 'Historial de órdenes · Inventario' },
+  [PATHS.profile]: { view: lazyView(() => import('./views/profile.js').then(m => m.renderProfile)), title: 'Mi perfil' },
+  [PATHS.changePassword]: { view: lazyView(() => import('./views/change-password.js').then(m => m.renderChangePassword)), title: 'Cambiar contraseña' },
 };
 
 /** Guest-only views: an already valid session is sent on to its destination instead. */
