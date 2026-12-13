@@ -1,0 +1,5 @@
+# API (local, DATABASE_URL = Supabase Nexova-test) after migration 0004
+READ  GET /inventory/products → 200 (16 products; TEL09-D82646 stock 1)
+WRITE POST /inventory/orders/inbound (+1) → 201 stock_after 2
+READ  GET /inventory/products/{id} → 200 current_stock 2
+READ  GET /inventory/orders → 200 (23 orders)

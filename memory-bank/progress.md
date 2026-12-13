@@ -49,3 +49,9 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
 - 2026-12-13 · `feat/ai-eng-telemetry-report` (task 10).
   - **Hechos verificados:** `services/telemetry/analysis.py` (4 métricas técnicas Pandas) y `GET /telemetry/report` (7 días por defecto, caché de 60 s, rol manager/admin), probados contra Supabase Nexova-test.
   - Pandas añadido como dependencia de la API con aprobación de Francisco; se importa solo en el primer reporte.
+- 2026-12-13 · `feat/inventory-rls`. **Hechos verificados:**
+  - migración `infra/migrations/0004_inventory_rls.sql`: activa RLS en `inventory_assets`, `inventory_asset_entries` e `inventory_asset_exits` y retira los permisos de `anon`/`authenticated`;
+  - probada en local y aplicada en Supabase **Nexova-test** con autorización de Francisco;
+  - la API sigue leyendo y escribiendo el inventario (evidencia en `docs/evidence/inventory-rls/`).
+
+  Así queda resuelto el riesgo de RLS desactivado que se anotó en la task 09.

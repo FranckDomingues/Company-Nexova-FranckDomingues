@@ -1,0 +1,10 @@
+applying 0004_inventory_rls.sql to Nexova-test (onnfoktgfezvwhxaamse) in one transaction
+0004_inventory_rls.sql: COMMIT ok
+--- 2nd run (idempotent)
+0004_inventory_rls.sql: COMMIT ok
+--- verification (read-only) on Nexova-test
+RLS ('inventory_asset_entries', True)
+RLS ('inventory_asset_exits', True)
+RLS ('inventory_assets', True)
+anon/authenticated grants left: 0
+anon SELECT privilege: False | anon sequence USAGE: False
