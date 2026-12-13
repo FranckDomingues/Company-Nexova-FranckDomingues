@@ -1,0 +1,8 @@
+target: Nexova-test (onnfoktgfezvwhxaamse), read-only transaction
+telemetry_events total: 22
+event_type | office | programme_id | currency | rows | distinct eventId | first | last | sum total_cost_minor
+inbound_order_created | valencia | liderazgo-basico | EUR | 1 | 1 | 2026-12-13 | 2026-12-13 | 6250
+outbound_order_created | valencia | liderazgo-basico | EUR | 1 | 1 | 2026-12-13 | 2026-12-13 | None
+stock_threshold_triggered | valencia | liderazgo-basico | EUR | 1 | 1 | 2026-12-13 | 2026-12-13 | None
+assets with programme_id: (1, 16)
+schema reporting exists: False
