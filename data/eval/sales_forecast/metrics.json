@@ -1,0 +1,131 @@
+{
+  "dataset": {
+    "file": "data/raw/nexova_sales.csv",
+    "rows": 120,
+    "consolidated_months": 120,
+    "months_missing": 0,
+    "revenue_imputed": 0,
+    "contracts_imputed": 0,
+    "range": [
+      "2016-01-01",
+      "2025-12-01"
+    ]
+  },
+  "split": {
+    "train": [
+      "2016-01-01",
+      "2023-12-01",
+      96
+    ],
+    "train_rows_with_full_history": 83,
+    "test": [
+      "2024-01-01",
+      "2025-12-01",
+      24
+    ]
+  },
+  "model": {
+    "algorithm": "RandomForestRegressor",
+    "n_estimators": 500,
+    "min_samples_leaf": 2,
+    "random_state": 42,
+    "scaler": "StandardScaler (fit on train)",
+    "target_variant": "ratio_to_lag_12",
+    "features": [
+      "lag_1",
+      "lag_2",
+      "lag_12",
+      "rolling_mean_3",
+      "rolling_std_3",
+      "rolling_mean_12",
+      "month_sin",
+      "month_cos",
+      "quarter",
+      "is_august",
+      "is_jan_feb",
+      "yoy_growth_1",
+      "contracts_lag_1"
+    ],
+    "cv_mse_by_variant_train_only": {
+      "level": 4085188583.49,
+      "ratio_to_lag_12": 3027737429.79
+    }
+  },
+  "test_metrics": {
+    "mse_usd2": 1387792584.77,
+    "rmse_usd": 37253.09,
+    "rmse_pct_of_mean_month": 3.88,
+    "mse_pct_of_mean_month_squared": 0.1508,
+    "mean_month_usd": 959363.25,
+    "psi_train_vs_test_revenue": 4.5394,
+    "psi_train_vs_test_seasonal_ratio": 0.0219,
+    "psi_actual_vs_predicted_test": 0.1387,
+    "gini": 0.8309,
+    "k2_score_dagostino": 1.9386,
+    "k2_p_value": 0.3794,
+    "r2": 0.814,
+    "mape_pct": 3.25,
+    "mean_error_usd": -731.82,
+    "coverage_tree_p10_p90_pct": 83.3,
+    "coverage_cv_band_90_pct": 100.0,
+    "cv_band_half_width_pct": 10.73
+  },
+  "baselines_on_test": {
+    "seasonal_naive_lag_12": {
+      "mse_usd2": 3190168976.25,
+      "rmse_pct_of_mean_month": 5.89,
+      "gini": 0.7968
+    },
+    "recursive_24_months": {
+      "mse_usd2": 3437812823.81,
+      "rmse_pct_of_mean_month": 6.11,
+      "gini": 0.8572
+    }
+  },
+  "decomposition_train": {
+    "seasonal_factor_by_month": {
+      "1": 1.1975,
+      "2": 1.1898,
+      "3": 0.9932,
+      "4": 1.011,
+      "5": 0.9897,
+      "6": 0.9744,
+      "7": 0.9962,
+      "8": 0.7781,
+      "9": 0.9681,
+      "10": 0.9757,
+      "11": 0.9773,
+      "12": 0.949
+    },
+    "august_vs_average_pct": -22.2,
+    "jan_feb_vs_average_pct": 19.4,
+    "other_months_range_pct": [
+      -5.1,
+      1.1
+    ],
+    "annual_growth_pct_train": {
+      "2017": 6.91,
+      "2018": 0.67,
+      "2019": 6.79,
+      "2020": 1.34,
+      "2021": 7.35,
+      "2022": 0.5,
+      "2023": 7.23
+    }
+  },
+  "feature_importance": {
+    "yoy_growth_1": 0.2603,
+    "lag_12": 0.1387,
+    "rolling_std_3": 0.1267,
+    "rolling_mean_12": 0.0907,
+    "month_cos": 0.0792,
+    "contracts_lag_1": 0.0681,
+    "rolling_mean_3": 0.0678,
+    "lag_2": 0.0588,
+    "lag_1": 0.0535,
+    "month_sin": 0.0355,
+    "quarter": 0.016,
+    "is_jan_feb": 0.003,
+    "is_august": 0.0016
+  }
+}

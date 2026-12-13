@@ -1,0 +1,2 @@
+# Official course dataset: keep its bytes (CRLF) so its sha256 matches the source
+data/raw/nexova_sales.csv -text -whitespace
