@@ -9,13 +9,15 @@
  * Unauthenticated endpoints (POST /auth/login, POST /users) are owned by NexovaAuth and never reach this
  * client, so a failed login cannot trigger the session-expiry redirect.
  */
+import { reportApiFailure } from '../services/instrumentation.js';
 /** Status 0 means the request never reached the API (network/CORS failure). */
 export class ApiError extends Error {
-    constructor(status, message, fieldErrors = {}) {
+    constructor(status, message, fieldErrors = {}, payload = null) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.fieldErrors = fieldErrors;
+        this.payload = payload;
     }
 }
 export const STATUS_MESSAGES = {
@@ -23,6 +25,7 @@ export const STATUS_MESSAGES = {
     401: 'Tu sesión no es válida o ha caducado. Inicia sesión de nuevo.',
     403: 'No tienes permisos para realizar esta acción.',
     404: 'El recurso solicitado no existe.',
+    405: 'Operación no permitida.',
     409: 'El registro ya existe.',
     422: 'Revisa los datos del formulario.',
     500: 'Error interno del servidor de inventario. Inténtalo de nuevo más tarde.',
@@ -44,7 +47,7 @@ export async function parseErrorResponse(response) {
     }
     const detail = payload !== null && typeof payload === 'object' ? payload.detail : undefined;
     if (typeof detail === 'string' && detail.trim()) {
-        return new ApiError(status, detail);
+        return new ApiError(status, detail, {}, payload);
     }
     if (Array.isArray(detail)) {
         const fieldErrors = {};
@@ -57,13 +60,14 @@ export async function parseErrorResponse(response) {
                 fieldErrors[field] = msg;
             messages.push(field ? `${field}: ${msg}` : msg);
         }
-        return new ApiError(status, messages.length ? messages.join('; ') : fallbackMessage(status), fieldErrors);
+        return new ApiError(status, messages.length ? messages.join('; ') : fallbackMessage(status), fieldErrors, payload);
     }
-    return new ApiError(status, fallbackMessage(status));
+    return new ApiError(status, fallbackMessage(status), {}, payload);
 }
 export function createApiClient(options) {
     const fetcher = options.fetcher ?? ((input, init) => fetch(input, init));
     const base = options.apiBase.replace(/\/+$/, '');
+    const reportFailure = options.onRequestFailed ?? reportApiFailure;
     async function request(method, path, body) {
         const authorization = options.getAuthorizationHeader();
         if (!authorization) {
@@ -74,6 +78,7 @@ export function createApiClient(options) {
         if (body !== undefined)
             headers['Content-Type'] = 'application/json';
         let response;
+        const started = Date.now();
         try {
             response = await fetcher(`${base}${path}`, {
                 method,
@@ -82,9 +87,12 @@ export function createApiClient(options) {
             });
         }
         catch {
+            reportFailure(method, path, 0, Date.now() - started);
             throw new ApiError(0, 'No se pudo conectar con la API de inventario. Comprueba tu conexión e inténtalo de nuevo.');
         }
         if (!response.ok) {
+            if (response.status >= 500)
+                reportFailure(method, path, response.status, Date.now() - started);
             const error = await parseErrorResponse(response);
             if (response.status === 401)
                 options.onUnauthorized?.(authorization);

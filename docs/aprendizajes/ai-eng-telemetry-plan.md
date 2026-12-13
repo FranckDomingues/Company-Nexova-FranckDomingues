@@ -20,7 +20,7 @@
 - **Conceptos clave:**
   - *Regla de oro:* sin hipótesis y decisión no hay evento. Por eso se descartaron `stock_depleted` (pasó a ser `is_depleted`), `product_viewed` y `user_profile_updated`.
   - *Allowlist cerrado:* se construye `properties` desde la lista, nunca desde `model_dump()`. Ejemplo: `assigned_to` (nombre del destinatario) jamás sale; se usa `recipient_type`.
-  - *Seudonimización:* `userId` = HMAC estable calculado en la API. `account_key`/`client_ip_key` de `user_login_failed` usan una clave diaria para contar intentos sin identificar a nadie.
+  - *Seudonimización (revisado en la 08):* el plan proponía `userId` = HMAC; la decisión final fue usar el id interno `user_uuid` (no es PII), y el validador lo comprueba. Texto original: `userId` = HMAC estable calculado en la API. `account_key`/`client_ip_key` de `user_login_failed` usan una clave diaria para contar intentos sin identificar a nadie.
   - *Stream vs. batch por urgencia:* ¿alguien tiene que actuar mientras pasa? Ejemplos: material agotado, sobrecoste, ataque, caída.
   - *Throttle por agregación:* `api_latency_recorded` es un agregado de 60 s por ruta, no un evento por petición, porque el VPS tiene 957 MB.
   - *Telemetría ≠ auditoría:* el stock se calcula con las tablas de órdenes, nunca con eventos.

@@ -28,6 +28,7 @@ ROUTER_MODULES = (
     "app.routes.inventory",
     "app.api.routes.incidents",
     "app.incidents.router",
+    "app.telemetry.router",
 )
 SENSITIVE_FIELDS = {"password", "hashed_password", "new_password", "current_password", "token", "token_hash"}
 
@@ -72,7 +73,7 @@ def bearer(client, email="person@example.com", role=None):
 
 def test_every_route_declares_response_model_in_its_decorator():
     routes = list(all_routes())
-    assert len(routes) == 31
+    assert len(routes) == 34
     for route in routes:
         source = inspect.getsource(route.endpoint)
         decorator = source[: source.index("def ")]
@@ -133,6 +134,7 @@ def test_unauthenticated_auth_flows_do_not_echo_email(client):
 def test_auth_me_returns_own_email_and_flat_profile(client):
     headers = bearer(client)
     me = client.get("/auth/me", headers=headers).json()
+    assert set(me.pop("user_uuid")) <= set("0123456789abcdef-")
     assert me == {"email": "person@example.com", "role": "user", "profile": {"name": "Ada", "phone": None, "address": None}}
     assert client.get("/profiles/me", headers=headers).json() == {"name": "Ada", "phone": None, "address": None}
     updated = client.put("/profiles/me", headers=headers, json={"name": "Ada L.", "phone": "1", "address": None})

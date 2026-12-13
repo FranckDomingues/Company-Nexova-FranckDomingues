@@ -1,0 +1,80 @@
+# python3 scripts/seed_telemetry_briefing.py --reset  (local PostgreSQL 16 in Docker, 127.0.0.1:55432; never Supabase)
+IN  BRF-VLC-CERT-VB2B  +20    1250 EUR stock→20
+IN  BRF-MIA-CERT-VB2B  +15    1400 USD stock→15
+IN  BRF-VLC-KIT-LID    +12    2200 EUR stock→12
+IN  BRF-MIA-KIT-LID    +10    2600 USD stock→10
+IN  BRF-VLC-MAN-SOP    +30     450 EUR stock→30
+IN  BRF-MIA-CRED       +25     300 USD stock→25
+IN  BRF-MIA-LAP        +6    65000 USD stock→6
+IN  BRF-VLC-CERT-VB2B  +10    1250 EUR stock→30
+OUT BRF-VLC-CERT-VB2B  -8   client        stock 30→22 (min 5)
+OUT BRF-MIA-CERT-VB2B  -5   candidate     stock 15→10 (min 5)
+OUT BRF-VLC-KIT-LID    -4   consultant    stock 12→8 (min 4)
+OUT BRF-MIA-CRED       -9   support_agent stock 25→16 (min 10)
+IN  BRF-VLC-CERT-VB2B  +10    1250 EUR stock→32
+OUT BRF-VLC-MAN-SOP    -10  support_agent stock 30→20 (min 6)
+OUT BRF-MIA-LAP        -2   support_agent stock 6→4 (min 3)
+OUT BRF-VLC-CERT-VB2B  -12  candidate     stock 32→20 (min 5)
+IN  BRF-MIA-KIT-LID    +5     2600 USD stock→15
+IN  BRF-VLC-CERT-VB2B  +5     1450 EUR stock→25  ⚠ kit_cost_variance_detected +16.0%
+OUT BRF-VLC-CERT-VB2B  -19  client        stock 25→6 (min 5)
+OUT BRF-VLC-CERT-VB2B  -2   consultant    stock 6→4 (min 5)  ⚠ stock_threshold_triggered
+OUT BRF-MIA-CRED       -7   support_agent stock 16→9 (min 10)  ⚠ stock_threshold_triggered
+OUT BRF-MIA-KIT-LID    -6   client        stock 15→9 (min 4)
+OUT BRF-VLC-KIT-LID    -3   candidate     stock 8→5 (min 4)
+OUT BRF-MIA-CERT-VB2B  -3   candidate     stock 10→7 (min 5)
+OUT BRF-VLC-MAN-SOP    -8   support_agent stock 20→12 (min 6)
+IN  BRF-MIA-CERT-VB2B  +8     1420 USD stock→15
+IN  BRF-MIA-LAP        +2    66000 USD stock→6
+IN  BRF-VLC-KIT-LID    +6     2250 EUR stock→11
+{
+  "products": 7,
+  "categories": [
+    "certification",
+    "onboarding_equipment",
+    "training_kit"
+  ],
+  "programmes": [
+    "liderazgo-basico",
+    "onboarding-soporte",
+    "ventas-b2b"
+  ],
+  "inbound_orders": {
+    "total": 14,
+    "Valencia": 7,
+    "Miami": 7
+  },
+  "outbound_orders": {
+    "total": 14,
+    "Valencia": 8,
+    "Miami": 6
+  },
+  "stock_threshold_triggered": [
+    {
+      "sku": "BRF-VLC-CERT-VB2B",
+      "order_id": 10,
+      "stock_before": 6,
+      "stock_after": 4,
+      "threshold": 5
+    },
+    {
+      "sku": "BRF-MIA-CRED",
+      "order_id": 11,
+      "stock_before": 16,
+      "stock_after": 9,
+      "threshold": 10
+    }
+  ],
+  "kit_cost_variance_detected": [
+    {
+      "sku": "BRF-VLC-CERT-VB2B",
+      "order_id": 12,
+      "baseline_unit_cost_minor": 1250,
+      "baseline_sample_size": 3,
+      "variance_pct": 16.0,
+      "threshold_pct": 10.0,
+      "direction": "increase"
+    }
+  ]
+}
+BRIEFING §5 SEED OK

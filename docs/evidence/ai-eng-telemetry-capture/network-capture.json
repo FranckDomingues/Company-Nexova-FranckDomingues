@@ -1,0 +1,338 @@
+{
+  "web": "http://127.0.0.1:5566",
+  "steps": [
+    "seed ok: BRF-VLC-CERT-VB2B stock 4; BRF-VLC-MAN-SOP stock 12 (min 6)",
+    "login → /backoffice/inventory/products",
+    "Ajustar stock → HTTP 405 shown to the operator",
+    "Entrada +3 at 15,00 EUR (median 12,50) registered",
+    "Salida −7 of BRF-VLC-MAN-SOP: 12 → 5 (min 6)"
+  ],
+  "exceptions": [],
+  "requests": [
+    {
+      "requestId": "62118.45",
+      "url": "http://127.0.0.1:5566/telemetry/events",
+      "method": "POST",
+      "type": "Fetch",
+      "initiator": "script",
+      "startedAt": 1797130398.500532,
+      "requestHeaders": {
+        "sec-ch-ua-platform": "\"macOS\"",
+        "Referer": "",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "sec-ch-ua": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\"",
+        "Content-Type": "application/json",
+        "sec-ch-ua-mobile": "?0"
+      },
+      "status": 200,
+      "responseHeaders": {
+        "Connection": "keep-alive",
+        "access-control-allow-origin": "http://127.0.0.1:5566",
+        "content-length": "15",
+        "Keep-Alive": "timeout=5",
+        "date": "Sun, 13 Dec 2026 02:53:18 GMT",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "server": "uvicorn"
+      },
+      "timing": {
+        "requestTime": 1493364.044721,
+        "proxyStart": -1,
+        "proxyEnd": -1,
+        "dnsStart": 0.112,
+        "dnsEnd": 0.118,
+        "connectStart": 0.118,
+        "connectEnd": 0.265,
+        "sslStart": -1,
+        "sslEnd": -1,
+        "workerStart": -1,
+        "workerReady": -1,
+        "workerFetchStart": -1,
+        "workerRespondWithSettled": -1,
+        "sendStart": 0.302,
+        "sendEnd": 0.335,
+        "pushStart": 0,
+        "pushEnd": 0,
+        "receiveHeadersStart": 5.072,
+        "receiveHeadersEnd": 5.111
+      },
+      "finished": true,
+      "events": [
+        {
+          "eventId": "3206bba5-35a4-490c-8237-855e64e36240",
+          "timestamp": "2026-12-13T02:53:08.497Z",
+          "sessionId": "df5f4315-e176-4d35-a5ed-70f429144649",
+          "userId": null,
+          "event_type": "page_viewed",
+          "schemaVersion": "1.0.0",
+          "requestId": "00149f14-5673-455f-b46c-f23bc8e97dfb",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "route_section": "login",
+            "previous_section": null,
+            "ui_language": "es",
+            "viewport_class": "desktop"
+          }
+        },
+        {
+          "eventId": "6559984f-017a-422c-b3d4-7bf6cfa0d577",
+          "timestamp": "2026-12-13T02:53:08.501Z",
+          "sessionId": "df5f4315-e176-4d35-a5ed-70f429144649",
+          "userId": null,
+          "event_type": "page_load_measured",
+          "schemaVersion": "1.0.0",
+          "requestId": "2c0357f1-3e6b-484c-9bec-2ebc863df5be",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "route_section": "login",
+            "ttfb_ms": 3,
+            "dom_content_loaded_ms": 33,
+            "load_ms": 36,
+            "js_request_count": 22,
+            "js_transfer_kb": 110,
+            "navigation_type": "navigate"
+          }
+        },
+        {
+          "eventId": "409c4f05-4b16-44d9-bd82-c0925742ebec",
+          "timestamp": "2026-12-13T02:53:08.769Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "page_viewed",
+          "schemaVersion": "1.0.0",
+          "requestId": "1e30e56a-aab9-4eb7-835a-098d7e1f5307",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "route_section": "products",
+            "previous_section": "login",
+            "ui_language": "es",
+            "viewport_class": "desktop"
+          }
+        },
+        {
+          "eventId": "7d315a72-890d-4b49-9150-42a298cf43b9",
+          "timestamp": "2026-12-13T02:53:08.821Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "direct_stock_edit_rejected",
+          "schemaVersion": "1.0.0",
+          "requestId": "436ac1f1-b136-4dc7-8319-e308ec98c785",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "office": "valencia",
+            "product_id": 9,
+            "product_category": "training_kit",
+            "programme_id": "onboarding-soporte",
+            "quantity": 62,
+            "currency": "EUR",
+            "target_resolved": true,
+            "http_method": "PATCH",
+            "route_template": "/inventory/products/{asset_id}",
+            "attempted_fields": [
+              "current_stock"
+            ],
+            "rejection_status": 405,
+            "user_role": "user"
+          }
+        },
+        {
+          "eventId": "4a347aa0-e280-4202-be95-93a8f85f6a2f",
+          "timestamp": "2026-12-13T02:53:08.918Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "page_viewed",
+          "schemaVersion": "1.0.0",
+          "requestId": "050441b4-25c4-4ae6-a0bd-536c9190450c",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "route_section": "inbound_order",
+            "previous_section": "products",
+            "ui_language": "es",
+            "viewport_class": "desktop"
+          }
+        },
+        {
+          "eventId": "4d7f5de7-6044-4790-a999-bb8498d81489",
+          "timestamp": "2026-12-13T02:53:09.028Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "order_form_started",
+          "schemaVersion": "1.0.0",
+          "requestId": "b1322621-372a-4110-8df2-0c3d5f6a9be7",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "form": "inbound_order",
+            "ui_language": "es"
+          }
+        },
+        {
+          "eventId": "74bda7d1-7a93-43bf-b927-35e7f385bf39",
+          "timestamp": "2026-12-13T02:53:09.057Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "inbound_order_created",
+          "schemaVersion": "1.0.0",
+          "requestId": "0d8ab6a3-1089-44b2-9c07-89a130cc07dd",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "office": "valencia",
+            "product_id": 5,
+            "product_category": "certification",
+            "programme_id": "ventas-b2b",
+            "quantity": 3,
+            "currency": "EUR",
+            "order_id": 16,
+            "supplier_id": 1,
+            "unit_cost_minor": 1500,
+            "total_cost_minor": 4500,
+            "stock_after": 7
+          }
+        },
+        {
+          "eventId": "13955024-fb18-4c3a-890c-19082885497b",
+          "timestamp": "2026-12-13T02:53:09.057Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "kit_cost_variance_detected",
+          "schemaVersion": "1.0.0",
+          "requestId": "76db03df-720a-4c4f-9e55-48742270605b",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "office": "valencia",
+            "product_id": 5,
+            "product_category": "certification",
+            "programme_id": "ventas-b2b",
+            "quantity": 3,
+            "currency": "EUR",
+            "order_id": 16,
+            "supplier_id": 1,
+            "unit_cost_minor": 1500,
+            "baseline_unit_cost_minor": 1250,
+            "baseline_sample_size": 4,
+            "variance_pct": 20,
+            "threshold_pct": 10,
+            "direction": "increase"
+          }
+        },
+        {
+          "eventId": "5890abc7-3cb3-4388-9977-6f65b0dcea60",
+          "timestamp": "2026-12-13T02:53:09.134Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "page_viewed",
+          "schemaVersion": "1.0.0",
+          "requestId": "924b3153-01ba-4a59-b8af-62422dbc565a",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "route_section": "products",
+            "previous_section": "inbound_order",
+            "ui_language": "es",
+            "viewport_class": "desktop"
+          }
+        },
+        {
+          "eventId": "b35a2514-5339-4602-945f-ea75a8115753",
+          "timestamp": "2026-12-13T02:53:09.242Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "page_viewed",
+          "schemaVersion": "1.0.0",
+          "requestId": "4b265809-dd37-4856-8039-1cf58d118f1c",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "route_section": "outbound_order",
+            "previous_section": "products",
+            "ui_language": "es",
+            "viewport_class": "desktop"
+          }
+        },
+        {
+          "eventId": "5a03d719-14d0-4ddd-9dc7-68e49e5acc5f",
+          "timestamp": "2026-12-13T02:53:09.254Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "order_form_started",
+          "schemaVersion": "1.0.0",
+          "requestId": "c4ffe036-5ea5-4245-90fe-c4205d54b9e1",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "form": "outbound_order",
+            "ui_language": "es"
+          }
+        },
+        {
+          "eventId": "58a5b402-66cb-4edf-aef9-a68ae31f9c3f",
+          "timestamp": "2026-12-13T02:53:09.277Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "outbound_order_created",
+          "schemaVersion": "1.0.0",
+          "requestId": "00ad19a9-2140-4a3c-80a8-9c15c82d5e72",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "office": "valencia",
+            "product_id": 9,
+            "product_category": "training_kit",
+            "programme_id": "onboarding-soporte",
+            "quantity": 7,
+            "currency": "EUR",
+            "order_id": 16,
+            "recipient_type": "support_agent",
+            "exit_type": "consumption",
+            "stock_after": 5
+          }
+        },
+        {
+          "eventId": "8254a122-1b55-4c79-8bd7-ff23b4ec6035",
+          "timestamp": "2026-12-13T02:53:09.277Z",
+          "sessionId": "eff79fbd-a6b5-46de-8aee-53dce1da6a28",
+          "userId": "7c326143-4b42-4d04-993b-d56aadd605ed",
+          "event_type": "stock_threshold_triggered",
+          "schemaVersion": "1.0.0",
+          "requestId": "73455bdf-8d5c-4faa-a723-fc9fa5bb15d8",
+          "source": "backoffice_web",
+          "environment": "development",
+          "appVersion": "dev",
+          "properties": {
+            "office": "valencia",
+            "product_id": 9,
+            "product_category": "training_kit",
+            "programme_id": "onboarding-soporte",
+            "quantity": 7,
+            "currency": "EUR",
+            "trigger_reason": "outbound_order",
+            "trigger_order_id": 16,
+            "stock_before": 12,
+            "stock_after": 5,
+            "threshold": 6,
+            "is_depleted": false
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -43,13 +43,14 @@ def _assert_seed_database_is_approved() -> None:
             "Inventory seed requires an explicitly allowlisted isolated Supabase development host, user, and database"
         )
 
+# Categories and programmes follow the telemetry BRIEFING (migration 0002).
 ASSETS = [
-    ("Portátil 14\" Business", "NXV-IT-001", "hardware", "Valencia"),
-    ("Portátil 14\" Business", "NXV-IT-002", "hardware", "Miami"),
-    ("Ratón ergonómico", "NXV-PER-001", "peripherals", "Valencia"),
-    ("Hub USB-C", "NXV-PER-002", "peripherals", "Miami"),
-    ("Resma de papel A4", "NXV-OFF-001", "office_supplies", "Valencia"),
-    ("Cuaderno de formación en liderazgo", "NXV-TRN-001", "training_materials", "Valencia"),
+    ("Portátil 14\" Business", "NXV-IT-001", "onboarding_equipment", "Valencia", "onboarding-soporte"),
+    ("Portátil 14\" Business", "NXV-IT-002", "onboarding_equipment", "Miami", "onboarding-soporte"),
+    ("Ratón ergonómico", "NXV-PER-001", "onboarding_equipment", "Valencia", "onboarding-soporte"),
+    ("Hub USB-C", "NXV-PER-002", "onboarding_equipment", "Miami", "onboarding-soporte"),
+    ("Resma de papel A4", "NXV-OFF-001", "onboarding_equipment", "Valencia", "onboarding-soporte"),
+    ("Cuaderno de formación en liderazgo", "NXV-TRN-001", "training_kit", "Valencia", "liderazgo-basico"),
 ]
 ENTRIES = [
     ("NXV-IT-001", 10, "TechDistrib Valencia S.L."),
@@ -58,17 +59,17 @@ ENTRIES = [
     ("NXV-IT-002", 8, "TechDistrib Miami"),
 ]
 EXITS = [
-    ("NXV-IT-001", 2, "allocation", "Employee 1"),
-    ("NXV-IT-001", 1, "consumption", None),
-    ("NXV-PER-001", 3, "allocation", "Employee 2"),
+    ("NXV-IT-001", 2, "allocation", "Employee 1", "support_agent"),
+    ("NXV-IT-001", 1, "consumption", None, "consultant"),
+    ("NXV-PER-001", 3, "allocation", "Employee 2", "support_agent"),
 ]
 
 
 @dataclass(frozen=True)
 class SeedCatalog:
-    assets: list[tuple[str, str, str, str]]
+    assets: list[tuple[str, str, str, str, str]]
     entries: list[tuple[str, int, str]]
-    exits: list[tuple[str, int, str, str | None]]
+    exits: list[tuple[str, int, str, str | None, str]]
 
 
 CANONICAL_CATALOG = SeedCatalog(ASSETS, ENTRIES, EXITS)
@@ -98,9 +99,9 @@ def _persistent_seed_owner_uuid() -> str:
 def apply_seed_catalog(db: Session, catalog: SeedCatalog, user_uuid: str) -> dict[str, int]:
     """Idempotently add the catalog's rows inside the caller's transaction (no commit)."""
     counts = {"assets": 0, "entries": 0, "exits": 0}
-    for name, sku, category, office in catalog.assets:
+    for name, sku, category, office, programme_id in catalog.assets:
         if db.exec(select(Asset).where(Asset.sku == sku)).first() is None:
-            db.add(Asset(name=name, sku=sku, category=category, office=office))
+            db.add(Asset(name=name, sku=sku, category=category, office=office, programme_id=programme_id))
             db.flush()
             counts["assets"] += 1
     skus = [a[1] for a in catalog.assets]
@@ -112,14 +113,14 @@ def apply_seed_catalog(db: Session, catalog: SeedCatalog, user_uuid: str) -> dic
         if not exists:
             db.add(AssetEntry(asset_id=asset.id, quantity=qty, supplier=supplier, office=asset.office, user_uuid=user_uuid))
             counts["entries"] += 1
-    for sku, qty, kind, assigned in catalog.exits:
+    for sku, qty, kind, assigned, recipient in catalog.exits:
         asset = asset_by_sku[sku]
         exists = db.exec(select(AssetExit).where(AssetExit.asset_id == asset.id, AssetExit.quantity == qty,
                                  AssetExit.exit_type == kind, AssetExit.assigned_to == assigned,
                                  AssetExit.office == asset.office)).first()
         if not exists:
             db.add(AssetExit(asset_id=asset.id, quantity=qty, exit_type=kind, assigned_to=assigned,
-                             office=asset.office, user_uuid=user_uuid))
+                             recipient_type=recipient, office=asset.office, user_uuid=user_uuid))
             counts["exits"] += 1
     db.flush()
     return counts

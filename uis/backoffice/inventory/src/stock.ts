@@ -12,9 +12,10 @@ export const LOW_STOCK_THRESHOLD = 5;
 
 export type StockLevel = 'out' | 'low' | 'ok';
 
-export function stockLevel(currentStock: number): StockLevel {
+/** `threshold` is the product's `min_stock` from the API (LOW_STOCK_THRESHOLD is the default). */
+export function stockLevel(currentStock: number, threshold: number = LOW_STOCK_THRESHOLD): StockLevel {
   if (currentStock <= 0) return 'out';
-  if (currentStock <= LOW_STOCK_THRESHOLD) return 'low';
+  if (currentStock <= threshold) return 'low';
   return 'ok';
 }
 

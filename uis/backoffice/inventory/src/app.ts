@@ -4,6 +4,8 @@ import type { AccountApi } from './lib/account.js';
 import type { InventoryApi } from './lib/inventory.js';
 import type { AuthSession, NexovaAuthModule } from './lib/session.js';
 import { lazyView } from './lazy.js';
+import { abandonActiveForms, currentSection, hasUnsavedForm, trackPageView } from './services/instrumentation.js';
+import { telemetrySession, track } from './services/telemetry.js';
 import { renderLogin } from './views/login.js';
 import { renderProducts } from './views/products.js';
 import { renderForgotPassword } from './views/forgot-password.js';
@@ -17,11 +19,11 @@ export const PROTECTED_ROUTES: Record<string, Route> = {
   [PATHS.products]: { view: renderProducts, title: 'Activos · Inventario' },
   // Lazy (CACHING_REPORT.md): write forms, history and account pages are secondary flows reached from the
   // products landing page; they are not downloaded on the login page or on the first private view.
-  [PATHS.inbound]: { view: lazyView(() => import('./views/inbound.js').then(m => m.renderInbound)), title: 'Entrada de activos · Inventario' },
-  [PATHS.outbound]: { view: lazyView(() => import('./views/outbound.js').then(m => m.renderOutbound)), title: 'Salida de activos · Inventario' },
-  [PATHS.orders]: { view: lazyView(() => import('./views/history.js').then(m => m.renderHistory)), title: 'Historial de órdenes · Inventario' },
-  [PATHS.profile]: { view: lazyView(() => import('./views/profile.js').then(m => m.renderProfile)), title: 'Mi perfil' },
-  [PATHS.changePassword]: { view: lazyView(() => import('./views/change-password.js').then(m => m.renderChangePassword)), title: 'Cambiar contraseña' },
+  [PATHS.inbound]: { view: lazyView(() => import('./views/inbound.js').then(m => m.renderInbound), 'inbound_order'), title: 'Entrada de activos · Inventario' },
+  [PATHS.outbound]: { view: lazyView(() => import('./views/outbound.js').then(m => m.renderOutbound), 'outbound_order'), title: 'Salida de activos · Inventario' },
+  [PATHS.orders]: { view: lazyView(() => import('./views/history.js').then(m => m.renderHistory), 'order_history'), title: 'Historial de órdenes · Inventario' },
+  [PATHS.profile]: { view: lazyView(() => import('./views/profile.js').then(m => m.renderProfile), 'profile'), title: 'Mi perfil' },
+  [PATHS.changePassword]: { view: lazyView(() => import('./views/change-password.js').then(m => m.renderChangePassword), 'change_password'), title: 'Cambiar contraseña' },
 };
 
 /** Guest-only views: an already valid session is sent on to its destination instead. */
@@ -67,6 +69,23 @@ export interface AppDeps {
 
 type Verification = { state: 'valid' } | { state: 'invalid' } | { state: 'error'; message: string };
 
+/** `exp` of a JWT read without verifying it, only to tell an expired token from a rejected one. */
+export function tokenExpired(authorization: string | null, nowMs: number = Date.now()): boolean {
+  const payload = authorization?.replace(/^Bearer\s+/i, '').split('.')[1];
+  if (!payload) return false;
+  try {
+    const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown };
+    return typeof json.exp === 'number' && json.exp * 1000 <= nowMs;
+  } catch {
+    return false;
+  }
+}
+
+function sessionSeconds(): number {
+  const started = telemetrySession()?.startedAt;
+  return started ? Math.max(0, Math.round((Date.now() - started) / 1000)) : 0;
+}
+
 export function createApp(deps: AppDeps) {
   const { root, win, session } = deps;
   const assign = deps.assign ?? ((url: string) => win.location.assign(url));
@@ -103,7 +122,17 @@ export function createApp(deps: AppDeps) {
   function handleUnauthorized(rejectedAuthorization: string | null = null): Promise<void> {
     const current = session.getAuthorizationHeader();
     if (rejectedAuthorization && current && rejectedAuthorization !== current) return Promise.resolve();
+    if (current) trackSessionExpired(current);
     return redirectToLogin('session');
+  }
+
+  /** session_expired, sent before the session is cleared (userId is still known). */
+  function trackSessionExpired(authorization: string): void {
+    track('session_expired', {
+      reason: tokenExpired(authorization) ? 'token_expired' : 'token_invalid', session_age_s: sessionSeconds(),
+      route_section: currentSection(), had_unsaved_form: hasUnsavedForm(),
+    });
+    abandonActiveForms('session_expired');
   }
 
   function updateChrome(path: string, authenticated: boolean): void {
@@ -152,12 +181,14 @@ export function createApp(deps: AppDeps) {
     const seq = ++renderSeq;
     const path = currentPath();
     const params = new URLSearchParams(win.location.search);
+    abandonActiveForms('navigated_away');
 
     const open = PUBLIC_ROUTES[path];
     if (open) {
       updateChrome(path, false);
       root.replaceChildren();
       win.document.title = `${open.title} · Nexova Backoffice`;
+      trackPageView(path, win);
       return open.view(context(params));
     }
 
@@ -173,6 +204,7 @@ export function createApp(deps: AppDeps) {
       }
       root.replaceChildren();
       win.document.title = `${guest.title} · Nexova Backoffice`;
+      trackPageView(path, win);
       return guest.view(context(params));
     }
 
@@ -189,13 +221,18 @@ export function createApp(deps: AppDeps) {
       showVerifying();
       const result = await verifySession();
       if (seq !== renderSeq) return;
-      if (result.state === 'invalid') return redirectToLogin('session');
+      if (result.state === 'invalid') {
+        track('session_expired', { reason: 'token_invalid', session_age_s: sessionSeconds(), route_section: currentSection(), had_unsaved_form: false });
+        return redirectToLogin('session');
+      }
       if (result.state === 'error') return showVerifyError(result.message);
     }
     updateChrome(path, true);
     root.replaceChildren();
     win.document.title = `${route.title} · Nexova Backoffice`;
-    if (seq === renderSeq) await route.view(context(params));
+    if (seq !== renderSeq) return;
+    trackPageView(path, win);
+    await route.view(context(params));
   }
 
   function context(params: URLSearchParams): ViewContext {
@@ -216,6 +253,8 @@ export function createApp(deps: AppDeps) {
     if (event.key === null || event.key === deps.auth.TOKEN_STORAGE_KEY) void render();
   };
   function onLogout(): void {
+    track('session_ended', { session_duration_s: sessionSeconds(), route_section: currentSection() });
+    abandonActiveForms('navigated_away');
     session.logout();
     void navigate(`${PATHS.login}?reason=logout`, { replace: true });
   }

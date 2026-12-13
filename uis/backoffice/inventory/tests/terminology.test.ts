@@ -2,7 +2,7 @@
 import { mountApp } from './helpers';
 
 const PAGES: [string, string[]][] = [
-  ['/backoffice/inventory/products', ['Activos en inventario', 'Activo / SKU', 'Categoría', 'Oficina', 'Stock actual', 'Registrar entrada', 'Registrar salida', 'Hardware', 'Periféricos', 'Material de oficina']],
+  ['/backoffice/inventory/products', ['Activos en inventario', 'Activo / SKU', 'Categoría', 'Oficina', 'Stock actual', 'Registrar entrada', 'Registrar salida', 'Equipo de incorporación', 'Kit de formación', 'Programa', 'Ajustar stock']],
   ['/backoffice/inventory/orders/inbound', ['Entrada de activos', 'Proveedor', 'Oficina receptora', 'Activo', 'unidades recibidas']],
   ['/backoffice/inventory/orders/outbound', ['Salida de activos', 'Asignación a empleado', 'Consumo', 'Empleado asignado', 'Tipo de salida', 'Stock disponible']],
   ['/backoffice/inventory/orders', ['Historial de órdenes', 'Activo / SKU', 'Cantidad', 'Fecha', 'Entrada', 'Salida', 'Registrado por (UUID)']],

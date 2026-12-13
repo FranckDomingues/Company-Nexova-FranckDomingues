@@ -36,6 +36,15 @@ export function parseQuantity(raw: string): { value?: number; error?: string } {
   return { value };
 }
 
+/** Parses a unit cost typed in the office currency ("12,50" or "12.50") into minor units (1250). */
+export function parseUnitCost(raw: string): { value?: number; error?: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { error: 'Introduce el costo unitario.' };
+  const match = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(trimmed);
+  if (!match) return { error: 'Usa un importe como 12,50 (máximo 2 decimales).' };
+  return { value: Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) };
+}
+
 export function banner(kind: 'success' | 'error', message: string): HTMLElement {
   return h('div', { role: kind === 'error' ? 'alert' : 'status', className: kind === 'error' ? UI.error : UI.success, dataset: { state: kind } }, message);
 }

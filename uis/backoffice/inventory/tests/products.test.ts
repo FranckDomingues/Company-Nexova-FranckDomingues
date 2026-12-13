@@ -10,19 +10,20 @@ describe('product inventory page', () => {
     expect(rows).toHaveLength(ASSETS.length);
     expect(rows[0].textContent).toContain('Portátil 14" Business');
     expect(rows[0].textContent).toContain('NXV-IT-001');
-    expect(rows[0].textContent).toContain('Hardware');
+    expect(rows[0].textContent).toContain('Equipo de incorporación');
+    expect(rows[0].textContent).toContain('onboarding-soporte');
     expect(rows[0].textContent).toContain('Valencia');
     expect(rows[0].querySelector('[data-current-stock]')!.textContent).toBe('12');
   });
 
   it('applies documented stock thresholds: 0 out, 1–5 low, >5 available', async () => {
-    expect([0, 1, LOW_STOCK_THRESHOLD, LOW_STOCK_THRESHOLD + 1, -1].map(stockLevel)).toEqual(['out', 'low', 'low', 'ok', 'out']);
+    expect([0, 1, LOW_STOCK_THRESHOLD, LOW_STOCK_THRESHOLD + 1, -1].map(n => stockLevel(n))).toEqual(['out', 'low', 'low', 'ok', 'out']);
     await mountApp('/backoffice/inventory/products');
     const levels = [...document.querySelectorAll('#product-rows tr')].map(r => (r as HTMLElement).dataset.stockLevel);
     expect(levels).toEqual(['ok', 'low', 'out']);
     const badges = [...document.querySelectorAll('[data-stock-level]')].filter(e => e.tagName === 'SPAN').map(e => e.textContent);
     expect(badges).toEqual(['Disponible', 'Stock bajo', 'Sin stock']);
-    expect(document.body.textContent).toContain(`1–${LOW_STOCK_THRESHOLD} unidades`);
+    expect(document.body.textContent).toContain(`stock mínimo del producto (${LOW_STOCK_THRESHOLD} por defecto)`);
   });
 
   it('inbound/outbound actions carry the selected product into the form', async () => {

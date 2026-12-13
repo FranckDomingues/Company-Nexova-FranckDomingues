@@ -2,7 +2,7 @@
 
 > Responde al RFI del equipo de gestión: qué datos capturar del sistema de inventario y del resto del backoffice, con qué estructura y con qué urgencia. Es un documento de diseño: **no instrumenta nada todavía**. La instrumentación es la siguiente tarea (captura de eventos).
 >
-> Entregables: este plan y [`event-schemas.json`](./event-schemas.json) (JSON Schema draft-07). Las fichas de eventos y los esquemas se escribieron desde una única especificación, y [`check_event_schemas.py`](./check_event_schemas.py) comprueba que siguen coincidiendo.
+> Entregables: este plan y [`event-schemas.json`](./event-schemas.json) (JSON Schema draft-07). Las fichas de eventos, el catálogo y los esquemas se generan desde una única especificación con [`build_telemetry_docs.py`](./build_telemetry_docs.py) (la narrativa vive en `telemetry-plan.template.md`), y [`check_event_schemas.py`](./check_event_schemas.py) comprueba que coinciden.
 
 ## 0. Resumen
 
@@ -55,17 +55,17 @@ Recorrido de un operador autenticado, desde que entra hasta que completa una ord
 | 2. Navegación | Abre Productos, Entradas, Salidas o Historial | `inventory/src/app.ts` (render de la ruta) | `page_viewed`, `page_load_measured`, `view_chunk_load_failed` |
 | 3. Empieza una orden | Primer campo tocado en el formulario | `views/inbound.ts`, `views/outbound.ts` | `order_form_started` |
 | 4. Validación en el navegador | El formulario bloquea el envío | `submit` de la vista | `form_validation_failed` |
-| 5a. Orden de entrada aceptada | `POST /inventory/orders/inbound` → 201 | `routes/inventory.py`, tras `commit()` | **`inbound_order_created`**, **`kit_cost_variance_detected`** (si aplica) |
-| 5b. Orden de entrada rechazada | 404 / 422 | `routes/inventory.py` + handler de validación | `inbound_order_rejected` |
-| 6a. Orden de salida aceptada | `POST /inventory/orders/outbound` → 201 | `routes/inventory.py`, tras `commit()` | **`outbound_order_created`**, **`stock_threshold_triggered`** (si cruza el mínimo) |
-| 6b. Orden de salida rechazada | 400 stock insuficiente / 404 / 422 | `routes/inventory.py` | `outbound_order_rejected` |
-| 7. Intento de editar el stock directamente | `PUT`/`PATCH /inventory/products/{asset_id}` o campo de stock en `POST /inventory/products` | handler de rechazo explícito (prerrequisito P8) | **`direct_stock_edit_rejected`** |
+| 5a. Orden de entrada aceptada | `POST /inventory/orders/inbound` → 201 (la respuesta trae `cost_variance`) | `views/inbound.ts`, `track()` tras el 201 | **`inbound_order_created`**, **`kit_cost_variance_detected`** (si `cost_variance` no es `null`) |
+| 5b. Orden de entrada rechazada | 404 / 422 | `views/inbound.ts`, `catch` del envío | `inbound_order_rejected` |
+| 6a. Orden de salida aceptada | `POST /inventory/orders/outbound` → 201 (la respuesta trae `threshold_crossed`) | `views/outbound.ts`, `track()` tras el 201 | **`outbound_order_created`**, **`stock_threshold_triggered`** (si `threshold_crossed`) |
+| 6b. Orden de salida rechazada | 400 stock insuficiente / 404 / 422 | `views/outbound.ts`, `catch` del envío | `outbound_order_rejected` |
+| 7. Intento de editar el stock directamente | Acción «Ajustar stock» en Activos → `PATCH /inventory/products/{asset_id}` → 405 `direct_stock_edit_rejected` | `views/products.ts`, `track()` al recibir el 405 | **`direct_stock_edit_rejected`** |
 | 8. Interrupciones | Token caducado o abandono | `app.ts` (`onUnauthorized`), `pagehide` | `session_expired`, `order_form_abandoned` |
 | Transversal | Latencia, 5xx y errores de JS | `main.py` (`timing_middleware`, handler 500), `lib/http.ts`, listener global | `api_latency_recorded`, `server_error_raised`, `api_request_failed`, `frontend_error_captured` |
 
 Puntos del flujo de inventario: **11** (pasos 2–8), por encima del mínimo de 5. Incluyen los tres casos que pide el enunciado: intento directo de modificar stock (paso 7), validaciones fallidas (pasos 4, 5b y 6b) y activación del umbral mínimo (paso 6a).
 
-**Orden de emisión dentro de una petición.** Los eventos de negocio se emiten **después** del `commit()` y en este orden: `*_order_created` → `kit_cost_variance_detected` → `stock_threshold_triggered`. Todos comparten el mismo `requestId`, así una orden y sus alertas se unen sin ambigüedad.
+**Quién detecta y quién emite.** La API es la que **detecta** las condiciones de negocio, porque es la única que conoce el histórico de costes y el stock real: devuelve `cost_variance` en la entrada, `threshold_crossed` en la salida y un 405 con `code: direct_stock_edit_rejected` ante una edición directa. El backoffice **emite** todos los eventos con `track()` del `TelemetryService` (`uis/backoffice/inventory/src/services/telemetry.ts`), en este orden: `*_order_created` → `kit_cost_variance_detected` / `stock_threshold_triggered`. Ningún componente llama a `fetch` para telemetría.
 
 ## 4. Catálogo completo
 
@@ -73,13 +73,13 @@ Cada fila completa la frase obligatoria. Si un evento no la completaba, se desca
 
 | # | `event_type` | Clasificación | Categoría | Fuente | Entrega | Frase de justificación |
 |---|---|---|---|---|---|---|
-| 1 | `inbound_order_created` | **obligatorio** | Negocio · inventario | `api` | batch | Capturamos `inbound_order_created` porque necesitamos saber cuánto material se produce o compra, para qué programa y con qué costo, lo que nos permite tomar la decisión de planificar la producción de material según la demanda esperada de matrículas (Elena). |
-| 2 | `outbound_order_created` | **obligatorio** | Negocio · inventario | `api` | batch | Capturamos `outbound_order_created` porque necesitamos saber qué programas consumen más material y a qué ritmo, lo que nos permite tomar la decisión de anticipar la reposición antes de una ola grande de matrículas (Elena). |
-| 3 | `stock_threshold_triggered` | **obligatorio** | Negocio · inventario | `api` | stream | Capturamos `stock_threshold_triggered` porque necesitamos saber con qué frecuencia un programa se queda sin material disponible, lo que nos permite tomar la decisión de ajustar el umbral mínimo o acelerar la reimpresión/reproducción de ese material. |
-| 4 | `direct_stock_edit_rejected` | **obligatorio** | Negocio · inventario | `api` | stream | Capturamos `direct_stock_edit_rejected` porque necesitamos saber si el personal intenta saltarse el control de trazabilidad del material, lo que nos permite tomar la decisión de reforzar la capacitación o los permisos en la oficina donde esto ocurre con más frecuencia (Patricia). |
-| 5 | `kit_cost_variance_detected` | **obligatorio** | Negocio · inventario | `api` | stream | Capturamos `kit_cost_variance_detected` porque necesitamos saber cuándo un proveedor de material sube precios de forma anómala, lo que nos permite tomar la decisión de alertar a Elena y a Laura para renegociar o buscar un proveedor alternativo. |
-| 6 | `inbound_order_rejected` | oportunidad identificada | Negocio · inventario | `api` | batch | Capturamos `inbound_order_rejected` porque necesitamos saber qué productos y qué campos acumulan más errores al registrar entradas, lo que nos permite tomar la decisión de corregir el formulario de entrada o los datos del catálogo que más fallan. |
-| 7 | `outbound_order_rejected` | oportunidad identificada | Negocio · inventario | `api` | batch | Capturamos `outbound_order_rejected` porque necesitamos saber cuánta demanda real queda sin atender por falta de stock y qué validaciones frenan a los operadores, lo que nos permite tomar la decisión de subir el mínimo de los productos con demanda insatisfecha y simplificar las validaciones que más fallan. |
+| 1 | `inbound_order_created` | **obligatorio** | Negocio · inventario | `backoffice_web` | batch | Capturamos `inbound_order_created` porque necesitamos saber cuánto material se produce o compra, para qué programa y con qué costo, lo que nos permite tomar la decisión de planificar la producción de material según la demanda esperada de matrículas (Elena). |
+| 2 | `outbound_order_created` | **obligatorio** | Negocio · inventario | `backoffice_web` | batch | Capturamos `outbound_order_created` porque necesitamos saber qué programas consumen más material y a qué ritmo, lo que nos permite tomar la decisión de anticipar la reposición antes de una ola grande de matrículas (Elena). |
+| 3 | `stock_threshold_triggered` | **obligatorio** | Negocio · inventario | `backoffice_web` | stream | Capturamos `stock_threshold_triggered` porque necesitamos saber con qué frecuencia un programa se queda sin material disponible, lo que nos permite tomar la decisión de ajustar el umbral mínimo o acelerar la reimpresión/reproducción de ese material. |
+| 4 | `direct_stock_edit_rejected` | **obligatorio** | Negocio · inventario | `backoffice_web` | stream | Capturamos `direct_stock_edit_rejected` porque necesitamos saber si el personal intenta saltarse el control de trazabilidad del material, lo que nos permite tomar la decisión de reforzar la capacitación o los permisos en la oficina donde esto ocurre con más frecuencia (Patricia). |
+| 5 | `kit_cost_variance_detected` | **obligatorio** | Negocio · inventario | `backoffice_web` | stream | Capturamos `kit_cost_variance_detected` porque necesitamos saber cuándo un proveedor de material sube precios de forma anómala, lo que nos permite tomar la decisión de alertar a Elena y a Laura para renegociar o buscar un proveedor alternativo. |
+| 6 | `inbound_order_rejected` | oportunidad identificada | Negocio · inventario | `backoffice_web` | batch | Capturamos `inbound_order_rejected` porque necesitamos saber qué productos y qué campos acumulan más errores al registrar entradas, lo que nos permite tomar la decisión de corregir el formulario de entrada o los datos del catálogo que más fallan. |
+| 7 | `outbound_order_rejected` | oportunidad identificada | Negocio · inventario | `backoffice_web` | batch | Capturamos `outbound_order_rejected` porque necesitamos saber cuánta demanda real queda sin atender por falta de stock y qué validaciones frenan a los operadores, lo que nos permite tomar la decisión de subir el mínimo de los productos con demanda insatisfecha y simplificar las validaciones que más fallan. |
 | 8 | `product_created` | oportunidad identificada | Negocio · inventario | `api` | batch | Capturamos `product_created` porque necesitamos saber cómo crece el catálogo de material por programa, categoría y oficina, lo que nos permite tomar la decisión de detectar programas sin material propio y productos duplicados entre oficinas antes de que fragmenten el stock. |
 | 9 | `product_create_rejected` | oportunidad identificada | Negocio · inventario | `api` | batch | Capturamos `product_create_rejected` porque necesitamos saber si los operadores dan de alta material que ya existe (SKU duplicado) o no entienden el formulario, lo que nos permite tomar la decisión de añadir búsqueda previa de SKU o reglas de nomenclatura por programa. |
 | 10 | `order_form_started` | oportunidad identificada | Navegación | `backoffice_web` | batch | Capturamos `order_form_started` porque necesitamos saber cuántas órdenes se empiezan frente a cuántas se terminan (denominador del embudo), lo que nos permite tomar la decisión de priorizar el rediseño del formulario con peor tasa de finalización. |
@@ -115,12 +115,12 @@ Todo evento, de cualquier fuente, es un objeto JSON con **exactamente** estas cl
 | Campo | Tipo | Regla de generación |
 |---|---|---|
 | `eventId` | string (UUID v4) | Lo genera el emisor al crear el evento. Clave de deduplicación en la ingesta. |
-| `timestamp` | string ISO 8601 UTC (`2026-12-12T10:15:30.123Z`) | Momento del hecho, no el de envío. En la API, el reloj del servidor tras el commit. En el navegador, `new Date().toISOString()`. |
-| `sessionId` | string (UUID v4) o `null` | El backoffice lo crea al cargar (antes del login, para los eventos anónimos), lo guarda en `sessionStorage` y lo renueva tras cada login correcto. Lo envía en la cabecera `X-Session-Id`. Solo es `null` en eventos agregados o en llamadas sin navegador. |
-| `userId` | string `usr_` + 32 hex, o `null` | Seudónimo estable: `usr_` + primeros 32 hex de `HMAC-SHA256(TELEMETRY_PSEUDONYM_KEY, user_uuid)`. **Siempre lo calcula la API** a partir del JWT validado; un `userId` que envíe el navegador se ignora y se sustituye. `null` si no hay usuario autenticado. |
+| `timestamp` | string ISO 8601 UTC (`2026-12-12T10:15:30.123Z`) | Momento del hecho, no el de envío: el `TelemetryService` lo fija con `new Date().toISOString()` al llamar a `track()`. |
+| `sessionId` | string (UUID v4) o `null` | Lo genera el `TelemetryService`: uno anónimo al cargar (para los eventos antes del login) y uno nuevo cuando aparece un usuario distinto, es decir, al iniciar sesión. Se guarda en `sessionStorage` (`nexova.telemetry.session`) junto al usuario y la hora de inicio. Solo es `null` en eventos agregados de servidor. |
+| `userId` | string (UUID v4) o `null` | **Id interno** de la cuenta (`user_uuid`, el mismo que ya firma cada orden de inventario), que `GET /auth/me` devuelve a la sesión. No es un dato personal: nunca email, nombre ni contraseña. `null` antes del login. |
 | `event_type` | string `entidad_acción` (`^[a-z]+(_[a-z]+)+$`) | Constante por esquema. |
 | `schemaVersion` | string SemVer | Versión del esquema del evento (`1.0.0` hoy). |
-| `requestId` | string (UUID v4) | Correlación. El navegador genera uno por llamada y lo envía en `X-Request-Id`. La API lo acepta si es un UUID v4 válido o genera uno, lo devuelve en la respuesta y lo escribe en la línea `[timing]` del log. Los eventos del navegador sin llamada a la API generan uno propio. En los agregados identifica el volcado. |
+| `requestId` | string (UUID v4) | Correlación. Hoy el `TelemetryService` genera uno por evento. La fase de almacenamiento añadirá la cabecera `X-Request-Id` en la API para unir evento, petición y la línea `[timing]` del log. En los agregados de servidor identifica el volcado. |
 | `source` | `api` \| `backoffice_web` \| `job` | Emisor; constante por esquema. |
 | `environment` | `production` \| `staging` \| `development` \| `test` | Configuración del despliegue. |
 | `appVersion` | string | SHA corto del commit desplegado. Sirve para atribuir errores a una versión. |
@@ -147,11 +147,11 @@ Ejemplo completo (`outbound_order_created`):
   "eventId": "0d8b7c55-1f0e-4a1b-a6d2-3f9e8c7b6a51",
   "timestamp": "2026-12-12T10:15:30.123Z",
   "sessionId": "8a4f2e10-6c3b-4d7e-9f21-5b0c1d2e3f40",
-  "userId": "usr_2f7c9e1a4b6d8f0a3c5e7b9d1f2a4c6e",
+  "userId": "d67bdd0d-dd09-49c9-9fc3-8aac1130217d",
   "event_type": "outbound_order_created",
   "schemaVersion": "1.0.0",
   "requestId": "c3e1a9b7-5d2f-4e8a-b1c4-7f6e5d4c3b2a",
-  "source": "api",
+  "source": "backoffice_web",
   "environment": "production",
   "appVersion": "6932e7f",
   "properties": {
@@ -166,8 +166,8 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 
 ## 6. Reglas comunes de emisión
 
-1. **Allowlist cerrado.** El emisor construye `properties` **solo** a partir del allowlist del evento: nunca copia objetos completos (`payload.model_dump()`, filas ORM, cuerpos de petición). Antes de enviar, valida contra `event-schemas.json`. Si un evento no valida, **no se envía**: en `production` se registra un error con `event_type` y la clave ofensiva, sin valores; en `development`/`test` se lanza una excepción, para que el fallo salga en CI.
-2. **Después del commit.** Los eventos de negocio se emiten solo cuando la transacción se confirma. Un rechazo se emite cuando la respuesta de error ya está decidida.
+1. **Allowlist cerrado.** Quien llama a `track()` construye `properties` **solo** con las claves del allowlist del evento: nunca copia objetos completos (respuestas de la API, filas, cuerpos de petición). El `TelemetryService` lleva el allowlist de cada evento instrumentado (`src/services/telemetry-catalog.ts`, que un test compara con `event-schemas.json`) y **no envía** un evento con un `event_type` desconocido, una clave fuera del allowlist, una clave obligatoria ausente o un valor con forma de email. Registra el motivo en la consola (`event_type` y clave, sin valores).
+2. **Después de la confirmación.** Los eventos de negocio se emiten solo tras la respuesta 201, es decir, con la orden ya guardada. Un rechazo se emite al recibir la respuesta de error.
 3. **Normalización de oficina.** La base de datos guarda `Valencia`/`Miami`; el emisor convierte a `valencia`/`miami`.
 4. **Moneda.** `currency` se deriva de `office` (`valencia`→`EUR`, `miami`→`USD`) y el esquema lo impone con `if/then`. Los importes van en unidades menores enteras (`*_minor`, céntimos/centavos) para evitar errores de coma flotante. **Nunca** se convierte ni se suma EUR con USD.
 5. **Idioma ≠ oficina.** `ui_language` sale del idioma activo de la interfaz y jamás se deduce de `office`. Un operador de Miami puede trabajar en español.
@@ -180,12 +180,12 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 
 ### 1. `inbound_order_created`
 
-- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `api`
-- **Se dispara cuando:** Llega un nuevo lote de material desde un proveedor: `POST /inventory/orders/inbound` responde 201, después del commit en `inventory_asset_entries`.
-- **Punto de instrumentación:** `services/api/app/routes/inventory.py` → `create_inbound_order`, tras `commit()`; nunca si la transacción falla.
+- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `backoffice_web`
+- **Se dispara cuando:** Llega un nuevo lote de material desde un proveedor: el backoffice recibe 201 de `POST /inventory/orders/inbound` (la orden ya está confirmada en `inventory_asset_entries`).
+- **Punto de instrumentación:** `uis/backoffice/inventory/src/views/inbound.ts`, tras la respuesta 201, con `track()`; los datos salen de la respuesta (`id`, `currency`, `unit_cost_minor`, `stock_after`) y del producto seleccionado.
 - **Frase:** Capturamos `inbound_order_created` porque necesitamos saber cuánto material se produce o compra, para qué programa y con qué costo, lo que nos permite tomar la decisión de planificar la producción de material según la demanda esperada de matrículas (Elena).
 - **Entrega:** **batch** — La planificación de producción de Elena es semanal; una carga horaria basta. La detección de sobrecoste no depende de este evento: la calcula la API en el momento y emite `kit_cost_variance_detected` (stream).
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_id`, `product_category`, `programme_id`, `quantity`, `currency`, `order_id`, `supplier_id`, `unit_cost_minor`, `total_cost_minor`, `stock_after`
 - **Regla de coherencia:** `currency` = `EUR` si `office=valencia`, `USD` si `office=miami`.
@@ -206,12 +206,12 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 
 ### 2. `outbound_order_created`
 
-- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `api`
-- **Se dispara cuando:** Se entrega un kit o certificado a un cliente, candidato, consultor o agente: `POST /inventory/orders/outbound` responde 201, tras el commit en `inventory_asset_exits`.
-- **Punto de instrumentación:** `services/api/app/routes/inventory.py` → `create_outbound_order`, tras `commit()`.
+- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `backoffice_web`
+- **Se dispara cuando:** Se entrega un kit o certificado a un cliente, candidato, consultor o agente: el backoffice recibe 201 de `POST /inventory/orders/outbound`.
+- **Punto de instrumentación:** `uis/backoffice/inventory/src/views/outbound.ts`, tras la respuesta 201, con `track()`.
 - **Frase:** Capturamos `outbound_order_created` porque necesitamos saber qué programas consumen más material y a qué ritmo, lo que nos permite tomar la decisión de anticipar la reposición antes de una ola grande de matrículas (Elena).
 - **Entrega:** **batch** — El ritmo de consumo se lee en tendencias de días/semanas; carga horaria. La urgencia (quedarse sin stock) la cubre `stock_threshold_triggered` en stream.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** Riesgo: la orden real guarda `assigned_to` (nombre de la persona). Sanitización: el emisor construye `properties` desde el allowlist y jamás copia `assigned_to`; el destinatario se reduce a `recipient_type`.
 - **Allowlist de `properties`:** `office`, `product_id`, `product_category`, `programme_id`, `quantity`, `currency`, `order_id`, `recipient_type`, `exit_type`, `stock_after`
 - **Regla de coherencia:** `currency` = `EUR` si `office=valencia`, `USD` si `office=miami`.
@@ -231,12 +231,12 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 
 ### 3. `stock_threshold_triggered`
 
-- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `api`
-- **Se dispara cuando:** El stock de un producto cruza hacia abajo su mínimo configurado (`stock_before > threshold` y `stock_after <= threshold`) por una orden de salida, o el mínimo se sube por encima del stock actual. Una sola vez por cruce: se rearma cuando una entrada deja el stock por encima del mínimo.
-- **Punto de instrumentación:** `services/api/app/routes/inventory.py` → `create_outbound_order` (tras commit) y el futuro endpoint que edite `min_stock`.
+- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `backoffice_web`
+- **Se dispara cuando:** El stock de un producto cruza hacia abajo su mínimo configurado (`stock_before > threshold` y `stock_after <= threshold`) por una orden de salida. La API lo detecta (`threshold_crossed: true` en la respuesta 201, con `stock_before`, `stock_after` y `threshold` = `min_stock` del producto) y el backoffice lo emite. Una sola vez por cruce: se rearma cuando una entrada deja el stock por encima del mínimo. `threshold_raised` queda reservado para cuando exista edición de `min_stock`.
+- **Punto de instrumentación:** `uis/backoffice/inventory/src/views/outbound.ts`, tras `outbound_order_created`, si la respuesta trae `threshold_crossed: true`.
 - **Frase:** Capturamos `stock_threshold_triggered` porque necesitamos saber con qué frecuencia un programa se queda sin material disponible, lo que nos permite tomar la decisión de ajustar el umbral mínimo o acelerar la reimpresión/reproducción de ese material.
 - **Entrega:** **stream** — Un kit agotado bloquea la incorporación de una nueva contratación o la entrega de un certificado; reimprimir o reasignar lleva días, así que cada hora de retraso en saberlo cuenta.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_id`, `product_category`, `programme_id`, `quantity`, `currency`, `trigger_reason`, `trigger_order_id`, `stock_before`, `stock_after`, `threshold`, `is_depleted`
 - **Regla de coherencia:** `currency` = `EUR` si `office=valencia`, `USD` si `office=miami`.
@@ -258,12 +258,12 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 
 ### 4. `direct_stock_edit_rejected`
 
-- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `api`
-- **Se dispara cuando:** Un usuario intenta modificar el stock fuera de una orden y la API lo rechaza: `PUT`/`PATCH` sobre `/inventory/products/{asset_id}` (405) o un campo de stock (`current_stock`, `stock`, `quantity`) en el cuerpo de `POST /inventory/products` (422 `extra_forbidden`).
-- **Punto de instrumentación:** Handler explícito de rechazo en `services/api/app/routes/inventory.py` (prerrequisito P8) y validación de campos prohibidos en `create_product`.
+- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `backoffice_web`
+- **Se dispara cuando:** Un usuario intenta fijar el stock fuera de una orden con la acción «Ajustar stock» de la lista de activos: `PATCH /inventory/products/{asset_id}` (o `PUT`) responde siempre 405 con `code: direct_stock_edit_rejected`, el contexto del producto y los campos intentados.
+- **Punto de instrumentación:** `uis/backoffice/inventory/src/views/products.ts` (diálogo «Ajustar stock»), al recibir el 405, con `track()`; el rechazo lo aplica `reject_direct_stock_edit` en `services/api/app/routes/inventory.py`.
 - **Frase:** Capturamos `direct_stock_edit_rejected` porque necesitamos saber si el personal intenta saltarse el control de trazabilidad del material, lo que nos permite tomar la decisión de reforzar la capacitación o los permisos en la oficina donde esto ocurre con más frecuencia (Patricia).
 - **Entrega:** **stream** — Una ráfaga de intentos indica a alguien intentando saltarse la trazabilidad ahora mismo (cuenta comprometida o integración mal hecha); seguridad debe poder cortarla mientras ocurre. Patricia consume además el agregado semanal por oficina.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_id`, `product_category`, `programme_id`, `quantity`, `currency`, `target_resolved`, `http_method`, `route_template`, `attempted_fields`, `rejection_status`, `user_role`
 - **Regla de coherencia:** `currency` = `EUR` si `office=valencia`, `USD` si `office=miami`, `null` si `office` es `null`.
@@ -285,12 +285,12 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 
 ### 5. `kit_cost_variance_detected`
 
-- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `api`
-- **Se dispara cuando:** Al crear una orden de entrada, su `unit_cost_minor` difiere más de `threshold_pct` (10 %) de la mediana de las últimas 5 órdenes del mismo producto, proveedor y moneda en 365 días. Sin histórico suficiente (menos de 3 órdenes) no se emite.
-- **Punto de instrumentación:** `services/api/app/routes/inventory.py` → `create_inbound_order`, tras el commit y tras emitir `inbound_order_created`.
+- **Clasificación:** obligatorio (BRIEFING) · **Categoría:** Negocio · inventario · **Fuente:** `backoffice_web`
+- **Se dispara cuando:** Al crear una orden de entrada, su `unit_cost_minor` difiere más de `threshold_pct` (10 %) de la mediana de las últimas 5 órdenes anteriores del mismo producto, proveedor y oficina (misma moneda). La API lo calcula y lo devuelve en `cost_variance` de la respuesta 201; sin histórico suficiente (menos de 3 órdenes) es `null` y no se emite.
+- **Punto de instrumentación:** `uis/backoffice/inventory/src/views/inbound.ts`, tras `inbound_order_created`, si `cost_variance` no es `null`.
 - **Frase:** Capturamos `kit_cost_variance_detected` porque necesitamos saber cuándo un proveedor de material sube precios de forma anómala, lo que nos permite tomar la decisión de alertar a Elena y a Laura para renegociar o buscar un proveedor alternativo.
 - **Entrega:** **stream** — La alerta debe llegar antes de que se confirmen más pedidos al precio nuevo; esperar al lote diario puede significar otra orden aceptada con sobrecoste.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_id`, `product_category`, `programme_id`, `quantity`, `currency`, `order_id`, `supplier_id`, `unit_cost_minor`, `baseline_unit_cost_minor`, `baseline_sample_size`, `variance_pct`, `threshold_pct`, `direction`
 - **Regla de coherencia:** `currency` = `EUR` si `office=valencia`, `USD` si `office=miami`.
@@ -306,7 +306,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 | `order_id` | integer (≥ 1) | sí | Id de la orden de entrada que disparó la alerta. |
 | `supplier_id` | integer (≥ 1) | sí | Id del proveedor. |
 | `unit_cost_minor` | integer (≥ 0) | sí | Costo unitario de esta orden, en unidades menores. |
-| `baseline_unit_cost_minor` | integer (≥ 0) | sí | Mediana histórica (últimas 5 órdenes, mismo producto + proveedor + moneda, 365 días). |
+| `baseline_unit_cost_minor` | integer (≥ 0) | sí | Mediana de las últimas 5 órdenes anteriores (mismo producto + proveedor + oficina/moneda). |
 | `baseline_sample_size` | integer (≥ 3, ≤ 5) | sí | Órdenes usadas para la mediana. |
 | `variance_pct` | number | sí | `(unit_cost - baseline) / baseline × 100`, con signo, 1 decimal. |
 | `threshold_pct` | number | sí | Umbral aplicado (10 por defecto, configurable). |
@@ -314,12 +314,12 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 
 ### 6. `inbound_order_rejected`
 
-- **Clasificación:** oportunidad identificada · **Categoría:** Negocio · inventario · **Fuente:** `api`
-- **Se dispara cuando:** `POST /inventory/orders/inbound` responde 404 (producto inexistente), 422 (oficina distinta a la del producto) o 422 de validación.
-- **Punto de instrumentación:** `services/api/app/routes/inventory.py` (404/422 propios) y el handler de `RequestValidationError` para esa ruta.
+- **Clasificación:** oportunidad identificada · **Categoría:** Negocio · inventario · **Fuente:** `backoffice_web`
+- **Se dispara cuando:** `POST /inventory/orders/inbound` responde 404 (producto inexistente), 422 (oficina distinta a la del producto, proveedor inexistente o inactivo) o 422 de validación.
+- **Punto de instrumentación:** `uis/backoffice/inventory/src/views/inbound.ts`, en el `catch` del envío (`ApiError` con 400/404/422).
 - **Frase:** Capturamos `inbound_order_rejected` porque necesitamos saber qué productos y qué campos acumulan más errores al registrar entradas, lo que nos permite tomar la decisión de corregir el formulario de entrada o los datos del catálogo que más fallan.
 - **Entrega:** **batch** — Se analiza como tendencia para priorizar mejoras de formulario; nadie actúa en minutos. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_id`, `rejection_reason`, `failed_fields`, `http_status`
 
@@ -327,18 +327,18 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 |---|---|---|---|
 | `office` | string \| null ∈ {`valencia`, `miami`} | sí | Oficina enviada en la orden si era válida; `null` si no. |
 | `product_id` | integer \| null (≥ 1) | sí | Producto solicitado si existía; `null` si no. |
-| `rejection_reason` | string ∈ {`product_not_found`, `office_mismatch`, `validation_failed`} | sí | Motivo del rechazo. |
+| `rejection_reason` | string ∈ {`product_not_found`, `office_mismatch`, `supplier_unavailable`, `validation_failed`} | sí | Motivo del rechazo. |
 | `failed_fields` | array de string (patrón `^[a-z][a-z0-9_]*$`) | sí | Nombres de los campos inválidos (solo el nombre, nunca el valor enviado). |
 | `http_status` | integer ∈ {`400`, `404`, `422`} | sí | Código devuelto. |
 
 ### 7. `outbound_order_rejected`
 
-- **Clasificación:** oportunidad identificada · **Categoría:** Negocio · inventario · **Fuente:** `api`
+- **Clasificación:** oportunidad identificada · **Categoría:** Negocio · inventario · **Fuente:** `backoffice_web`
 - **Se dispara cuando:** `POST /inventory/orders/outbound` responde 400 (stock insuficiente), 404, 422 (oficina distinta) o 422 de validación (p. ej. falta destinatario en una asignación).
-- **Punto de instrumentación:** `services/api/app/routes/inventory.py` → `create_outbound_order` y el handler de validación.
+- **Punto de instrumentación:** `uis/backoffice/inventory/src/views/outbound.ts`, en el `catch` del envío (`ApiError` con 400/404/422).
 - **Frase:** Capturamos `outbound_order_rejected` porque necesitamos saber cuánta demanda real queda sin atender por falta de stock y qué validaciones frenan a los operadores, lo que nos permite tomar la decisión de subir el mínimo de los productos con demanda insatisfecha y simplificar las validaciones que más fallan.
 - **Entrega:** **batch** — La alerta inmediata de falta de material ya es `stock_threshold_triggered`; aquí se mide demanda perdida, que se revisa por día. Carga horaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_id`, `rejection_reason`, `failed_fields`, `http_status`, `requested_quantity`, `available_stock`
 
@@ -359,7 +359,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/inventory.py` → `create_product`, tras commit.
 - **Frase:** Capturamos `product_created` porque necesitamos saber cómo crece el catálogo de material por programa, categoría y oficina, lo que nos permite tomar la decisión de detectar programas sin material propio y productos duplicados entre oficinas antes de que fragmenten el stock.
 - **Entrega:** **batch** — Es un cambio de catálogo poco frecuente que se revisa mensualmente. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_id`, `product_category`, `programme_id`, `currency`, `threshold`
 - **Regla de coherencia:** `currency` = `EUR` si `office=valencia`, `USD` si `office=miami`.
@@ -380,7 +380,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/inventory.py` → `create_product` y handler de validación.
 - **Frase:** Capturamos `product_create_rejected` porque necesitamos saber si los operadores dan de alta material que ya existe (SKU duplicado) o no entienden el formulario, lo que nos permite tomar la decisión de añadir búsqueda previa de SKU o reglas de nomenclatura por programa.
 - **Entrega:** **batch** — Mejora de catálogo, sin urgencia operativa. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `office`, `product_category`, `rejection_reason`, `failed_fields`
 
@@ -398,7 +398,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `uis/backoffice/inventory/src/views/inbound.ts`, `outbound.ts`, `products.ts` (listener `input` con `{ once: true }`).
 - **Frase:** Capturamos `order_form_started` porque necesitamos saber cuántas órdenes se empiezan frente a cuántas se terminan (denominador del embudo), lo que nos permite tomar la decisión de priorizar el rediseño del formulario con peor tasa de finalización.
 - **Entrega:** **batch** — El embudo se analiza por semana; carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `form`, `ui_language`
 
@@ -414,7 +414,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** Mismas vistas; limpieza al salir de la vista y listener `pagehide`.
 - **Frase:** Capturamos `order_form_abandoned` porque necesitamos saber en qué paso y por qué los operadores dejan las órdenes a medias, lo que nos permite tomar la decisión de simplificar o reordenar el campo donde más se abandona, o alargar la sesión si el motivo es la caducidad.
 - **Entrega:** **batch** — Decisión de diseño de producto, semanal. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `form`, `last_field`, `time_in_form_ms`, `had_validation_error`, `exit_reason`
 
@@ -433,7 +433,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `uis/backoffice/inventory/src/app.ts` (función `navigate`/render) y el `<script>` de cada página estática.
 - **Frase:** Capturamos `page_viewed` porque necesitamos saber qué secciones usan realmente los operadores y en qué orden, lo que nos permite tomar la decisión de simplificar, mover al menú principal o retirar secciones según su uso real.
 - **Entrega:** **batch** — Uso agregado por semana; carga diaria.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** Riesgo: la URL de restablecimiento lleva un token. Sanitización: solo se emite `route_section` (enumeración); la URL, la query y el `referrer` no se envían.
 - **Allowlist de `properties`:** `route_section`, `previous_section`, `ui_language`, `viewport_class`
 
@@ -451,7 +451,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** Manejadores `submit` de las vistas de `uis/backoffice/inventory/src/views/` y de `suppliers`/`incidents`.
 - **Frase:** Capturamos `form_validation_failed` porque necesitamos saber qué campos frenan a los operadores antes de que la orden llegue a la API (los rechazos de servidor son `*_rejected`), lo que nos permite tomar la decisión de mejorar etiquetas, valores por defecto o ayudas del campo que más falla.
 - **Entrega:** **batch** — Mejora de UX, semanal. Carga diaria.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `form`, `failed_fields`, `product_id`
 
@@ -468,14 +468,14 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** Listener global registrado en `uis/backoffice/inventory/src/main.ts` y en las páginas estáticas.
 - **Frase:** Capturamos `frontend_error_captured` porque necesitamos saber qué errores rompen la interfaz en producción y desde qué versión, lo que nos permite tomar la decisión de priorizar el arreglo o revertir el despliegue que los introdujo.
 - **Entrega:** **stream** — Un error nuevo tras un despliegue puede impedir registrar órdenes en toda una oficina; hay que verlo en minutos para revertir.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** Riesgo: los mensajes y stacks pueden incluir datos tecleados (emails, nombres). Sanitización: solo se envía la huella del mensaje normalizado; nunca el mensaje, el stack ni variables.
 - **Allowlist de `properties`:** `error_name`, `message_fingerprint`, `source_file`, `line`, `column`, `route_section`, `suppressed_count`
 
 | Propiedad | Tipo | Obligatoria | Descripción |
 |---|---|---|---|
 | `error_name` | string (patrón `^[A-Za-z][A-Za-z0-9_]*$`) | sí | Clase del error (`TypeError`). |
-| `message_fingerprint` | string (patrón `^[0-9a-f]{16}$`) | sí | SHA-256 (16 hex) del mensaje tras sustituir números, emails y comillas por marcadores. El mensaje no se envía. |
+| `message_fingerprint` | string (patrón `^[0-9a-f]{16}$`) | sí | FNV-1a de 64 bits (16 hex) del mensaje tras sustituir emails, números y texto entre comillas por marcadores. El mensaje no se envía. (No se usa SHA-256: `crypto.subtle` solo existe en contextos HTTPS y producción sirve HTTP.) |
 | `source_file` | string (patrón `^[A-Za-z0-9._-]+\.js$`) | sí | Nombre del fichero del bundle, sin ruta ni query. |
 | `line` | integer (≥ 0) | sí | Línea. |
 | `column` | integer (≥ 0) | sí | Columna. |
@@ -489,7 +489,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `uis/backoffice/inventory/src/lazy.ts`, en el `catch` de `load()`.
 - **Frase:** Capturamos `view_chunk_load_failed` porque necesitamos saber si la carga diferida introducida en la tarea 04 deja a operadores sin poder abrir entradas, salidas o historial, lo que nos permite tomar la decisión de revertir el despliegue o precargar las vistas críticas.
 - **Entrega:** **stream** — Tras un despliegue, un chunk que falta bloquea a todos los operadores en esa vista; detectarlo en minutos decide el rollback.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `view`, `failures_in_session`, `network_online`
 
@@ -506,7 +506,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `uis/backoffice/inventory/src/lib/http.ts`, en el manejo de respuesta/excepción.
 - **Frase:** Capturamos `api_request_failed` porque necesitamos saber qué parte del backend falla visto desde el operador, incluidos cortes que el servidor no registra, lo que nos permite tomar la decisión de abrir incidente o escalar el VPS cuando la tasa de fallos supera el umbral.
 - **Entrega:** **stream** — Una racha de 5xx o errores de red es una caída en curso; operaciones necesita saberlo en minutos.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `route_template`, `http_method`, `http_status`, `failure_kind`, `duration_ms`, `suppressed_count`
 
@@ -526,7 +526,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** Exception handler global en `services/api/app/main.py`.
 - **Frase:** Capturamos `server_error_raised` porque necesitamos saber qué rutas y tipos de excepción producen 500 en producción, lo que nos permite tomar la decisión de priorizar correcciones y decidir rollback.
 - **Entrega:** **stream** — Un 500 en órdenes significa material que no se registra; hay que reaccionar en minutos.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** UUID si la petición trae `X-Session-Id`; si no, `null`
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** UUID si la petición trae `X-Session-Id`; si no, `null`
 - **PII / datos sensibles:** Riesgo: mensajes de excepción con valores de SQL o del cuerpo. Sanitización: solo la clase; el detalle va a los logs del servidor con el mismo `requestId`.
 - **Allowlist de `properties`:** `route_template`, `http_method`, `exception_type`
 
@@ -543,8 +543,8 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/authentication.py` → `login`.
 - **Frase:** Capturamos `user_login_succeeded` porque necesitamos saber cuántos operadores usan el sistema cada día por rol, lo que nos permite tomar la decisión de dimensionar formación y licencias, y detectar cuentas que ya no se usan para desactivarlas.
 - **Entrega:** **batch** — Adopción diaria/semanal. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
-- **PII / datos sensibles:** `userId` va seudonimizado (HMAC). El email del login nunca se emite.
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
+- **PII / datos sensibles:** `userId` es el id interno de la cuenta (`user_uuid`), no un dato personal. El email del login nunca se emite.
 - **Allowlist de `properties`:** `user_role`, `client`
 
 | Propiedad | Tipo | Obligatoria | Descripción |
@@ -566,7 +566,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 | Propiedad | Tipo | Obligatoria | Descripción |
 |---|---|---|---|
 | `failure_reason` | string ∈ {`invalid_credentials`, `inactive_account`, `validation_failed`} | sí | Motivo interno (la respuesta al cliente no cambia). |
-| `account_key` | string (patrón `^ak_[0-9a-f]{16}$`) | sí | HMAC-SHA256 del email normalizado con clave que rota cada 24 h (16 hex). Permite contar intentos por cuenta en el día, no identificarla ni unir días. |
+| `account_key` | string (patrón `^ak_[0-9a-f]{16}$`) | sí | HMAC-SHA256 del email normalizado con una clave aleatoria que la API genera en memoria cada 24 h (no es una variable de entorno; 16 hex). Permite contar intentos por cuenta en el día, no identificarla ni unir días. |
 | `client_ip_key` | string (patrón `^ip_[0-9a-f]{16}$`) | sí | HMAC-SHA256 de la IP (IPv4 /24, IPv6 /48) con la misma clave diaria. |
 | `suppressed_count` | integer (≥ 0) | sí | Intentos del mismo par cuenta+IP omitidos por el throttle (1 evento cada 10 s). |
 
@@ -577,7 +577,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `uis/backoffice/inventory/src/app.ts` (handler AUTH02-10), antes de redirigir al login.
 - **Frase:** Capturamos `session_expired` porque necesitamos saber si la caducidad del token interrumpe a los operadores en mitad de una orden, lo que nos permite tomar la decisión de ajustar `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` o introducir refresh tokens.
 - **Entrega:** **batch** — Se ajusta una configuración tras ver la tendencia semanal. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `reason`, `session_age_s`, `route_section`, `had_unsaved_form`
 
@@ -595,7 +595,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `uis/backoffice/inventory/src/app.ts` → `onLogout`, antes de `session.logout()`.
 - **Frase:** Capturamos `session_ended` porque necesitamos saber cuánto dura una sesión de trabajo normal, lo que nos permite tomar la decisión de fijar una caducidad de token que no corte sesiones normales (junto con `session_expired`).
 - **Entrega:** **batch** — Dato de configuración, revisión mensual. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `session_duration_s`, `route_section`
 
@@ -627,7 +627,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/password.py` → `reset_password`.
 - **Frase:** Capturamos `password_reset_attempted` porque necesitamos saber si los enlaces de restablecimiento caducan antes de que el usuario los use, lo que nos permite tomar la decisión de ajustar la vida del token de restablecimiento o el texto del email.
 - **Entrega:** **batch** — Ajuste de configuración, semanal. Carga diaria.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** El token nunca se emite. `userId` solo si `succeeded`.
 - **Allowlist de `properties`:** `outcome`
 
@@ -642,7 +642,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/password.py` → `change_password`.
 - **Frase:** Capturamos `password_change_attempted` porque necesitamos saber si los usuarios cambian la contraseña y cuántas veces fallan la actual, lo que nos permite tomar la decisión de exigir o no una política de rotación y añadir ayuda en el formulario si los fallos son frecuentes.
 - **Entrega:** **batch** — Higiene de seguridad, mensual. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** Ninguna contraseña ni longitud de contraseña se emite.
 - **Allowlist de `properties`:** `outcome`
 
@@ -657,8 +657,8 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/users.py` → `create_user`.
 - **Frase:** Capturamos `user_registered` porque necesitamos saber a qué ritmo se incorporan cuentas nuevas y con qué rol, lo que nos permite tomar la decisión de planificar la formación de nuevos operadores y revisar altas con rol elevado.
 - **Entrega:** **batch** — Revisión semanal. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
-- **PII / datos sensibles:** Ni nombre ni email; `userId` seudonimizado de la cuenta creada.
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
+- **PII / datos sensibles:** Ni nombre ni email; `userId` = id interno de la cuenta creada.
 - **Allowlist de `properties`:** `user_role`
 
 | Propiedad | Tipo | Obligatoria | Descripción |
@@ -672,7 +672,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/users.py` (403 propios) y `require_roles` en `services/api/app/auth.py`.
 - **Frase:** Capturamos `resource_access_denied` porque necesitamos saber si alguien intenta escalar privilegios o acceder a datos de otros, lo que nos permite tomar la decisión de revisar permisos o bloquear la cuenta si el patrón es sospechoso.
 - **Entrega:** **stream** — Un intento de escalada es un incidente de seguridad en curso; hay que verlo en minutos.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `route_template`, `http_method`, `user_role`, `denial_reason`
 
@@ -690,7 +690,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/suppliers.py` → `update_rate`.
 - **Frase:** Capturamos `supplier_rate_changed` porque necesitamos saber qué proveedores de servicios suben su tarifa mensual y cuánto, lo que nos permite tomar la decisión de preparar la renegociación anual con datos (complementa `kit_cost_variance_detected`).
 - **Entrega:** **batch** — Las tarifas mensuales se negocian por contrato; revisión mensual. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** Excluye `name`, `contact_email` y `notes` del proveedor (contacto personal y texto libre).
 - **Allowlist de `properties`:** `supplier_id`, `supplier_category`, `currency`, `previous_rate_minor`, `new_rate_minor`, `change_pct`
 
@@ -710,7 +710,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/routes/suppliers.py` → `update_status`.
 - **Frase:** Capturamos `supplier_status_changed` porque necesitamos saber cuántos proveedores se suspenden y en qué categorías, lo que nos permite tomar la decisión de buscar alternativas en categorías con suspensiones repetidas.
 - **Entrega:** **batch** — Decisión de compras, mensual. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `supplier_id`, `previous_status`, `new_status`
 
@@ -727,7 +727,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/incidents/router.py` → `create_incident`, tras commit (junto a `_invalidate_incident_reads`).
 - **Frase:** Capturamos `incident_reported` porque necesitamos saber qué tipo de incidencias crecen y en qué sede, lo que nos permite tomar la decisión de asignar refuerzos o revisar el proceso en la sede con más incidencias de una categoría.
 - **Entrega:** **batch** — El panel de incidencias ya muestra el día; la telemetría alimenta tendencias. Carga horaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** Excluye `title` y `description` (texto libre que puede nombrar a candidatos o clientes).
 - **Allowlist de `properties`:** `incident_id`, `incident_category`, `origin`, `branch`
 
@@ -745,7 +745,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/incidents/router.py` → `update_status`, tras commit.
 - **Frase:** Capturamos `incident_status_changed` porque necesitamos saber cuánto tarda cada sede en resolver cada tipo de incidencia, lo que nos permite tomar la decisión de fijar objetivos de resolución por categoría y detectar cuellos de botella.
 - **Entrega:** **batch** — Métrica de gestión semanal. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `incident_id`, `incident_category`, `branch`, `previous_status`, `new_status`, `time_open_s`
 
@@ -765,7 +765,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `services/api/app/api/routes/incidents.py` → `analyze_incidents`.
 - **Frase:** Capturamos `incident_analysis_completed` porque necesitamos saber si el analizador CSV se usa y qué proporción de archivos llega mal formada, lo que nos permite tomar la decisión de mantener, mejorar la plantilla CSV o retirar la herramienta.
 - **Entrega:** **batch** — Uso de herramienta, mensual. Carga diaria.
-- **`userId`:** obligatorio (seudónimo) · **`sessionId`:** obligatorio
+- **`userId`:** obligatorio (id interno) · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** Ni el nombre del archivo ni su contenido (incidencias con texto libre).
 - **Allowlist de `properties`:** `outcome`, `file_size_kb`, `rows_total`, `duration_ms`
 
@@ -806,7 +806,7 @@ Cada esquema de `event-schemas.json` trae su propio ejemplo en `examples`, y `ch
 - **Punto de instrumentación:** `uis/backoffice/inventory/src/main.ts` y las páginas estáticas.
 - **Frase:** Capturamos `page_load_measured` porque necesitamos saber cuánto tarda en abrirse el backoffice en cada sección y si la carga diferida sigue reduciendo el JavaScript inicial, lo que nos permite tomar la decisión de fijar un presupuesto de rendimiento (p75 `load_ms` < 2500) y frenar cambios que lo rompan.
 - **Entrega:** **batch** — Presupuesto que se revisa por versión; carga diaria.
-- **`userId`:** seudónimo o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
+- **`userId`:** id interno o `null` si no hay sesión iniciada · **`sessionId`:** obligatorio
 - **PII / datos sensibles:** No contiene PII: solo identificadores de catálogo y enumeraciones.
 - **Allowlist de `properties`:** `route_section`, `ttfb_ms`, `dom_content_loaded_ms`, `load_ms`, `js_request_count`, `js_transfer_kb`, `navigation_type`
 
@@ -868,16 +868,16 @@ Eventos que pueden repetirse mucho y cómo se limitan. Cuando un throttle descar
 | `stock_threshold_triggered` | Cada salida por debajo del mínimo | **Histéresis**: solo al **cruzar** el umbral; se rearma cuando una entrada deja el stock por encima. |
 | `kit_cost_variance_detected` | — | Como mucho uno por orden de entrada. |
 
-**Envío desde el navegador:** cola en memoria que se vacía cada **10 s** o al llegar a **20 eventos**, y siempre en `pagehide` (`sendBeacon`), hacia un endpoint propio del mismo origen (`POST /telemetry/events`, prerrequisito P9). Así no lo bloquean los bloqueadores de terceros y no hace falta CORS extra.
+**Envío desde el navegador:** el `TelemetryService` acumula los eventos en una cola en memoria y la envía cada **10 s** o al llegar a **20 eventos** (lo primero que ocurra). Si el envío falla (red o 5xx), reintenta hasta **3 veces** con espera exponencial (1 s, 2 s, 4 s) y después descarta el lote; un 4xx no se reintenta, porque el lote no es válido. En `visibilitychange` (pestaña oculta) y `pagehide` vacía la cola con `navigator.sendBeacon`. El destino es `NEXT_PUBLIC_TELEMETRY_ENDPOINT`: por defecto `/telemetry/events` en el mismo origen, así no lo bloquean los bloqueadores de terceros y no hace falta CORS.
 
 ## 10. Datos sensibles, PII y anonimización
 
 | Dato | Dónde existe hoy | Tratamiento en telemetría |
 |---|---|---|
 | Nombre de la persona que recibe un kit (`assigned_to`) | `inventory_asset_exits` | **Nunca se emite.** Se sustituye por `recipient_type` (cliente, candidato, consultor, agente). |
-| Email de usuario | login, registro, recuperación | Nunca en claro. En `user_login_failed`, `account_key` = HMAC-SHA256 con **clave diaria** (rotación cada 24 h, se destruye a las 48 h): cuenta intentos en el día sin identificar a nadie ni unir días. |
-| Identidad del usuario autenticado | JWT / `user_uuid` | `userId` seudónimo estable (HMAC con `TELEMETRY_PSEUDONYM_KEY` en el gestor de secretos, nunca en el repo). Para un derecho de supresión se calcula el seudónimo y se borran sus eventos. |
-| Dirección IP | petición HTTP | Solo en eventos de seguridad, como `client_ip_key` (HMAC de la red /24 o /48 con la clave diaria). Nunca la IP. |
+| Email de usuario | login, registro, recuperación | Nunca. En el futuro `user_login_failed` (API), `account_key` = HMAC-SHA256 con una **clave aleatoria en memoria** que la API regenera cada 24 h (no es una variable de entorno): cuenta intentos en el día sin identificar a nadie ni unir días. El `TelemetryService` descarta además cualquier valor de `properties` con forma de email. |
+| Identidad del usuario autenticado | `user_uuid` (TinyDB) | `userId` = id interno de la cuenta, sin seudonimizar: no identifica a una persona por sí solo y ya es el identificador que guardan las órdenes. Para un derecho de supresión se borran los eventos con ese `userId`. |
+| Dirección IP | petición HTTP | Solo en los futuros eventos de seguridad de la API, como `client_ip_key` (HMAC de la red /24 o /48 con la clave diaria en memoria). Nunca la IP. |
 | Token de restablecimiento | query de `/backoffice/reset-password` | Nunca: `page_viewed` usa `route_section` y no envía URL, query ni `referrer`. |
 | Contraseñas, JWT | auth | Nunca, ni su longitud. |
 | Nombre, email y notas de proveedores | directorio de proveedores | Solo `supplier_id` y categoría. |
@@ -885,23 +885,23 @@ Eventos que pueden repetirse mucho y cómo se limitan. Cuando un throttle descar
 | Mensajes de error y stacks | navegador y API | Solo `error_name`/`exception_type` y una huella del mensaje normalizado. El detalle queda en los logs del servidor, unido por `requestId`. |
 | User agent completo | navegador | No se captura: basta con `viewport_class` (3 tramos). |
 
-**Pocos usuarios, riesgo de reidentificación.** Cada oficina tiene pocos operadores, así que un `userId` seudónimo cruzado con la oficina puede señalar a una persona. Los paneles de negocio agregan por `office`/`programme_id` y no muestran desgloses por `userId`. Solo el equipo técnico consulta eventos por usuario, para depurar.
+**Pocos usuarios, riesgo de reidentificación.** Cada oficina tiene pocos operadores, así que un `userId` cruzado con la tabla de usuarios o con la oficina puede señalar a una persona. Los paneles de negocio agregan por `office`/`programme_id` y no muestran desgloses por `userId`. Solo el equipo técnico consulta eventos por usuario, para depurar.
 
-## 11. Prerrequisitos en la aplicación (para la tarea de captura)
+## 11. Prerrequisitos en la aplicación (resueltos en la tarea de captura)
 
-Diferencias verificadas entre el código de `main` y lo que exige el BRIEFING. La instrumentación no puede empezar sin resolverlas: el esquema ya exige el dato y **no se rellenará con valores inventados**.
+Diferencias que había entre el código y el BRIEFING, y cómo quedaron resueltas en la tarea 08. La migración `infra/migrations/0002_inventory_telemetry_fields.sql` actualiza las bases existentes; las nuevas reciben el esquema al arrancar. **No se ha aplicado a Supabase.**
 
-| # | Diferencia actual | Cambio necesario |
+| # | Diferencia original | Resolución |
 |---|---|---|
-| P1 | Las categorías de producto son `hardware`, `peripherals`, `office_supplies`, `training_materials` (`app/inventory_schemas.py`, check en `inventory_models.py`) | Migrar a `training_kit`, `certification`, `onboarding_equipment`. La correspondencia se decide **producto a producto** con Elena (L&D) y Patricia (RRHH). Por ejemplo, `office_supplies` no tiene equivalente claro. |
-| P2 | `inventory_assets` no tiene programa | Añadir `programme_id` (slug) a `Product`. |
-| P3 | La orden de entrada no tiene costo unitario | Añadir `unit_cost_minor` (entero, moneda de la oficina) a `InboundOrder`. |
-| P4 | El proveedor de la entrada es texto libre (`supplier`) | Enlazarlo al directorio (`supplier_id`). Sin él no hay histórico por proveedor para `kit_cost_variance_detected`. |
-| P5 | El mínimo de stock solo existe en el navegador (`LOW_STOCK_THRESHOLD = 5` en `inventory/src/stock.ts`) | Guardar `min_stock` por producto en el servidor (por defecto 5, como hoy). El umbral se evalúa en la API. |
-| P6 | `office` se guarda como `Valencia`/`Miami` | Normalizarlo a minúsculas en el emisor; no hace falta migración. |
-| P7 | La salida no distingue el tipo de destinatario y `assigned_to` guarda un nombre | Añadir `recipient_type`. `assigned_to` se queda en la base de datos y nunca va a telemetría. |
-| P8 | No hay ruta para editar stock: `PUT`/`PATCH` dan 405 por defecto de FastAPI y los campos extra 422 (`extra="forbid"`), sin ningún gancho | Rutas explícitas que respondan igual (405/422) y emitan `direct_stock_edit_rejected`. |
-| P9 | No hay `X-Request-Id`/`X-Session-Id` ni endpoint de ingesta | Middleware de correlación en la API, cabeceras en `lib/http.ts` y `POST /telemetry/events`, que valida contra `event-schemas.json` y fija `userId` desde el JWT. |
+| P1 | Categorías `hardware`, `peripherals`, `office_supplies`, `training_materials` | Pasan a `training_kit`, `certification` y `onboarding_equipment`. La migración convierte las antiguas: `training_materials` → `training_kit`; el resto → `onboarding_equipment`. |
+| P2 | Producto sin programa | `programme_id` (slug) obligatorio al crear un producto; las filas antiguas quedan `NULL` y no emiten eventos obligatorios. |
+| P3 | Entrada sin costo unitario | `unit_cost_minor` obligatorio, en la moneda de la oficina. |
+| P4 | Proveedor de la entrada en texto libre | `supplier_id` de un proveedor **activo** del directorio (`GET /inventory/suppliers` alimenta el formulario). El nombre se copia del directorio. |
+| P5 | Mínimo de stock solo en el navegador | `min_stock` por producto (5 por defecto). La API evalúa el cruce y devuelve `threshold_crossed`. |
+| P6 | `office` como `Valencia`/`Miami` | El `TelemetryService` normaliza a `valencia`/`miami`. |
+| P7 | Salida sin tipo de destinatario; `assigned_to` con nombres | `recipient_type` obligatorio. `assigned_to` nunca sale en telemetría. |
+| P8 | Sin ruta de edición directa | `PUT`/`PATCH /inventory/products/{asset_id}` responden 405 con `code: direct_stock_edit_rejected` y el contexto del producto. La acción «Ajustar stock» del backoffice los provoca y emite el evento. |
+| P9 | Sin endpoint de ingesta | `POST /telemetry/events` (stub: registra y responde `{"received": N}`); URL en `NEXT_PUBLIC_TELEMETRY_ENDPOINT` (frontend) y `TELEMETRY_ENDPOINT` (backend). La cabecera `X-Request-Id` queda para la fase de almacenamiento. |
 
 ## 12. Riesgos y exclusiones
 
@@ -930,15 +930,22 @@ Diferencias verificadas entre el código de `main` y lo que exige el BRIEFING. L
 
 | Riesgo | Mitigación |
 |---|---|
-| Pérdida de un evento obligatorio si el proceso cae entre el commit y la emisión | La tarea de pipeline debe usar un **outbox**: escribir el evento en la misma transacción que la orden y publicarlo después. Hasta entonces, la pérdida es posible y queda documentada. Las tablas de órdenes siguen siendo la verdad. |
-| Fuga de `TELEMETRY_PSEUDONYM_KEY` (permitiría reidentificar `userId`) | Gestor de secretos, no versionada, rotación con subida mayor de `schemaVersion`. |
-| Desfase de reloj en el navegador | Los eventos de negocio y seguridad salen de la API (reloj del servidor). En los del navegador, la ingesta registra además la hora de recepción. |
+| Pérdida de un evento obligatorio (pestaña cerrada antes del envío, red caída) | `sendBeacon` en `visibilitychange`/`pagehide` y 3 reintentos con backoff. Si aun así se pierde, la orden sigue en la base de datos: la fase de pipeline puede reconciliar órdenes sin evento. |
+| `userId` vinculable con la tabla de usuarios | Es una decisión explícita (id interno, sin clave de seudonimización). Mitigación: acceso a la tabla de usuarios y a los eventos por usuario limitado al equipo técnico; los paneles agregan por oficina y programa. |
+| Desfase de reloj en el navegador | Todos los eventos instrumentados hoy salen del navegador con su reloj. La ingesta registrará además la hora de recepción, y los datos de negocio (stock, costes) vienen de la respuesta de la API, no del reloj. |
 | Sumar EUR y USD en un panel | `currency` obligatorio en todos los eventos con importes, y regla de agregación por moneda en la tarea de reporte. |
 | Esquema que no evoluciona con la app | `schemaVersion` + `check_event_schemas.py` en CI, cuando la instrumentación exista. |
 | Categorías migradas mal (P1) | La correspondencia la validan Elena y Patricia antes de emitir; hasta entonces los eventos de inventario no se activan en producción. |
-| Bloqueadores de anuncios descartando eventos del navegador | Endpoint del mismo origen (sección 9). Los eventos críticos de negocio se emiten en la API, no en el navegador. |
+| Bloqueadores de anuncios descartando eventos del navegador | Endpoint del mismo origen (sección 9). Las órdenes y su stock siguen registrados en la base de datos aunque se pierda el evento. |
 
-## 13. Cómo validar este plan
+## 13. Revisiones
+
+| Fecha | Cambio |
+|---|---|
+| 2026-12-12 | Primera versión (PR #18). |
+| 2026-12-12 | Tarea de captura (antes de emitir ningún evento, por eso se mantiene `1.0.0`): todo el tracking del backoffice pasa por `track()`; los obligatorios y los rechazos de órdenes pasan a `source: backoffice_web` y la API solo detecta (`cost_variance`, `threshold_crossed`, 405 de edición directa). `userId` = id interno (UUID) en lugar de un HMAC, sin clave de seudonimización. La huella de errores usa FNV-1a. `inbound_order_rejected` añade `supplier_unavailable`. Prerrequisitos P1–P9 resueltos. |
+
+## 14. Cómo validar este plan
 
 ```bash
 cd services/api

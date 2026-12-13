@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -67,7 +68,9 @@ def test_password_login_and_auth_me_exclude_hashes(client):
     response = client.get("/auth/me", headers=headers(token_value))
     assert response.status_code == 200
     # SER-03: the profile projection drops the internal document id and user_id.
-    assert response.json() == {"email": "person@example.com", "role": "user", "profile": {"name": "Ada", "phone": None, "address": None}}
+    me = response.json()
+    assert UUID(me.pop("user_uuid")).version == 4
+    assert me == {"email": "person@example.com", "role": "user", "profile": {"name": "Ada", "phone": None, "address": None}}
     assert "hashed_password" not in response.text
 
 

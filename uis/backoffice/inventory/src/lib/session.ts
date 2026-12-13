@@ -14,6 +14,8 @@ export interface AuthProfile {
 export interface AuthAccount {
   email: string;
   role: string;
+  /** Internal account id (GET /auth/me): the telemetry userId. Never send email or name instead. */
+  user_uuid?: string;
   profile?: AuthProfile;
 }
 

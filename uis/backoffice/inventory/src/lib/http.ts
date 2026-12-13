@@ -10,6 +10,8 @@
  * client, so a failed login cannot trigger the session-expiry redirect.
  */
 
+import { reportApiFailure } from '../services/instrumentation.js';
+
 /** FastAPI validation error item (HTTP 422). */
 interface ValidationIssue {
   loc?: unknown[];
@@ -21,12 +23,15 @@ export class ApiError extends Error {
   readonly status: number;
   /** Field-level messages keyed by request body field (from FastAPI 422 `loc`). */
   readonly fieldErrors: Record<string, string>;
+  /** Parsed JSON error body, when there was one (e.g. the 405 of a direct stock edit). */
+  readonly payload: unknown;
 
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}, payload: unknown = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.fieldErrors = fieldErrors;
+    this.payload = payload;
   }
 }
 
@@ -35,6 +40,7 @@ export const STATUS_MESSAGES: Record<number, string> = {
   401: 'Tu sesión no es válida o ha caducado. Inicia sesión de nuevo.',
   403: 'No tienes permisos para realizar esta acción.',
   404: 'El recurso solicitado no existe.',
+  405: 'Operación no permitida.',
   409: 'El registro ya existe.',
   422: 'Revisa los datos del formulario.',
   500: 'Error interno del servidor de inventario. Inténtalo de nuevo más tarde.',
@@ -57,7 +63,7 @@ export async function parseErrorResponse(response: Response): Promise<ApiError> 
   }
   const detail = payload !== null && typeof payload === 'object' ? (payload as { detail?: unknown }).detail : undefined;
   if (typeof detail === 'string' && detail.trim()) {
-    return new ApiError(status, detail);
+    return new ApiError(status, detail, {}, payload);
   }
   if (Array.isArray(detail)) {
     const fieldErrors: Record<string, string> = {};
@@ -69,9 +75,9 @@ export async function parseErrorResponse(response: Response): Promise<ApiError> 
       if (field && !fieldErrors[field]) fieldErrors[field] = msg;
       messages.push(field ? `${field}: ${msg}` : msg);
     }
-    return new ApiError(status, messages.length ? messages.join('; ') : fallbackMessage(status), fieldErrors);
+    return new ApiError(status, messages.length ? messages.join('; ') : fallbackMessage(status), fieldErrors, payload);
   }
-  return new ApiError(status, fallbackMessage(status));
+  return new ApiError(status, fallbackMessage(status), {}, payload);
 }
 
 export interface ApiClientOptions {
@@ -85,6 +91,8 @@ export interface ApiClientOptions {
    */
   onUnauthorized?: (rejectedAuthorization: string | null) => void;
   fetcher?: typeof fetch;
+  /** Reports network errors and 5xx (api_request_failed); defaults to the TelemetryService. */
+  onRequestFailed?: (method: HttpMethod, path: string, status: number, durationMs: number) => void;
 }
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -96,6 +104,7 @@ export interface ApiClient {
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const fetcher = options.fetcher ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
   const base = options.apiBase.replace(/\/+$/, '');
+  const reportFailure = options.onRequestFailed ?? reportApiFailure;
 
   async function request<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
     const authorization = options.getAuthorizationHeader();
@@ -106,6 +115,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     const headers: Record<string, string> = { Accept: 'application/json', Authorization: authorization };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     let response: Response;
+    const started = Date.now();
     try {
       response = await fetcher(`${base}${path}`, {
         method,
@@ -113,9 +123,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
+      reportFailure(method, path, 0, Date.now() - started);
       throw new ApiError(0, 'No se pudo conectar con la API de inventario. Comprueba tu conexión e inténtalo de nuevo.');
     }
     if (!response.ok) {
+      if (response.status >= 500) reportFailure(method, path, response.status, Date.now() - started);
       const error = await parseErrorResponse(response);
       if (response.status === 401) options.onUnauthorized?.(authorization);
       throw error;

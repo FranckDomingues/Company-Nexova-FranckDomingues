@@ -7,9 +7,9 @@
  *                                        -> inventory/index.html (client-side routing)
  *   /login, /register, /account/profile, /account/change-password, /forgot-password, /reset-password
  *                                        -> 302 to the /backoffice/ equivalents (AUTH-02/03 route names)
- * Usage: node serve.cjs [--port 5500]  (env: PORT, HOST, NEXOVA_API_URL, API_INTERNAL_URL)
+ * Usage: node serve.cjs [--port 5500]  (env: PORT, HOST, NEXOVA_API_URL, API_INTERNAL_URL, NEXT_PUBLIC_TELEMETRY_ENDPOINT)
  *   API_INTERNAL_URL (e.g. http://api:8000 in Docker Compose): API paths (/auth, /users, /profiles,
- *   /suppliers, /inventory, /api, /health) are proxied server-side to that URL, so the browser stays
+ *   /suppliers, /inventory, /telemetry, /api, /health) are proxied server-side to that URL, so the browser stays
  *   same-origin and container-to-container traffic uses the Compose service name.
  *   NEXOVA_API_URL=same-origin makes /backoffice/config.js point the browser at this server.
  */
@@ -32,7 +32,7 @@ const ALIASES = {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 const API_INTERNAL_URL = process.env.API_INTERNAL_URL ? new URL(process.env.API_INTERNAL_URL) : null;
-const API_PATHS = /^\/(auth|users|profiles|suppliers|inventory|api|health)(\/|$)/;
+const API_PATHS = /^\/(auth|users|profiles|suppliers|inventory|telemetry|api|health)(\/|$)/;
 
 function proxyToApi(req, res) {
   const upstream = http.request({
@@ -57,8 +57,12 @@ const server = http.createServer((req, res) => {
   if (Object.hasOwn(ALIASES, pathname)) { res.writeHead(302, { Location: `${ALIASES[pathname]}${url.search}` }); return res.end(); }
   if (pathname === '/backoffice/config.js') {
     const apiUrl = process.env.NEXOVA_API_URL;
-    if (apiUrl === 'same-origin') return send(res, 200, 'window.NEXOVA_API_URL = window.location.origin;\n', TYPES['.js']);
-    return send(res, 200, apiUrl ? `window.NEXOVA_API_URL = ${JSON.stringify(apiUrl)};\n` : '/* default API base */\n', TYPES['.js']);
+    const api = apiUrl === 'same-origin' ? 'window.NEXOVA_API_URL = window.location.origin;\n'
+      : apiUrl ? `window.NEXOVA_API_URL = ${JSON.stringify(apiUrl)};\n` : '/* default API base */\n';
+    // Telemetry intake (TelemetryService). Empty → telemetry disabled in the browser.
+    const telemetry = `window.NEXT_PUBLIC_TELEMETRY_ENDPOINT = ${JSON.stringify(process.env.NEXT_PUBLIC_TELEMETRY_ENDPOINT || '')};\n` +
+      `window.NEXOVA_TELEMETRY_ENVIRONMENT = ${JSON.stringify(process.env.NEXOVA_TELEMETRY_ENVIRONMENT || 'development')};\n`;
+    return send(res, 200, api + telemetry, TYPES['.js']);
   }
   if (!pathname.startsWith('/backoffice/')) return send(res, 404, 'Not found', 'text/plain');
   const route = pathname.replace(/\/$/, '');

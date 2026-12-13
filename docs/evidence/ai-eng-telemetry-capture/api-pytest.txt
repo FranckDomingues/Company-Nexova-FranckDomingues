@@ -1,0 +1,2 @@
+$ env -u VIRTUAL_ENV uv run pytest -q --ignore=tests/test_inventory_postgres.py --ignore=tests/test_resend_live.py
+161 passed, 2 warnings, 9 subtests passed in 31.50s

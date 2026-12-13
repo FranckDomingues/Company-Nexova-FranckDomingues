@@ -15,22 +15,22 @@ describe('centralized inventory API client', () => {
     const { client, calls } = api(() => ({ status: 200, body: [] }));
     await client.listProducts();
     await client.listOrders();
-    await client.createInboundOrder({ asset_id: 1, quantity: 3, supplier: 'TechDistrib', office: 'Valencia' });
-    await client.createOutboundOrder({ asset_id: 1, quantity: 1, exit_type: 'consumption', assigned_to: null, office: 'Valencia' });
+    await client.createInboundOrder({ asset_id: 1, quantity: 3, supplier_id: 4, unit_cost_minor: 1250, office: 'Valencia' });
+    await client.createOutboundOrder({ asset_id: 1, quantity: 1, exit_type: 'consumption', assigned_to: null, recipient_type: 'candidate', office: 'Valencia' });
     expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
       'GET http://api.test/inventory/products',
       'GET http://api.test/inventory/orders',
       'POST http://api.test/inventory/orders/inbound',
       'POST http://api.test/inventory/orders/outbound',
     ]);
-    expect(calls[2].body).toEqual({ asset_id: 1, quantity: 3, supplier: 'TechDistrib', office: 'Valencia' });
+    expect(calls[2].body).toEqual({ asset_id: 1, quantity: 3, supplier_id: 4, unit_cost_minor: 1250, office: 'Valencia' });
     expect(calls[2].headers['Content-Type']).toBe('application/json');
   });
 
   it('sends Authorization: Bearer <token> on every request', async () => {
     const { client, calls } = api(() => ({ body: [] }));
     await client.listProducts();
-    await client.createInboundOrder({ asset_id: 1, quantity: 1, supplier: 'x', office: 'Miami' });
+    await client.createInboundOrder({ asset_id: 1, quantity: 1, supplier_id: 1, unit_cost_minor: 100, office: 'Miami' });
     expect(calls.every(c => c.headers.Authorization === `Bearer ${TOKEN}`)).toBe(true);
   });
 

@@ -6,17 +6,23 @@ import { createInventoryApi, type Asset, type InventoryOrder } from '../src/lib/
 import type { AuthSession, NexovaAuthModule } from '../src/lib/session';
 
 export const TOKEN = 'header.payload.signature';
+export const USER_UUID = 'd67bdd0d-dd09-49c9-9fc3-8aac1130217d';
 
 export const ASSETS: Asset[] = [
-  { id: 1, name: 'Portátil 14" Business', sku: 'NXV-IT-001', category: 'hardware', office: 'Valencia', current_stock: 12 },
-  { id: 3, name: 'Ratón ergonómico', sku: 'NXV-PER-001', category: 'peripherals', office: 'Valencia', current_stock: 4 },
-  { id: 5, name: 'Resma de papel A4', sku: 'NXV-OFF-001', category: 'office_supplies', office: 'Valencia', current_stock: 0 },
+  { id: 1, name: 'Portátil 14" Business', sku: 'NXV-IT-001', category: 'onboarding_equipment', office: 'Valencia', programme_id: 'onboarding-soporte', min_stock: 5, currency: 'EUR', current_stock: 12 },
+  { id: 3, name: 'Ratón ergonómico', sku: 'NXV-PER-001', category: 'onboarding_equipment', office: 'Valencia', programme_id: 'onboarding-soporte', min_stock: 5, currency: 'EUR', current_stock: 4 },
+  { id: 5, name: 'Resma de papel A4', sku: 'NXV-OFF-001', category: 'training_kit', office: 'Valencia', programme_id: 'ventas-b2b', min_stock: 5, currency: 'EUR', current_stock: 0 },
 ];
 
 export const ORDERS: InventoryOrder[] = [
   { kind: 'inbound', id: 17, asset_id: 1, asset_name: 'Portátil 14" Business', asset_sku: 'NXV-IT-001', quantity: 10, office: 'Valencia', created_at: '2026-11-18T10:00:00+00:00', user_uuid: 'aaaaaaaa-1111-4000-8000-000000000001', supplier: 'TechDistrib Valencia S.L.', exit_type: null, assigned_to: null },
   { kind: 'outbound', id: 10, asset_id: 1, asset_name: 'Portátil 14" Business', asset_sku: 'NXV-IT-001', quantity: 2, office: 'Valencia', created_at: '2026-11-18T11:00:00+00:00', user_uuid: 'aaaaaaaa-1111-4000-8000-000000000001', supplier: null, exit_type: 'allocation', assigned_to: 'Employee 1' },
   { kind: 'outbound', id: 11, asset_id: 5, asset_name: '', asset_sku: '', quantity: 1, office: 'Valencia', created_at: '2026-11-18T09:00:00+00:00', user_uuid: 'bbbbbbbb-2222-4000-8000-000000000002', supplier: null, exit_type: 'consumption', assigned_to: null },
+];
+
+export const SUPPLIERS = [
+  { id: 4, name: 'Imprenta Turia', currency: 'EUR' },
+  { id: 7, name: 'Miami Print Co', currency: 'USD' },
 ];
 
 export interface Call { url: string; method: string; headers: Record<string, string>; body: unknown }
@@ -51,8 +57,20 @@ export function defaultBackend(overrides: Partial<Record<string, Handler>> = {})
     if (overrides[key]) return overrides[key]!(call);
     if (key === 'GET /inventory/products') return { body: ASSETS };
     if (key === 'GET /inventory/orders') return { body: ORDERS };
-    if (key === 'POST /inventory/orders/inbound') return { status: 201, body: { id: 99, ...(call.body as object), created_at: '2026-11-18T12:00:00+00:00', user_uuid: 'u' } };
-    if (key === 'POST /inventory/orders/outbound') return { status: 201, body: { id: 98, ...(call.body as object), created_at: '2026-11-18T12:00:00+00:00', user_uuid: 'u' } };
+    if (key === 'GET /inventory/suppliers') return { body: SUPPLIERS };
+    if (key === 'POST /inventory/orders/inbound') {
+      const body = call.body as { asset_id: number; quantity: number; supplier_id: number };
+      const asset = ASSETS.find(a => a.id === body.asset_id);
+      return { status: 201, body: { id: 99, ...body, supplier: SUPPLIERS.find(s => s.id === body.supplier_id)?.name ?? '?', currency: 'EUR',
+        created_at: '2026-11-18T12:00:00+00:00', user_uuid: 'u', stock_after: (asset?.current_stock ?? 0) + body.quantity, cost_variance: null } };
+    }
+    if (key === 'POST /inventory/orders/outbound') {
+      const body = call.body as { asset_id: number; quantity: number };
+      const before = ASSETS.find(a => a.id === body.asset_id)?.current_stock ?? 0;
+      const after = before - body.quantity;
+      return { status: 201, body: { id: 98, ...body, currency: 'EUR', created_at: '2026-11-18T12:00:00+00:00', user_uuid: 'u',
+        stock_before: before, stock_after: after, threshold: 5, threshold_crossed: before > 5 && after <= 5 } };
+    }
     return { status: 404, body: { detail: 'Not Found' } };
   };
 }
@@ -63,7 +81,7 @@ type FakeSession = AuthSession & { loggedIn: boolean; login: jest.Mock; logout: 
 export function fakeSession(authenticated = true): FakeSession {
   const session: FakeSession = {
     loggedIn: authenticated,
-    get account() { return session.loggedIn ? { email: 'ops@nexova.example', role: 'user', profile: {} } : null; },
+    get account() { return session.loggedIn ? { email: 'ops@nexova.example', role: 'user', profile: {}, user_uuid: USER_UUID } : null; },
     getAuthorizationHeader: () => (session.loggedIn ? `Bearer ${TOKEN}` : null),
     isVerified: () => session.loggedIn,
     verify: jest.fn(async () => session.account),

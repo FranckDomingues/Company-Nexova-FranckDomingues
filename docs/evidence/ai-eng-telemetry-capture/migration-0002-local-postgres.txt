@@ -1,0 +1,44 @@
+legacy schema from main @ 38b80e1
+legacy rows inserted: 4 assets (hardware, peripherals, office_supplies, training_materials), 1 entry, 1 exit
+--- apply 0002 (1st run)
+ALTER TABLE
+NOTICE:  constraint "ck_inventory_asset_exits_recipient_type" of relation "inventory_asset_exits" does not exist, skipping
+ALTER TABLE
+ALTER TABLE
+exit=0
+--- apply 0002 (2nd run, idempotent)
+NOTICE:  column "recipient_type" of relation "inventory_asset_exits" already exists, skipping
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+exit=0
+--- categories after
+  sku  |       category       | programme_id | min_stock 
+-------+----------------------+--------------+-----------
+ L-IT  | onboarding_equipment |              |         5
+ L-OFF | onboarding_equipment |              |         5
+ L-PER | onboarding_equipment |              |         5
+ L-TRN | training_kit         |              |         5
+(4 rows)
+
+--- legacy entry/exit keep working (new columns NULL)
+    supplier     | supplier_id | unit_cost_minor 
+-----------------+-------------+-----------------
+ Legacy supplier |             |                
+(1 row)
+
+  exit_type  | recipient_type 
+-------------+----------------
+ consumption | 
+(1 row)
+
+--- old category rejected
+ERROR:  new row for relation "inventory_assets" violates check constraint "ck_inventory_assets_category"
+DETAIL:  Failing row contains (5, x, L-BAD, hardware, Valencia, null, 5).
+--- new columns
+ category     | character varying(40)  |           | not null | 
+ programme_id | character varying(64)  |           |          | 
+ min_stock    | integer                |           | not null | 5
+    "ix_inventory_assets_programme_id" btree (programme_id)
+    "ck_inventory_assets_category" CHECK (category::text = ANY (ARRAY['training_kit'::character varying, 'certification'::character varying, 'onboarding_equipment'::character varying]::text[]))
+    "ck_inventory_assets_min_stock" CHECK (min_stock >= 0)

@@ -28,6 +28,8 @@ export interface RegistrationInput {
 export interface CurrentAccount {
   email: string;
   role: string;
+  /** Internal account id (GET /auth/me); used as the telemetry userId. */
+  user_uuid?: string;
   /** `ProfileOut`: name, phone and address (no internal ids). */
   profile: { name: string | null; phone: string | null; address: string | null };
 }
