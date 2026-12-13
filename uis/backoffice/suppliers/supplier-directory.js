@@ -35,8 +35,15 @@
   let suppliers = [];
   let editingRateId = null;
   function showMessage(text, isError = false) {
-    message.textContent = text;
-    message.className = `mt-5 rounded-md border px-4 py-3 text-sm ${isError ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`;
+    window.NexovaUIStatus.setMessage(message, text, {
+      kind: isError ? 'error' : 'success',
+      role: isError ? 'alert' : 'status',
+      classes: {
+        base: 'mt-5 rounded-md border px-4 py-3 text-sm',
+        error: 'border-rose-200 bg-rose-50 text-rose-800',
+        success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+      },
+    });
   }
   async function api(path, options = {}) {
     const authorization = session.getAuthorizationHeader();
