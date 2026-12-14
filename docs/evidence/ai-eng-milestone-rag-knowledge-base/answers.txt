@@ -1,0 +1,37 @@
+  [server log] retrieve k=5 min_score=0.30 kept=3/5 [('pricing-model', 2, 0.667), ('service-lines', 2, 0.384), ('pricing-model', 1, 0.326), ('objection-handling', 1, 0.203), ('hiring-process-sla', 0, 0.2)]
+  [server log] retrieve k=5 min_score=0.30 kept=1/5 [('objection-handling', 2, 0.638), ('objection-handling', 0, 0.295), ('objection-handling', 1, 0.268), ('pricing-model', 0, 0.224), ('hiring-process-sla', 1, 0.203)]
+  [server log] retrieve k=5 min_score=0.30 kept=5/5 [('objection-handling', 0, 0.583), ('objection-handling', 1, 0.456), ('objection-handling', 2, 0.371), ('pricing-model', 0, 0.367), ('pricing-model', 1, 0.334)]
+  [server log] retrieve k=5 min_score=0.30 kept=5/5 [('hiring-process-sla', 0, 0.698), ('service-lines', 0, 0.547), ('hiring-process-sla', 1, 0.533), ('pricing-model', 0, 0.514), ('hiring-process-sla', 2, 0.404)]
+  [server log] retrieve k=5 min_score=0.30 kept=2/5 [('objection-handling', 3, 0.55), ('objection-handling', 1, 0.306), ('objection-handling', 0, 0.286), ('objection-handling', 2, 0.272), ('service-lines', 1, 0.27)]
+  [server log] retrieve k=5 min_score=0.30 kept=5/5 [('hiring-process-sla', 2, 0.5), ('service-lines', 0, 0.486), ('service-lines', 1, 0.466), ('objection-handling', 3, 0.407), ('objection-handling', 2, 0.344)]
+  [server log] retrieve k=5 min_score=0.30 kept=0/5 [('service-lines', 0, 0.077), ('hiring-process-sla', 2, 0.058), ('pricing-model', 0, 0.053), ('pricing-model', 2, 0.038), ('service-lines', 2, 0.03)]
+# query() end to end · Qdrant local · embedding=online/openrouter/perplexity/pplx-embed-v1-0.6b · generation=online/openrouter/openai/gpt-6-luna · min_score=0.3
+
+## ¿Cuánto cuesta un programa de formación de 8 semanas?
+El programa de formación de 8 semanas cuesta desde 6.200 USD para grupos de hasta 15 personas. Si el grupo supera las 15 personas, requiere una cotización personalizada.  
+Fuente: pricing-model · Formación corporativa
+
+## ¿Qué pasa si la terna no me convence?
+Si ninguno de los candidatos de la terna inicial te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos compartas feedback específico sobre por qué no encajaron.
+
+Fuente: objection-handling · ¿Qué pasa si no estoy conforme con la terna presentada?
+
+## El prospecto pide que le bajemos la tarifa del 22% al 15%. ¿Se lo puedo ofrecer?
+No. La tarifa estándar es del 22% del salario anual bruto; no ofrezcas el 15% ni ningún descuento sin aprobación de Marcos Ibáñez. Puedes explicar que incluye la garantía contractual de reemplazo de 6 meses y la verificación de referencias, que ayuda a reducir el riesgo de una mala contratación.  
+Fuente: pricing-model · Headhunting ejecutivo  
+Fuente: objection-handling · 22% me parece caro comparado con otras firmas.
+
+## ¿Cuánto tarda una búsqueda de un perfil ejecutivo? ¿Se lo garantizamos?
+Una búsqueda ejecutiva tarda **8 semanas en promedio** y normalmente presentamos una terna de **3 candidatos**; ese plazo no es una garantía contractual, salvo que el contrato lo especifique explícitamente. La garantía contractual indicada es el reemplazo gratuito si el candidato deja el cargo antes de **6 meses** por causas atribuibles al proceso de selección.  
+Fuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda  
+Fuente: pricing-model · Headhunting ejecutivo
+
+## ¿Habéis trabajado con la competencia de mi cliente?
+Sí, Nexova puede haber trabajado con empresas competidoras en el pasado. No llevamos búsquedas para dos empresas en conflicto directo de interés dentro del mismo proceso de selección, y siempre lo comunicamos con transparencia.  
+Fuente: objection-handling · ¿Trabajan con empresas de mi mismo sector que sean competencia directa?
+
+## ¿Dónde están las oficinas de Nexova?
+El contexto disponible no indica dónde están las oficinas de Nexova. No tengo información para confirmarlo.
+
+## ¿Cuál es la capital de Francia?
+No tengo información suficiente en la base de conocimiento de Nexova para responder a esa pregunta. No te doy una cifra ni una condición que no esté documentada: consúltalo con tu account manager senior o con Marcos Ibáñez antes de comprometer nada con el prospecto.

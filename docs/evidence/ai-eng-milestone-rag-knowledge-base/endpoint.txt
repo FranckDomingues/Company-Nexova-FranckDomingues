@@ -1,0 +1,14 @@
+# POST /knowledge/query — native API (uvicorn :8010, services/api/.env) + local Qdrant + 4Geeks models; signed-in user (role user)
+
+## curl -X POST /knowledge/query -d '{"question": "¿Cuánto cuesta un programa de formación de 8 semanas?"}'
+{"answer":"Un programa de formación de 8 semanas cuesta desde 6.200 USD para grupos de hasta 15 personas.  \nFuente: pricing-model · Formación corporativa"}
+HTTP 200 · 2.269768s
+
+## curl -X POST /knowledge/query -d '{"question": "¿Qué pasa si la terna no me convence?"}'
+{"answer":"Si ninguno de los candidatos de la terna inicial te convence, hacemos una ronda adicional de búsqueda sin costo, siempre que nos compartas feedback específico sobre por qué no encajaron.  \nFuente: objection-handling · ¿Qué pasa si no estoy conforme con la terna presentada?"}
+HTTP 200 · 2.067639s
+
+## without a token
+{"detail":"Invalid or expired bearer token"}
+HTTP 401
+

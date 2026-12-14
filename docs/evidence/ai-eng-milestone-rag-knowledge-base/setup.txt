@@ -1,0 +1,17 @@
+# setup() — Qdrant local (docker compose, qdrant/qdrant:v1.20.3), embeddings from the 4Geeks access
+## run 1: services/api/.venv/bin/python data/process/rag.py
+collection=nexova_knowledge points=14 vector_size=1024 deleted_stale=0
+  service-lines: 4 chunks
+  pricing-model: 3 chunks
+  hiring-process-sla: 3 chunks
+  objection-handling: 4 chunks
+exit=0
+## run 2: services/api/.venv/bin/python data/process/rag.py
+collection=nexova_knowledge points=14 vector_size=1024 deleted_stale=0
+  service-lines: 4 chunks
+  pricing-model: 3 chunks
+  hiring-process-sla: 3 chunks
+  objection-handling: 4 chunks
+exit=0
+## collection
+{'status': 'green', 'points_count': 14, 'vectors': {'size': 1024, 'distance': 'Cosine'}, 'payload_schema': ['company', 'language', 'source_document']}

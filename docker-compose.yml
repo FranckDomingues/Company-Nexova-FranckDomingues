@@ -3,6 +3,7 @@
 #   backoffice http://localhost:3001/backoffice/   (API proxied to http://api:8000 inside the network)
 #   api        http://localhost:8000/docs
 #   flower     http://localhost:5555        (Celery monitoring; worker + redis run alongside, ticket DEV-55)
+#   qdrant     http://localhost:6333/dashboard  (vector store of the knowledge base, Hito 7)
 # All configuration comes from .env.example (versioned defaults, no secrets) overridden by .env (git-ignored).
 name: nexova
 
@@ -20,11 +21,14 @@ services:
     volumes:
       - ./services:/repo/services          # code changes → uvicorn --reload
       - ./scripts:/repo/scripts:ro         # incident analyzer imported by the API
+      - ./data:/repo/data:ro               # data/pipelines/rag.py (POST /knowledge/query) and the reporting pipeline
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
       redis:
         condition: service_healthy
+      qdrant:
+        condition: service_started
     networks:
       - nexova-net
     healthcheck:
@@ -102,8 +106,19 @@ services:
     networks:
       - nexova-net
 
+  # ---------- knowledge base (Hito 7): vector store. Development only: never on the VPS.
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    volumes:
+      - qdrant-data:/qdrant/storage
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"   # REST + dashboard; host scripts index with QDRANT_URL=http://localhost:6333
+    networks:
+      - nexova-net
+
 volumes:
   redis-data:
+  qdrant-data:
 
 networks:
   nexova-net:

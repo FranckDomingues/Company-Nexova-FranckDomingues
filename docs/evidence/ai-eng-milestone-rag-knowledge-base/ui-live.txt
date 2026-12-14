@@ -1,0 +1,22 @@
+# Backoffice UI live run — 2026-12-14T03:52:34Z
+serve.cjs :5510 (NEXOVA_API_URL=same-origin, proxy → uvicorn :8010) · headless Chrome (CDP) · local Qdrant nexova_knowledge
+
+## ¿Cuál es la garantía de reposición si el candidato sale de la empresa?
+state=answer elapsed_ms=1442
+Respuesta
+
+¿Cuál es la garantía de reposición si el candidato sale de la empresa?
+
+Ofrecemos un reemplazo gratuito si el candidato deja el cargo antes de 6 meses por causas atribuibles al proceso de selección.
+Fuente: pricing-model · Headhunting ejecutivo
+
+## ¿Cuál es la capital de Australia?
+state=answer elapsed_ms=310
+Respuesta
+
+¿Cuál es la capital de Australia?
+
+No tengo información suficiente en la base de conocimiento de Nexova para responder a esa pregunta. No te doy una cifra ni una condición que no esté documentada: consúltalo con tu account manager senior o con Marcos Ibáñez antes de comprometer nada con el prospecto.
+
+nav link present: true
+aria-current on nav: page

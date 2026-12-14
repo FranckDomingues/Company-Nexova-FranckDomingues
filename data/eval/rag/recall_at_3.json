@@ -1,0 +1,255 @@
+{
+  "collection": "nexova_knowledge",
+  "questions": 14,
+  "min_score": 0.3,
+  "target": 0.8,
+  "recall_at_3_raw": 0.9286,
+  "recall_at_3_retrieve": 0.9286,
+  "passes": true,
+  "min_expected_score": 0.3412,
+  "max_out_of_domain_score": 0.1327,
+  "out_of_domain_answered": 0,
+  "embedding_model": "online/openrouter/perplexity/pplx-embed-v1-0.6b",
+  "questions_detail": [
+    {
+      "id": "q01",
+      "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
+      "expected": "pricing-model#2",
+      "rank": 1,
+      "expected_score": 0.6668,
+      "top3": [
+        "pricing-model#2 (0.667)",
+        "service-lines#2 (0.384)",
+        "pricing-model#1 (0.326)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q02",
+      "question": "¿Qué pasa si la terna no me convence?",
+      "expected": "objection-handling#2",
+      "rank": 1,
+      "expected_score": 0.6384,
+      "top3": [
+        "objection-handling#2 (0.638)",
+        "objection-handling#0 (0.295)",
+        "objection-handling#1 (0.268)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q03",
+      "question": "El prospecto dice que un 22% le parece caro comparado con otras firmas. ¿Qué le respondo?",
+      "expected": "objection-handling#0",
+      "rank": 1,
+      "expected_score": 0.7206,
+      "top3": [
+        "objection-handling#0 (0.721)",
+        "objection-handling#1 (0.399)",
+        "objection-handling#2 (0.387)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q04",
+      "question": "¿Puede el cliente pagar todo al final, cuando el candidato empiece a trabajar?",
+      "expected": "objection-handling#1",
+      "rank": 1,
+      "expected_score": 0.6466,
+      "top3": [
+        "objection-handling#1 (0.647)",
+        "pricing-model#0 (0.386)",
+        "pricing-model#1 (0.332)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q05",
+      "question": "¿Trabajáis con empresas de mi mismo sector que sean competencia directa?",
+      "expected": "objection-handling#3",
+      "rank": 1,
+      "expected_score": 0.6947,
+      "top3": [
+        "objection-handling#3 (0.695)",
+        "objection-handling#0 (0.297)",
+        "hiring-process-sla#2 (0.291)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q06",
+      "question": "¿Cuánto tarda de media una búsqueda de un director o gerente?",
+      "expected": "hiring-process-sla#0",
+      "rank": 1,
+      "expected_score": 0.6115,
+      "top3": [
+        "hiring-process-sla#0 (0.612)",
+        "service-lines#0 (0.505)",
+        "hiring-process-sla#1 (0.476)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q07",
+      "question": "Llevamos 4 semanas en una búsqueda ejecutiva y no hay ningún candidato calificado. ¿Qué hay que hacer?",
+      "expected": "hiring-process-sla#1",
+      "rank": 1,
+      "expected_score": 0.7305,
+      "top3": [
+        "hiring-process-sla#1 (0.730)",
+        "hiring-process-sla#0 (0.573)",
+        "service-lines#0 (0.462)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q08",
+      "question": "¿Garantizamos el plazo si el cliente solo acepta candidatos de una ciudad muy concreta?",
+      "expected": "hiring-process-sla#2",
+      "rank": 1,
+      "expected_score": 0.5858,
+      "top3": [
+        "hiring-process-sla#2 (0.586)",
+        "hiring-process-sla#0 (0.442)",
+        "hiring-process-sla#1 (0.391)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q09",
+      "question": "¿Qué incluye el servicio de outsourcing de equipos de soporte al cliente?",
+      "expected": "service-lines#1",
+      "rank": 1,
+      "expected_score": 0.659,
+      "top3": [
+        "service-lines#1 (0.659)",
+        "pricing-model#1 (0.561)",
+        "service-lines#3 (0.251)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q10",
+      "question": "¿Cuál es el tamaño mínimo de equipo de soporte que se puede contratar?",
+      "expected": "service-lines#1",
+      "rank": 1,
+      "expected_score": 0.5206,
+      "top3": [
+        "service-lines#1 (0.521)",
+        "pricing-model#1 (0.384)",
+        "hiring-process-sla#0 (0.269)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q11",
+      "question": "¿Cuánto cuesta al mes cada agente de soporte?",
+      "expected": "pricing-model#1",
+      "rank": 1,
+      "expected_score": 0.7029,
+      "top3": [
+        "pricing-model#1 (0.703)",
+        "service-lines#1 (0.398)",
+        "pricing-model#2 (0.293)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q12",
+      "question": "¿Puede un cliente contratar solo la formación, sin headhunting ni outsourcing?",
+      "expected": "service-lines#3",
+      "rank": 5,
+      "expected_score": 0.3412,
+      "top3": [
+        "service-lines#1 (0.432)",
+        "pricing-model#0 (0.411)",
+        "service-lines#0 (0.386)"
+      ],
+      "hit_at_3": false,
+      "returned_by_retrieve": false
+    },
+    {
+      "id": "q13",
+      "question": "¿Cómo se factura el headhunting ejecutivo?",
+      "expected": "pricing-model#0",
+      "rank": 1,
+      "expected_score": 0.7358,
+      "top3": [
+        "pricing-model#0 (0.736)",
+        "service-lines#0 (0.512)",
+        "hiring-process-sla#0 (0.314)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    },
+    {
+      "id": "q14",
+      "question": "¿En qué modalidades se imparte la formación corporativa?",
+      "expected": "service-lines#2",
+      "rank": 1,
+      "expected_score": 0.5701,
+      "top3": [
+        "service-lines#2 (0.570)",
+        "pricing-model#2 (0.539)",
+        "service-lines#0 (0.213)"
+      ],
+      "hit_at_3": true,
+      "returned_by_retrieve": true
+    }
+  ],
+  "out_of_domain_detail": [
+    {
+      "id": "o01",
+      "question": "¿Cuál es la capital de Francia?",
+      "best": "service-lines#0",
+      "best_score": 0.077,
+      "retrieve_returns": 0
+    },
+    {
+      "id": "o02",
+      "question": "Dame una receta de paella valenciana.",
+      "best": "pricing-model#2",
+      "best_score": 0.0977,
+      "retrieve_returns": 0
+    },
+    {
+      "id": "o03",
+      "question": "¿Qué tiempo hará mañana en Miami?",
+      "best": "objection-handling#1",
+      "best_score": 0.1219,
+      "retrieve_returns": 0
+    },
+    {
+      "id": "o04",
+      "question": "¿Quién ganó el último mundial de fútbol?",
+      "best": "objection-handling#3",
+      "best_score": 0.0385,
+      "retrieve_returns": 0
+    },
+    {
+      "id": "o05",
+      "question": "¿Cómo configuro una VPN en Windows?",
+      "best": "service-lines#1",
+      "best_score": 0.1307,
+      "retrieve_returns": 0
+    },
+    {
+      "id": "o06",
+      "question": "Escribe un poema sobre el mar.",
+      "best": "service-lines#3",
+      "best_score": 0.1327,
+      "retrieve_returns": 0
+    }
+  ]
+}
