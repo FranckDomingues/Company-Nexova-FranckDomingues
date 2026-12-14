@@ -100,6 +100,10 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - fix: SIGTERM reenviado al pipeline, que ahora marca su corrida `failed`;
   - API 245 OK.
 
-  **Pendiente de Francisco:**
-  - dónde instalar el crontab (Mac o VPS);
-  - aplicar `0006` en Nexova-test si el disparador va al VPS.
+  **Hecho tras las decisiones de Francisco (2026-12-13/14):**
+  - `0006` aplicada solo en Supabase Nexova-test (dos veces, idempotente);
+  - modo `--no-prefect` del pipeline (`data/pipelines/no_prefect.py`, `requirements-cron.txt`, 7 tests);
+  - crontab de root en el VPS (`15 2 * * *` UTC) con `/opt/nexova/repo` (solo los archivos del job) y `.venv-cron`;
+  - ejecución de prueba con la línea del cron: `completed` en 5,5 s, RSS máximo 162 MB (job + pipeline), disponible mínimo 139 MB; el duplicado se salta.
+
+  **Riesgo:** el VPS va justo de memoria (957 MB, swap de 1,3 GB ya en uso antes del job).

@@ -19,6 +19,9 @@
     - `try/except BaseException/finally`;
     - SIGTERM → `SystemExit`, que se reenvía al pipeline.
   - **Disparador:** crontab del sistema (`scripts/cron/nightly_export.crontab`, `15 2 * * *` UTC). No usa `APScheduler` ni un hook de FastAPI.
+  - **Dónde corre (decisión de Francisco):** el crontab de root en el VPS. Solo se copian los 8 archivos del job a `/opt/nexova/repo` con `git archive`, con su propio entorno `data/pipelines/.venv-cron` (Python 3.11 + `requirements-cron.txt`) y un `uv` fijado por sha256. No se instaló nada con apt y no se tocaron OpenClaw, el firewall ni `docker-compose.prod.yml`.
+  - **`--no-prefect`:** `data/pipelines/no_prefect.py` sustituye los decoradores `@flow`/`@task` y mantiene los reintentos, la condición de reintento y `return_state`. Así el VPS no carga Prefect, y el job ocupa como máximo ~160 MB en un servidor de 957 MB.
+  - **`0006`:** aplicada solo en Supabase Nexova-test.
 - **Conceptos clave:**
   - *El estado como lock:* dos instancias registradas en el mismo milisegundo intentan pasar a `processing`. El índice único parcial deja ganar a una y la otra recibe `IntegrityError → LockHeld` (`runs.txt`, escenario 3).
   - *Idempotencia por fecha, no por nombre:* `has_completed_for_date('nightly_export', 2026-12-13)`. Un día `failed` se puede reintentar; uno `completed`, no.
@@ -27,13 +30,16 @@
 - **Comandos que conviene recordar:**
   - `TARGET_DATE=2026-12-13 data/pipelines/.venv/bin/python scripts/nightly_export.py`
   - `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f infra/migrations/0006_job_runs.sql`
-  - `crontab scripts/cron/nightly_export.crontab` (en el host elegido; ajusta `NEXOVA_REPO`)
+  - En el VPS: `grep -v '^#' scripts/cron/nightly_export.crontab | grep -v '^$' | crontab -` y `crontab -l`
+  - Medir memoria de una ejecución: `/usr/bin/time -v sh -c '<línea del cron>'` → «Maximum resident set size»
+  - `PIPELINE_NO_PREFECT=1` o `pipeline.py --no-prefect` (sin Prefect instalado)
   - `uv run pytest -q tests/test_nightly_export.py` (en `services/api`)
 - **Errores que aparecieron y cómo se resolvieron:**
   - **SIGTERM a mitad del pipeline:** la fila de `job_runs` quedó bien (`failed`), pero `subprocess.run` mató al pipeline con SIGKILL. Su fila de `pipeline_runs` siguió en `running` y la noche siguiente el pipeline se negó a correr (exit 2, `already_running`).
     - Arreglo: el script reenvía SIGTERM (30 s de gracia) y `pipeline.py` convierte SIGTERM en `SystemExit`, que su flow registra como `failed`.
     - La fila huérfana de esa prueba se cerró a mano en la base local.
   - Una orden con `rm` dentro de `sh -c` fue bloqueada por la comprobación de seguridad: se repitió sin el `rm`, que era innecesario.
+  - **El VPS no tenía `python3-venv`:** en lugar de instalar paquetes del sistema, `uv` (binario fijado) crea el entorno con su propio CPython 3.11, todo bajo `/opt/nexova`.
 - **Dónde aplicarlo en el futuro:** cualquier tarea programada (limpiezas, reportes, sincronizaciones) puede seguir el mismo esquema:
   - una fila de estado por ejecución;
   - el índice único parcial como lock;

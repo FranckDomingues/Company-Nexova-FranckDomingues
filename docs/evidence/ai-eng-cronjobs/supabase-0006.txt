@@ -1,0 +1,23 @@
+# 2026-12-13 · 0006 on Supabase Nexova-test (approved by Francisco: ONLY Nexova-test)
+## 1st apply
+ref check: DATABASE_URL -> Nexova-test (onnfoktgfezvwhxaamse) OK
+0006 applied (committed)
+table: [('job_runs',)]
+rls: [('job_runs', True)]
+constraints: [('ck_job_runs_finished',), ('ck_job_runs_status',), ('job_runs_pkey',)]
+indexes: [('ix_job_runs_job_target_date',), ('job_runs_pkey',), ('ux_job_runs_one_processing',)]
+anon select job_runs: False
+authenticated select job_runs: False
+rows job_runs: 0
+telemetry_events rows (untouched): 24
+## 2nd apply (idempotency)
+ref check: DATABASE_URL -> Nexova-test (onnfoktgfezvwhxaamse) OK
+0006 applied (committed)
+table: [('job_runs',)]
+rls: [('job_runs', True)]
+constraints: [('ck_job_runs_finished',), ('ck_job_runs_status',), ('job_runs_pkey',)]
+indexes: [('ix_job_runs_job_target_date',), ('job_runs_pkey',), ('ux_job_runs_one_processing',)]
+anon select job_runs: False
+authenticated select job_runs: False
+rows job_runs: 0
+telemetry_events rows (untouched): 24
