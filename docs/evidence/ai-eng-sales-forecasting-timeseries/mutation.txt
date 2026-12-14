@@ -1,0 +1,12 @@
+## mutation: rolling windows on the raw column (includes month t)
+3 failed, 9 passed in 0.29s
+## mutation: lag_1 = current month
+2 failed, 10 passed in 0.17s
+## mutation: lag_12 looks 12 months ahead
+3 failed, 9 passed in 0.18s
+## mutation: train includes the first test year
+3 failed, 9 passed in 0.19s
+## mutation: 7/3 split
+1 failed, 11 passed in 0.18s
+## mutation: contracts of the same month
+1 failed, 11 passed in 0.18s

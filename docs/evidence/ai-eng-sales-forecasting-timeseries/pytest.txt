@@ -1,0 +1,34 @@
+$ data/pipelines/.venv/bin/python -m pytest -v tests/pipelines/
+============================= test session starts ==============================
+platform darwin -- Python 3.11.17, pytest-9.2.0, pluggy-1.7.0 -- <repo>/data/pipelines/.venv/bin/python
+rootdir: <repo>
+plugins: anyio-4.16.0
+collecting ... collected 24 items
+tests/pipelines/test_pipeline.py::test_total_material_cost_matches_the_briefing_definition_computed_by_hand PASSED [  4%]
+tests/pipelines/test_pipeline.py::test_total_material_cost_is_split_by_iso_week_monday_utc PASSED [  8%]
+tests/pipelines/test_pipeline.py::test_kits_delivered_count_counts_outbound_orders_not_units PASSED [ 12%]
+tests/pipelines/test_pipeline.py::test_shortage_events_count_counts_threshold_crossings PASSED [ 16%]
+tests/pipelines/test_pipeline.py::test_cost_variance_events_count_counts_variance_alerts PASSED [ 20%]
+tests/pipelines/test_pipeline.py::test_assembled_row_has_the_four_kpis_and_never_mixes_currencies PASSED [ 25%]
+tests/pipelines/test_pipeline.py::test_prepare_rejects_malformed_events_instead_of_counting_them PASSED [ 29%]
+tests/pipelines/test_pipeline.py::test_kpi_tasks_refuse_input_that_was_not_prepared PASSED [ 33%]
+tests/pipelines/test_pipeline.py::test_total_material_cost_refuses_a_bad_cost_that_skipped_validation PASSED [ 37%]
+tests/pipelines/test_pipeline.py::test_a_week_without_source_events_produces_no_rows PASSED [ 41%]
+tests/pipelines/test_sales_forecasting.py::test_dataset_is_the_briefing_one PASSED [ 45%]
+tests/pipelines/test_sales_forecasting.py::test_split_is_first_8_years_train_last_2_years_test PASSED [ 50%]
+tests/pipelines/test_sales_forecasting.py::test_split_has_no_leakage_between_sets PASSED [ 54%]
+tests/pipelines/test_sales_forecasting.py::test_split_rejects_a_series_that_is_not_10_years PASSED [ 58%]
+tests/pipelines/test_sales_forecasting.py::test_lag_of_row_t_is_the_raw_value_of_t_minus_k PASSED [ 62%]
+tests/pipelines/test_sales_forecasting.py::test_rolling_windows_end_at_t_minus_1 PASSED [ 66%]
+tests/pipelines/test_sales_forecasting.py::test_changing_the_future_does_not_change_past_features PASSED [ 70%]
+tests/pipelines/test_sales_forecasting.py::test_first_months_without_history_are_not_used_for_training PASSED [ 75%]
+tests/pipelines/test_sales_forecasting.py::test_empty_values_and_missing_months_are_filled PASSED [ 79%]
+tests/pipelines/test_sales_forecasting.py::test_non_positive_revenue_is_rejected PASSED [ 83%]
+tests/pipelines/test_sales_forecasting.py::test_missing_briefing_column_is_rejected PASSED [ 87%]
+tests/pipelines/test_sales_forecasting.py::test_metrics_behave_as_documented PASSED [ 91%]
+tests/pipelines/test_subflows.py::test_transform_subflow_runs_alone_and_returns_its_rows_and_stats PASSED [ 95%]
+tests/pipelines/test_subflows.py::test_main_flow_coordinates_subflows_with_explicit_inputs PASSED [100%]
+============================== 24 passed in 5.60s ==============================
+
+$ scripts/.venv-forecast/bin/python -m pytest -q tests/pipelines/test_sales_forecasting.py
+12 passed in 0.25s

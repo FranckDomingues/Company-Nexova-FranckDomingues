@@ -79,6 +79,19 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - API 233 OK y backoffice 197 OK.
 
   **Planificado, no hecho:** las rutas de reporting en producción (la imagen de la API y nginx no las incluyen) y la alerta de silencio del lunes (tarea de procesos en segundo plano).
+- 2026-12-13 · `feat/ai-eng-sales-forecasting-timeseries` (task 18). **Hechos verificados en local:**
+  - `data/raw/nexova_sales.csv` (CSV oficial del curso, sha256 registrada), `data/process/sales_forecasting.py` y `scripts/train_sales_forecast.py`;
+  - Random Forest sobre `ingresos / lag_12`, entrenado con 2016–2023 y probado con 2024–2025: RMSE 3,88 % del mes medio, Gini 0,83, K² 1,94 (p 0,38), PSI del factor estacional 0,02;
+  - `tests/pipelines/test_sales_forecasting.py` (12) con 6 mutaciones detectadas;
+  - entorno aparte `scripts/requirements-forecast.txt`, sin cambios en la API.
+
+  **Supuesto documentado:** «K2 Score» = K² de D'Agostino-Pearson, con R² reportado también. **No hecho:** PSI por línea de negocio, porque el CSV solo trae `consolidated`.
+- 2026-12-13 · `feat/ai-eng-evaluating-regression-model` (task 19). **Hechos verificados en local** (solo años de entrenamiento):
+  - validación cruzada temporal de 5 folds (años 2019–2023), sin barajar ni fuga, comprobada en cada fold;
+  - RMSE de validación 6,59 ± 0,80 % del mes medio, frente a 2,09 % en entrenamiento;
+  - curva de aprendizaje en `data/eval/learning_curve.png` y reporte en `data/eval/evaluation_report.md`.
+
+  **Diagnóstico:** overfitting. **Acción recomendada, no aplicada:** `min_samples_leaf` de 2 a 16 (5,45 ± 0,33 % en la validación cruzada). **Hallazgo:** sesgo anual ligado al crecimiento alterno del BRIEFING; la feature `prior_year_growth` queda como siguiente paso.
 - 2026-12-13 · `feat/ai-eng-cronjobs` (task 14). **Hechos verificados en PostgreSQL local:**
   - `0006_job_runs.sql` (estado = lock con un índice único parcial);
   - `services/job_runner/`;

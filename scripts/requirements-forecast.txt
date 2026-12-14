@@ -1,0 +1,11 @@
+# Sales forecast environment (scripts/train_sales_forecast.py), separate from the API and the pipeline, like
+# data/pipelines/requirements.txt. The API's pyproject.toml / uv.lock are not touched.
+#   uv venv -p 3.11 scripts/.venv-forecast
+#   uv pip install --python scripts/.venv-forecast/bin/python -r scripts/requirements-forecast.txt
+pandas==2.3.3
+numpy==2.4.6
+scikit-learn==1.9.1
+scipy==1.17.1
+statsmodels==0.15.0
+matplotlib==3.11.2
+pytest==9.2.0
