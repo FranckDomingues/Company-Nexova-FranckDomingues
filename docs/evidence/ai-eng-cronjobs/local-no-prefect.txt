@@ -1,0 +1,22 @@
+# Local PostgreSQL (nexova_pipeline) · nightly_export.py → pipeline.py --no-prefect, env data/pipelines/.venv-cron (no Prefect installed)
+### 1) success: TARGET_DATE=2026-12-04
+2026-12-14T03:12:50.166Z INFO job=nightly_export target_date=2026-12-04 status=pending run 12 registered
+2026-12-14T03:12:50.170Z INFO job=nightly_export target_date=2026-12-04 status=processing run 12 started
+2026-12-14T03:12:50.174Z INFO job=nightly_export target_date=2026-12-04 status=processing csv <scratch>/raw/telemetry_2026-12-04.csv (exported)
+2026-12-14T03:12:58.375Z INFO job=nightly_export target_date=2026-12-04 status=processing pipeline finished (exit 0)
+2026-12-14T03:12:58.381Z INFO job=nightly_export target_date=2026-12-04 status=completed run 12 completed
+       12.60 real         1.33 user         0.27 sys
+           126074880  maximum resident set size
+exit=0 (checked via job_runs below)
+### 2) optional step fails (PIPELINE_FAULT_INJECTION=snapshot): run still completes, state FAILED recorded
+2026-12-14T03:12:58.569Z INFO job=nightly_export target_date=2026-12-03 status=pending run 13 registered
+2026-12-14T03:12:58.573Z INFO job=nightly_export target_date=2026-12-03 status=processing run 13 started
+2026-12-14T03:12:58.578Z INFO job=nightly_export target_date=2026-12-03 status=processing csv <scratch>/raw/telemetry_2026-12-03.csv (exported)
+2026-12-14T03:12:58.998Z INFO job=nightly_export target_date=2026-12-03 status=processing pipeline finished (exit 0)
+2026-12-14T03:12:59.005Z INFO job=nightly_export target_date=2026-12-03 status=completed run 13 completed
+exit=0
+### job_runs / pipeline_runs
+12|2026-12-04|completed|/Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/pipelines/pipeline.py --week-start 2026-11-30 --lookback-weeks 1 --trigger scheduled --no-prefect
+13|2026-12-03|completed|/Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/pipelines/pipeline.py --week-start 2026-11-30 --lookback-weeks 1 --trigger scheduled --no-prefect
+completed|scheduled|2026-11-30|t|{"export_eval_snapshot": {"state": "FAILED", "message": "RuntimeError: fault injection: eval snapshot failed"}}
+completed|scheduled|2026-11-30|t|{"export_eval_snapshot": {"path": "data/eval/output/weekly_office_program_performance-cde02a53-5ce7-445a-97d8-121088b96170.json", "state": "COMPLETED", "message": null}}

@@ -1,0 +1,48 @@
+# Procesos en segundo plano: script nocturno de telemetría (DEV-53)
+
+- **Qué pedía el reto:** un script que cada noche, fuera de la API:
+  - exporte a CSV los `telemetry_events` del día anterior;
+  - lance el pipeline de datos;
+  - registre su estado en `job_runs` (`pending → processing → completed | failed`).
+  - Además: lock mediante el propio estado `processing`, idempotencia por `target_date` y ningún registro zombi.
+- **Qué se hizo y decisiones clave:**
+  - **`infra/migrations/0006_job_runs.sql`:**
+    - tabla `job_runs`, con `target_date`, CHECK de estados y `details jsonb`;
+    - índice `(job_name, target_date)`;
+    - índice único parcial `ux_job_runs_one_processing`, que convierte el estado `processing` en el lock sin tabla aparte;
+    - RLS.
+  - **`services/job_runner/`:** solo SQLAlchemy, con funciones `create_run`, `start_run` (lanza `LockHeld`), `finish_run`, `fail_run`, `has_processing_lock`, `has_completed_for_date` y `mark_stale_runs`. El SQL es portable, así que los tests corren con SQLite en la CI.
+  - **`scripts/nightly_export.py`:**
+    - `TARGET_DATE` o ayer en UTC;
+    - el CSV se escribe en `data/raw/` de forma atómica (`.partial` + `os.replace`) y solo si no existe;
+    - lanza `data/pipelines/pipeline.py --week-start <lunes> --lookback-weeks 1 --trigger scheduled`;
+    - `try/except BaseException/finally`;
+    - SIGTERM → `SystemExit`, que se reenvía al pipeline.
+  - **Disparador:** crontab del sistema (`scripts/cron/nightly_export.crontab`, `15 2 * * *` UTC). No usa `APScheduler` ni un hook de FastAPI.
+  - **Dónde corre (decisión de Francisco):** el crontab de root en el VPS. Solo se copian los 8 archivos del job a `/opt/nexova/repo` con `git archive`, con su propio entorno `data/pipelines/.venv-cron` (Python 3.11 + `requirements-cron.txt`) y un `uv` fijado por sha256. No se instaló nada con apt y no se tocaron OpenClaw, el firewall ni `docker-compose.prod.yml`.
+  - **`--no-prefect`:** `data/pipelines/no_prefect.py` sustituye los decoradores `@flow`/`@task` y mantiene los reintentos, la condición de reintento y `return_state`. Así el VPS no carga Prefect, y el job ocupa como máximo ~160 MB en un servidor de 957 MB.
+  - **`0006`:** aplicada solo en Supabase Nexova-test.
+- **Conceptos clave:**
+  - *El estado como lock:* dos instancias registradas en el mismo milisegundo intentan pasar a `processing`. El índice único parcial deja ganar a una y la otra recibe `IntegrityError → LockHeld` (`runs.txt`, escenario 3).
+  - *Idempotencia por fecha, no por nombre:* `has_completed_for_date('nightly_export', 2026-12-13)`. Un día `failed` se puede reintentar; uno `completed`, no.
+  - *Zombis:* `finally` cubre excepciones y SIGTERM, pero no SIGKILL. Para ese caso está `mark_stale_runs`, que cierra las filas `processing` de más de 6 h.
+  - *Dos capas:* `job_runs` registra qué hizo la noche (CSV, subproceso). `reporting.pipeline_runs` registra qué hizo el ETL (fases, filas).
+- **Comandos que conviene recordar:**
+  - `TARGET_DATE=2026-12-13 data/pipelines/.venv/bin/python scripts/nightly_export.py`
+  - `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f infra/migrations/0006_job_runs.sql`
+  - En el VPS: `grep -v '^#' scripts/cron/nightly_export.crontab | grep -v '^$' | crontab -` y `crontab -l`
+  - Medir memoria de una ejecución: `/usr/bin/time -v sh -c '<línea del cron>'` → «Maximum resident set size»
+  - `PIPELINE_NO_PREFECT=1` o `pipeline.py --no-prefect` (sin Prefect instalado)
+  - `uv run pytest -q tests/test_nightly_export.py` (en `services/api`)
+- **Errores que aparecieron y cómo se resolvieron:**
+  - **SIGTERM a mitad del pipeline:** la fila de `job_runs` quedó bien (`failed`), pero `subprocess.run` mató al pipeline con SIGKILL. Su fila de `pipeline_runs` siguió en `running` y la noche siguiente el pipeline se negó a correr (exit 2, `already_running`).
+    - Arreglo: el script reenvía SIGTERM (30 s de gracia) y `pipeline.py` convierte SIGTERM en `SystemExit`, que su flow registra como `failed`.
+    - La fila huérfana de esa prueba se cerró a mano en la base local.
+  - Una orden con `rm` dentro de `sh -c` fue bloqueada por la comprobación de seguridad: se repitió sin el `rm`, que era innecesario.
+  - **El VPS no tenía `python3-venv`:** en lugar de instalar paquetes del sistema, `uv` (binario fijado) crea el entorno con su propio CPython 3.11, todo bajo `/opt/nexova`.
+- **Dónde aplicarlo en el futuro:** cualquier tarea programada (limpiezas, reportes, sincronizaciones) puede seguir el mismo esquema:
+  - una fila de estado por ejecución;
+  - el índice único parcial como lock;
+  - la idempotencia por fecha o clave de negocio;
+  - el cierre de zombis por antigüedad.
+- **Criterios oficiales y evidencia:** ver la tabla del PR y `docs/evidence/ai-eng-cronjobs/README.md`.

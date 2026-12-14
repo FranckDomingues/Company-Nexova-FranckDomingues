@@ -1,0 +1,14 @@
+# Nexova — nightly telemetry job (ticket DEV-53): scripts/nightly_export.py
+# Installed in root's crontab on the VPS (decision of task 14, option b), not in a container and not in the API.
+# Layout on the VPS (deployed from git, see docs/evidence/ai-eng-cronjobs/vps-install.txt):
+#   /opt/nexova/repo                          only the job's files (git archive of the commit in DEPLOYED_COMMIT)
+#   /opt/nexova/repo/data/pipelines/.venv-cron  Python 3.11 + data/pipelines/requirements-cron.txt (no Prefect)
+#   /opt/nexova/.env                          the production env file (DATABASE_URL → Supabase Nexova-test)
+# Every day at 02:15 UTC: yesterday's UTC day is closed, and it runs well before the Monday-morning report
+# (05:00 UTC). The VPS clock is UTC (timedatectl: Etc/UTC); CRON_TZ is ignored by Ubuntu's cron, kept for hosts
+# that honour it. The script decides target_date itself (yesterday, UTC) and runs the pipeline with --no-prefect.
+# Install / update:  crontab -l | cat - scripts/cron/nightly_export.crontab | crontab -   (only the lines below)
+CRON_TZ=UTC
+SHELL=/bin/sh
+NEXOVA_REPO=/opt/nexova/repo
+15 2 * * * cd "$NEXOVA_REPO" && NIGHTLY_ENV_FILE=/opt/nexova/.env PIPELINE_PYTHON="$NEXOVA_REPO/data/pipelines/.venv-cron/bin/python" "$NEXOVA_REPO/data/pipelines/.venv-cron/bin/python" scripts/nightly_export.py >> "$NEXOVA_REPO/data/raw/nightly_export.log" 2>&1

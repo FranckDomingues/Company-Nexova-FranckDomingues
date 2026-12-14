@@ -92,3 +92,18 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - curva de aprendizaje en `data/eval/learning_curve.png` y reporte en `data/eval/evaluation_report.md`.
 
   **Diagnóstico:** overfitting. **Acción recomendada, no aplicada:** `min_samples_leaf` de 2 a 16 (5,45 ± 0,33 % en la validación cruzada). **Hallazgo:** sesgo anual ligado al crecimiento alterno del BRIEFING; la feature `prior_year_growth` queda como siguiente paso.
+- 2026-12-13 · `feat/ai-eng-cronjobs` (task 14). **Hechos verificados en PostgreSQL local:**
+  - `0006_job_runs.sql` (estado = lock con un índice único parcial);
+  - `services/job_runner/`;
+  - `scripts/nightly_export.py`;
+  - escenarios reales: éxito, duplicado, carrera de 2 instancias, lock, fallo del pipeline, SIGTERM, zombi y la línea de cron con `env -i`;
+  - fix: SIGTERM reenviado al pipeline, que ahora marca su corrida `failed`;
+  - API 245 OK.
+
+  **Hecho tras las decisiones de Francisco (2026-12-13/14):**
+  - `0006` aplicada solo en Supabase Nexova-test (dos veces, idempotente);
+  - modo `--no-prefect` del pipeline (`data/pipelines/no_prefect.py`, `requirements-cron.txt`, 7 tests);
+  - crontab de root en el VPS (`15 2 * * *` UTC) con `/opt/nexova/repo` (solo los archivos del job) y `.venv-cron`;
+  - ejecución de prueba con la línea del cron: `completed` en 5,5 s, RSS máximo 162 MB (job + pipeline), disponible mínimo 139 MB; el duplicado se salta.
+
+  **Riesgo:** el VPS va justo de memoria (957 MB, swap de 1,3 GB ya en uso antes del job).

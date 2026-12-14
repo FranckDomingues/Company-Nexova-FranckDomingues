@@ -1,0 +1,57 @@
+# 2026-12-14 · VPS 147.182.180.147 (crontab of root, decision of task 14 option b) · pipeline in --no-prefect mode
+# OpenClaw (PID 996248) and the firewall untouched; no system packages installed; docker-compose.prod.yml untouched.
+
+## Before: host
+Time zone: Etc/UTC · 1 vCPU · RAM 957 MB (available ~146 MB, swap 1.3 GB used) · Python 3.10.12 without python3-venv · no crontab for root
+/opt/nexova held only app/docker-compose.prod.yml and .env (DATABASE_URL -> onnfoktgfezvwhxaamse: 1 match, forbidden refs: 0; values never printed)
+
+## Install (no apt, no sudo prompts: files under /opt/nexova only)
+uv 0.13.5 release tarball, sha256 f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f: OK -> /opt/nexova/bin/uv
+git archive 736cb9e of the job's 8 files -> /opt/nexova/repo (DEPLOYED_COMMIT):
+  scripts/nightly_export.py scripts/cron/nightly_export.crontab services/job_runner/__init__.py
+  data/pipelines/{pipeline.py,no_prefect.py,reporting_store.py,requirements-cron.txt} data/process/weekly_office_program_performance.py
+venv data/pipelines/.venv-cron: 3.11.17 pandas 2.3.3 SQLAlchemy 2.1.8 psycopg 3.3.10 prefect: False (155 MB disk; managed CPython 94 MB in /opt/nexova/python)
+
+## Test run = the crontab command with cron's minimal environment (env -i), TARGET_DATE unset -> yesterday UTC
+free before:
+               total        used        free      shared  buff/cache   available
+Mem:             957         603          74           3         279         196
+Swap:           2047        1347         700
+--- run (env -i, the crontab command; output also appended to data/raw/nightly_export.log)
+exit=0
+2026-12-14T03:14:17.217Z INFO job=nightly_export target_date=2026-12-13 status=pending run 1 registered
+2026-12-14T03:14:17.257Z INFO job=nightly_export target_date=2026-12-13 status=processing run 1 started
+2026-12-14T03:14:17.309Z INFO job=nightly_export target_date=2026-12-13 status=processing csv /opt/nexova/repo/data/raw/telemetry_2026-12-13.csv (exported)
+2026-12-14T03:14:21.030Z INFO job=nightly_export target_date=2026-12-13 status=processing pipeline finished (exit 0)
+2026-12-14T03:14:21.069Z INFO job=nightly_export target_date=2026-12-13 status=completed run 1 completed
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:05.54
+	Maximum resident set size (kbytes): 109632
+	Exit status: 0
+--- memory samples: min avail / max swap used / max job RSS
+min_avail_mb=139 max_swap_used_mb=1397 max_job_rss_mb=162 samples=10
+free after:
+               total        used        free      shared  buff/cache   available
+Mem:             957         607         133           3         216         195
+Swap:           2047        1396         651
+OpenClaw:
+    PID COMMAND             ELAPSED   RSS
+ 996248 MainThread      61-00:08:33 376572
+total 20
+-rw-r--r-- 1 root root   586 Dec 14 03:14 nightly_export.log
+-rw-r--r-- 1 root root 15654 Dec 14 03:14 telemetry_2026-12-13.csv
+
+## Same command again (idempotency)
+2026-12-14T03:14:31.949Z INFO job=nightly_export target_date=2026-12-13 status=skipped_duplicate already completed for this target_date: no export, no pipeline (duplicate)
+exit=0
+
+## crontab -l (root) after install; systemctl is-active cron -> active
+CRON_TZ=UTC
+SHELL=/bin/sh
+NEXOVA_REPO=/opt/nexova/repo
+15 2 * * * cd "$NEXOVA_REPO" && NIGHTLY_ENV_FILE=/opt/nexova/.env PIPELINE_PYTHON="$NEXOVA_REPO/data/pipelines/.venv-cron/bin/python" "$NEXOVA_REPO/data/pipelines/.venv-cron/bin/python" scripts/nightly_export.py >> "$NEXOVA_REPO/data/raw/nightly_export.log" 2>&1
+
+## Supabase Nexova-test rows written by the run (read from the Mac)
+ref check: DATABASE_URL -> Nexova-test (onnfoktgfezvwhxaamse) OK
+job_runs (1, 'nightly_export', datetime.date(2026, 12, 13), 'completed', datetime.datetime(2026, 12, 14, 3, 14, 17, 232203, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 14, 3, 14, 21, 46297, tzinfo=datetime.timezone.utc), '24', '/opt/nexova/repo/data/pipelines/pipeline.py --week-start 2026-12-07 --lookback-weeks 1 --trigger scheduled --no-prefect')
+pipeline_runs (latest) ('completed', 'scheduled', datetime.date(2026, 12, 7), datetime.date(2026, 12, 14), None, 3, 1, 0, datetime.datetime(2026, 12, 14, 3, 14, 19, 790008, tzinfo=datetime.timezone.utc))
+processing rows: 0
