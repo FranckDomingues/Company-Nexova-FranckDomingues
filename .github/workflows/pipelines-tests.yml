@@ -1,0 +1,39 @@
+name: tests/pipelines (pipeline and forecast environments)
+
+# Separate job for tests/pipelines/ (authorised by Francisco, 2026-12-13). These tests need the two separate
+# environments of the repo, never the API's: data/pipelines/requirements-dev.txt (Prefect, pandas,
+# SQLAlchemy, psycopg) and scripts/requirements-forecast.txt (scikit-learn, scipy, statsmodels). No database,
+# no secrets: the pipeline tests use in-memory rows and a throwaway local Prefect server.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pipelines-tests:
+    name: pipelines-tests (${{ matrix.env }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env: pipeline
+            requirements: data/pipelines/requirements-dev.txt
+            tests: tests/pipelines
+          - env: forecast
+            requirements: scripts/requirements-forecast.txt
+            tests: tests/pipelines/test_sales_forecasting.py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ${{ matrix.requirements }}
+      - name: Install the ${{ matrix.env }} environment
+        run: python -m pip install -r ${{ matrix.requirements }}
+      - name: Run ${{ matrix.tests }}
+        run: python -m pytest ${{ matrix.tests }} -q -rs
