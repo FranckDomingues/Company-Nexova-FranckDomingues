@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { createAccountApi } from './lib/account.js';
 import { createInventoryApi } from './lib/inventory.js';
+import { createKnowledgeApi } from './lib/knowledge.js';
 import { createReportingApi } from './lib/reporting.js';
 import { getNexovaAuth } from './lib/session.js';
 import { abandonActiveForms, installErrorCapture, measurePageLoad } from './services/instrumentation.js';
@@ -45,6 +46,7 @@ app = createApp({
     api: createInventoryApi(clientOptions),
     accountApi: createAccountApi(clientOptions),
     reportingApi: createReportingApi(clientOptions),
+    knowledgeApi: createKnowledgeApi(clientOptions),
     nav: document.getElementById('inventory-nav'),
     account: document.getElementById('account-tools'),
 });

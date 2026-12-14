@@ -2,3 +2,5 @@
 #   uv pip install --python data/pipelines/.venv/bin/python -r data/pipelines/requirements-dev.txt
 -r requirements.txt
 pytest==9.2.0
+# tests/pipelines/test_rag.py: setup() idempotency against Qdrant's in-memory mode (no server, no network)
+qdrant-client==1.20.1

@@ -21,6 +21,7 @@ from app.routes.suppliers import router as suppliers_router
 from app.routes.users import router as users_router
 from app.routes.inventory import router as inventory_router
 from app.routes.tasks import router as tasks_router
+from app.routes.knowledge import router as knowledge_router
 from app.celery_app import app as celery_app, queue_enabled
 from app.telemetry.report import router as telemetry_report_router
 from app.telemetry.router import router as telemetry_router
@@ -117,6 +118,7 @@ app.include_router(incident_manager_router)
 app.include_router(telemetry_router)
 app.include_router(telemetry_report_router)
 app.include_router(tasks_router)
+app.include_router(knowledge_router)
 
 
 def _reporting_router():

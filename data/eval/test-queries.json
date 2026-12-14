@@ -1,0 +1,157 @@
+{
+  "questions": [
+    {
+      "id": "q01",
+      "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
+      "expected": {
+        "source_document": "pricing-model",
+        "chunk_index": 2
+      },
+      "note": "BRIEFING §7, pregunta de ejemplo"
+    },
+    {
+      "id": "q02",
+      "question": "¿Qué pasa si la terna no me convence?",
+      "expected": {
+        "source_document": "objection-handling",
+        "chunk_index": 2
+      },
+      "note": "BRIEFING §7, pregunta de ejemplo; objeción real"
+    },
+    {
+      "id": "q03",
+      "question": "El prospecto dice que un 22% le parece caro comparado con otras firmas. ¿Qué le respondo?",
+      "expected": {
+        "source_document": "objection-handling",
+        "chunk_index": 0
+      },
+      "note": "objeción real de nexova-objection-handling.es.md"
+    },
+    {
+      "id": "q04",
+      "question": "¿Puede el cliente pagar todo al final, cuando el candidato empiece a trabajar?",
+      "expected": {
+        "source_document": "objection-handling",
+        "chunk_index": 1
+      },
+      "note": "objeción real"
+    },
+    {
+      "id": "q05",
+      "question": "¿Trabajáis con empresas de mi mismo sector que sean competencia directa?",
+      "expected": {
+        "source_document": "objection-handling",
+        "chunk_index": 3
+      },
+      "note": "objeción real"
+    },
+    {
+      "id": "q06",
+      "question": "¿Cuánto tarda de media una búsqueda de un director o gerente?",
+      "expected": {
+        "source_document": "hiring-process-sla",
+        "chunk_index": 0
+      },
+      "note": ""
+    },
+    {
+      "id": "q07",
+      "question": "Llevamos 4 semanas en una búsqueda ejecutiva y no hay ningún candidato calificado. ¿Qué hay que hacer?",
+      "expected": {
+        "source_document": "hiring-process-sla",
+        "chunk_index": 1
+      },
+      "note": ""
+    },
+    {
+      "id": "q08",
+      "question": "¿Garantizamos el plazo si el cliente solo acepta candidatos de una ciudad muy concreta?",
+      "expected": {
+        "source_document": "hiring-process-sla",
+        "chunk_index": 2
+      },
+      "note": ""
+    },
+    {
+      "id": "q09",
+      "question": "¿Qué incluye el servicio de outsourcing de equipos de soporte al cliente?",
+      "expected": {
+        "source_document": "service-lines",
+        "chunk_index": 1
+      },
+      "note": ""
+    },
+    {
+      "id": "q10",
+      "question": "¿Cuál es el tamaño mínimo de equipo de soporte que se puede contratar?",
+      "expected": {
+        "source_document": "service-lines",
+        "chunk_index": 1
+      },
+      "note": ""
+    },
+    {
+      "id": "q11",
+      "question": "¿Cuánto cuesta al mes cada agente de soporte?",
+      "expected": {
+        "source_document": "pricing-model",
+        "chunk_index": 1
+      },
+      "note": ""
+    },
+    {
+      "id": "q12",
+      "question": "¿Puede un cliente contratar solo la formación, sin headhunting ni outsourcing?",
+      "expected": {
+        "source_document": "service-lines",
+        "chunk_index": 3
+      },
+      "note": ""
+    },
+    {
+      "id": "q13",
+      "question": "¿Cómo se factura el headhunting ejecutivo?",
+      "expected": {
+        "source_document": "pricing-model",
+        "chunk_index": 0
+      },
+      "note": ""
+    },
+    {
+      "id": "q14",
+      "question": "¿En qué modalidades se imparte la formación corporativa?",
+      "expected": {
+        "source_document": "service-lines",
+        "chunk_index": 2
+      },
+      "note": ""
+    }
+  ],
+  "out_of_domain": [
+    {
+      "id": "o01",
+      "question": "¿Cuál es la capital de Francia?"
+    },
+    {
+      "id": "o02",
+      "question": "Dame una receta de paella valenciana."
+    },
+    {
+      "id": "o03",
+      "question": "¿Qué tiempo hará mañana en Miami?"
+    },
+    {
+      "id": "o04",
+      "question": "¿Quién ganó el último mundial de fútbol?"
+    },
+    {
+      "id": "o05",
+      "question": "¿Cómo configuro una VPN en Windows?"
+    },
+    {
+      "id": "o06",
+      "question": "Escribe un poema sobre el mar."
+    }
+  ],
+  "_doc": "Hito 7 retrieval eval (BRIEFING §4–§5). expected = the chunk that answers the question: source_document + chunk_index as produced by data/process/rag.py (chunk ids are deterministic). out_of_domain = questions the knowledge base must NOT answer; used to tune min_score."
+}

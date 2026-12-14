@@ -10,6 +10,8 @@ anyio==4.16.0
     # via
     #   fastapi
     #   httpx
+    #   httpx2
+    #   openai
     #   starlette
     #   watchfiles
 async-timeout==5.0.1 ; python_full_version < '3.11.3'
@@ -49,37 +51,67 @@ email-validator==2.3.0
     # via nexova-api
 fastapi==0.162.5
     # via nexova-api
+grpcio==1.86.0
+    # via qdrant-client
 h11==0.16.0
     # via
     #   httpcore
+    #   httpcore2
     #   uvicorn
+h2==4.4.1
+    # via httpx
+hpack==4.2.0
+    # via h2
 httpcore==1.0.9
     # via httpx
+httpcore2==2.18.1 ; sys_platform != 'emscripten'
+    # via httpx2
 httptools==0.9.0
     # via uvicorn
 httpx==0.28.1
-    # via nexova-api
+    # via
+    #   nexova-api
+    #   qdrant-client
+httpx2==2.18.1
+    # via openai
+httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
+    # via httpx2
+hyperframe==6.1.0
+    # via h2
 idna==3.20
     # via
     #   anyio
     #   email-validator
     #   httpx
+    #   httpx2
+jiter==0.19.0
+    # via openai
 kombu==5.7.0
     # via celery
 libpass==1.9.4
     # via nexova-api
 numpy==2.4.6 ; python_full_version < '3.12'
-    # via pandas
+    # via
+    #   pandas
+    #   qdrant-client
 numpy==2.5.5 ; python_full_version >= '3.12'
-    # via pandas
+    # via
+    #   pandas
+    #   qdrant-client
+openai==3.68.0
+    # via nexova-api
 opentelemetry-api==1.45.2
     # via fastapi
 packaging==26.3
     # via kombu
 pandas==2.3.3
     # via nexova-api
+portalocker==4.4.2
+    # via qdrant-client
 prompt-toolkit==3.0.53
     # via click-repl
+protobuf==7.37.0
+    # via qdrant-client
 psycopg==3.3.10
     # via nexova-api
 psycopg-binary==3.3.10 ; implementation_name != 'pypy'
@@ -95,6 +127,8 @@ pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementati
 pydantic==2.14.3
     # via
     #   fastapi
+    #   openai
+    #   qdrant-client
     #   sqlmodel
 pydantic-core==2.50.4
     # via pydantic
@@ -112,6 +146,8 @@ pytz==2026.6
     # via pandas
 pyyaml==6.0.3
     # via uvicorn
+qdrant-client==1.20.1
+    # via nexova-api
 redis==8.2.0
     # via kombu
 rsa==4.9.1
@@ -120,6 +156,8 @@ six==1.17.0
     # via
     #   ecdsa
     #   python-dateutil
+sniffio==1.3.1
+    # via openai
 sqlalchemy==2.1.8
     # via
     #   nexova-api
@@ -130,11 +168,18 @@ starlette==1.10.0
     # via fastapi
 tinydb==4.9.0
     # via nexova-api
+truststore==0.10.5 ; sys_platform != 'emscripten'
+    # via
+    #   httpcore2
+    #   httpx2
 typing-extensions==4.16.0
     # via
     #   anyio
     #   click-repl
     #   fastapi
+    #   grpcio
+    #   httpx2
+    #   openai
     #   opentelemetry-api
     #   psycopg
     #   pydantic
@@ -155,6 +200,8 @@ tzdata==2026.6
     #   tzlocal
 tzlocal==5.4.5
     # via celery
+urllib3==2.8.0
+    # via qdrant-client
 uvicorn==0.54.0
     # via nexova-api
 uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'

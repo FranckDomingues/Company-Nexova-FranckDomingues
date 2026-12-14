@@ -116,3 +116,14 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - 12 tests (6/6 mutaciones), API completa en verde, dashboard 8/8.
 
   **Supuesto/decisión:** sin `REDIS_URL` la API sigue síncrona (CI y VPS no cambian). **No hecho:** cola en producción (fuera del alcance por decisión de Francisco).
+- 2026-12-14 · `feat/ai-eng-milestone-rag-knowledge-base` (task 20, Hito 7). **Hechos verificados en local:**
+  - corpus de 4 documentos en `docs/company-knowledge-base/`, copiados literalmente del syllabus;
+  - `data/process/rag.py` (chunking por párrafo semántico, 14 chunks, IDs uuid5 idempotentes) y `data/pipelines/rag.py` (`retrieve` con `min_score` 0.30, `generate_answer`, `query`);
+  - `POST /knowledge/query` y la vista del backoffice `/backoffice/inventory/knowledge`;
+  - Recall@3 del 93% (13/14);
+  - 14 + 6 + 6 tests;
+  - diseño en `docs/rag/rag-design.md`.
+
+  **Decisiones autorizadas por Francisco:** `qdrant-client` y `openai` como dependencias de la API; Qdrant solo en el `docker-compose.yml` de desarrollo, nunca en el VPS.
+
+  **Supuesto:** el backoffice no tiene modo oscuro, así que ese criterio no aplica. **No hecho:** Qdrant o el RAG en producción.

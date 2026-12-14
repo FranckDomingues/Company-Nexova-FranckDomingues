@@ -5,6 +5,8 @@ export const PATHS = {
     orders: '/backoffice/inventory/orders',
     /** Weekly business report (Hito 6, Parte 3): GET /reporting/weekly-office-program-performance. */
     reporting: '/backoffice/inventory/reporting',
+    /** Company knowledge base (task 20, RAG): POST /knowledge/query. */
+    knowledge: '/backoffice/inventory/knowledge',
     profile: '/backoffice/account/profile',
     changePassword: '/backoffice/account/change-password',
     forgotPassword: '/backoffice/forgot-password',

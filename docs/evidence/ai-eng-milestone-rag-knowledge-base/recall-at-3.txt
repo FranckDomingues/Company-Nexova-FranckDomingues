@@ -1,0 +1,21 @@
+q01 rank=1 score=0.6668 HIT  pricing-model#2        | ¿Cuánto cuesta un programa de formación de 8 semanas?
+q02 rank=1 score=0.6384 HIT  objection-handling#2   | ¿Qué pasa si la terna no me convence?
+q03 rank=1 score=0.7206 HIT  objection-handling#0   | El prospecto dice que un 22% le parece caro comparado con otras firmas
+q04 rank=1 score=0.6466 HIT  objection-handling#1   | ¿Puede el cliente pagar todo al final, cuando el candidato empiece a t
+q05 rank=1 score=0.6947 HIT  objection-handling#3   | ¿Trabajáis con empresas de mi mismo sector que sean competencia direct
+q06 rank=1 score=0.6115 HIT  hiring-process-sla#0   | ¿Cuánto tarda de media una búsqueda de un director o gerente?
+q07 rank=1 score=0.7305 HIT  hiring-process-sla#1   | Llevamos 4 semanas en una búsqueda ejecutiva y no hay ningún candidato
+q08 rank=1 score=0.5858 HIT  hiring-process-sla#2   | ¿Garantizamos el plazo si el cliente solo acepta candidatos de una ciu
+q09 rank=1 score=0.659 HIT  service-lines#1        | ¿Qué incluye el servicio de outsourcing de equipos de soporte al clien
+q10 rank=1 score=0.5206 HIT  service-lines#1        | ¿Cuál es el tamaño mínimo de equipo de soporte que se puede contratar?
+q11 rank=1 score=0.7029 HIT  pricing-model#1        | ¿Cuánto cuesta al mes cada agente de soporte?
+q12 rank=5 score=0.3412 MISS service-lines#3        | ¿Puede un cliente contratar solo la formación, sin headhunting ni outs
+q13 rank=1 score=0.7358 HIT  pricing-model#0        | ¿Cómo se factura el headhunting ejecutivo?
+q14 rank=1 score=0.5701 HIT  service-lines#2        | ¿En qué modalidades se imparte la formación corporativa?
+o01 best=0.077 retrieve→0 | ¿Cuál es la capital de Francia?
+o02 best=0.0977 retrieve→0 | Dame una receta de paella valenciana.
+o03 best=0.1219 retrieve→0 | ¿Qué tiempo hará mañana en Miami?
+o04 best=0.0385 retrieve→0 | ¿Quién ganó el último mundial de fútbol?
+o05 best=0.1307 retrieve→0 | ¿Cómo configuro una VPN en Windows?
+o06 best=0.1327 retrieve→0 | Escribe un poema sobre el mar.
+Recall@3 raw=93% with min_score 0.3=93% (target 80%) · min expected score 0.3412 · max out-of-domain 0.1327
