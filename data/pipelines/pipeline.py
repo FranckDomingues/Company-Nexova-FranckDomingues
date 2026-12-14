@@ -35,15 +35,22 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from prefect import flow, get_run_logger, task
-from prefect.cache_policies import NO_CACHE
-from prefect.runtime import flow_run as runtime_flow_run
-
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 for extra in (HERE, REPO / "data" / "process"):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
+
+# --no-prefect (or PIPELINE_NO_PREFECT=1): Prefect is never imported; no_prefect.py provides the same decorators
+# with the same retries and return_state semantics. Used by the nightly cron job on the VPS (task 14), where
+# a once-a-day run needs no Prefect server and every MB of RAM counts. Decided before the decorators run.
+NO_PREFECT = os.environ.get("PIPELINE_NO_PREFECT") == "1" or (__name__ == "__main__" and "--no-prefect" in sys.argv[1:])
+if NO_PREFECT:
+    from no_prefect import NO_CACHE, flow, get_run_logger, runtime_flow_run, task  # noqa: E402
+else:
+    from prefect import flow, get_run_logger, task  # noqa: E402
+    from prefect.cache_policies import NO_CACHE  # noqa: E402
+    from prefect.runtime import flow_run as runtime_flow_run  # noqa: E402
 
 import reporting_store as store  # noqa: E402
 import weekly_office_program_performance as kpis  # noqa: E402
@@ -58,6 +65,8 @@ TRANSFORM_CACHE_TTL = timedelta(hours=1)
 # ---------------------------------------------------------------- configuration (Prefect blocks / variables)
 def reporting_engine():
     """The Secret block when it exists (production worker), otherwise REPORTING_DATABASE_URL / DATABASE_URL."""
+    if NO_PREFECT:
+        return store.make_engine()
     try:
         from prefect.blocks.system import Secret
 
@@ -67,6 +76,8 @@ def reporting_engine():
 
 
 def reporting_config() -> dict[str, Any]:
+    if NO_PREFECT:
+        return dict(DEFAULT_CONFIG)
     try:
         from prefect.variables import Variable
 
@@ -321,7 +332,7 @@ def weekly_office_program_performance_flow(week_start: date | None = None, lookb
         }
         finish_pipeline_run(engine, run_id, summary)
     except BaseException as exc:  # also SystemExit from SIGTERM (see main): the run row never stays 'running'
-        store.fail_run(engine, run_id, f"{exc.__class__.__name__}: {exc}", {"flow_run_id": str(runtime_flow_run.id)})
+        store.fail_run(engine, run_id, f"{exc.__class__.__name__}: {exc}", {"flow_run_id": str(runtime_flow_run.id) if runtime_flow_run.id else None})
         raise
     result = {"run_id": run_id, "status": "completed", "window_start": window_start, "window_end": window_end,
               **{k: v for k, v in summary.items() if k not in ("reconciliation", "optional_steps", "error_details")},
@@ -359,7 +370,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backfill-from", type=date.fromisoformat)
     parser.add_argument("--backfill-to", type=date.fromisoformat)
     parser.add_argument("--serve", action="store_true", help='serve the Monday 05:00 UTC schedule ("0 5 * * 1")')
+    parser.add_argument("--no-prefect", action="store_true",
+                        help="run without importing Prefect (cron on the VPS); read at import time, see NO_PREFECT")
     args = parser.parse_args(argv)
+    if args.serve and NO_PREFECT:
+        parser.error("--serve needs Prefect: drop --no-prefect / PIPELINE_NO_PREFECT")
 
     if args.serve:
         weekly_office_program_performance_flow.serve(name="scheduled", cron="0 5 * * 1",

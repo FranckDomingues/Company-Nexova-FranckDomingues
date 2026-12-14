@@ -33,6 +33,7 @@ data/eval/output/
 
 # Separate environment of the business reporting pipeline (data/pipelines/requirements.txt)
 data/pipelines/.venv/
+data/pipelines/.venv-cron/
 
 # Nightly telemetry CSV snapshots and job log (scripts/nightly_export.py): backups, never committed
 data/raw/telemetry_*.csv

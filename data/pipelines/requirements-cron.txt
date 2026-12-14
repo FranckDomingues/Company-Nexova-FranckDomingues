@@ -1,0 +1,7 @@
+# Environment of the nightly cron job on the VPS (task 14): scripts/nightly_export.py + the pipeline in
+# --no-prefect mode. Same pins as requirements.txt, without Prefect (never imported in that mode).
+#   uv venv data/pipelines/.venv-cron --python 3.11
+#   uv pip install --python data/pipelines/.venv-cron/bin/python -r data/pipelines/requirements-cron.txt
+pandas==2.3.3
+SQLAlchemy==2.1.8
+psycopg[binary]==3.3.10

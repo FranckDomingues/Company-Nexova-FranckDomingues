@@ -19,7 +19,8 @@ exported or launched again (exit 0).
 Environment: DATABASE_URL (or NIGHTLY_DATABASE_URL); optional NIGHTLY_ENV_FILE (KEY=VALUE file read for keys
 not already set, e.g. services/api/.env), PIPELINE_PYTHON (interpreter of the pipeline environment, default:
 this one), NIGHTLY_EXPORT_DIR (default data/raw), NIGHTLY_PIPELINE_TIMEOUT (s, default 1800),
-NIGHTLY_STALE_HOURS (default 6), NIGHTLY_PIPELINE_COMMAND (test hook: replaces the pipeline command).
+NIGHTLY_STALE_HOURS (default 6), NIGHTLY_PIPELINE_PREFECT=1 (run the pipeline with Prefect;
+default: --no-prefect), NIGHTLY_PIPELINE_COMMAND (test hook: replaces the pipeline command).
 Exit codes: 0 completed or skipped · 1 failed · 2 bad configuration.
 Trigger: cron "15 2 * * *" (UTC) — see scripts/cron/nightly_export.crontab.
 """
@@ -112,8 +113,13 @@ def pipeline_command(target_date: date) -> list[str]:
         return shlex.split(override)
     monday = target_date - timedelta(days=target_date.weekday())
     python = os.environ.get("PIPELINE_PYTHON") or sys.executable
-    return [python, str(REPO / "data" / "pipelines" / "pipeline.py"), "--week-start", monday.isoformat(),
-            "--lookback-weeks", "1", "--trigger", "scheduled"]
+    command = [python, str(REPO / "data" / "pipelines" / "pipeline.py"), "--week-start", monday.isoformat(),
+               "--lookback-weeks", "1", "--trigger", "scheduled"]
+    # Default --no-prefect: a cron-launched run has no Prefect server to report to, and on the VPS the Prefect
+    # import alone would cost more RAM than the whole run. NIGHTLY_PIPELINE_PREFECT=1 keeps Prefect.
+    if os.environ.get("NIGHTLY_PIPELINE_PREFECT") != "1":
+        command.append("--no-prefect")
+    return command
 
 
 def run_pipeline(target_date: date) -> dict:
