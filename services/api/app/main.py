@@ -1,3 +1,4 @@
+import asyncio
 import importlib.util
 import logging
 import os
@@ -19,6 +20,8 @@ from app.routes.password import router as password_router
 from app.routes.suppliers import router as suppliers_router
 from app.routes.users import router as users_router
 from app.routes.inventory import router as inventory_router
+from app.routes.tasks import router as tasks_router
+from app.celery_app import app as celery_app, queue_enabled
 from app.telemetry.report import router as telemetry_report_router
 from app.telemetry.router import router as telemetry_router
 from app.inventory_models import Asset, AssetEntry, AssetExit  # register metadata before startup
@@ -34,7 +37,22 @@ async def lifespan(app: FastAPI):
         SQLModel.metadata.create_all(get_engine())
     # Incident manager: its own store (SQLite by default, INCIDENTS_DATABASE_URL to override).
     create_incident_schema()
+    # DEV-55: open the broker connection of the producer pool now, so the first POST /api/incidents/analyze
+    # does not pay for it (measured: ~300 ms cold vs ~5 ms warm). A broker that is down only logs a warning:
+    # that request will then answer 503.
+    if queue_enabled():
+        await asyncio.to_thread(_warm_up_producer)
     yield
+
+
+def _warm_up_producer() -> None:
+    import app.tasks.incident_analysis  # noqa: F401 - registers the task in this process
+
+    try:
+        with celery_app.producer_pool.acquire(block=True, timeout=5) as producer:
+            producer.connection.ensure_connection(max_retries=1)
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).warning("Task queue not reachable at startup: %s", type(exc).__name__)
 
 
 app = FastAPI(
@@ -98,6 +116,7 @@ app.include_router(incidents_router)
 app.include_router(incident_manager_router)
 app.include_router(telemetry_router)
 app.include_router(telemetry_report_router)
+app.include_router(tasks_router)
 
 
 def _reporting_router():

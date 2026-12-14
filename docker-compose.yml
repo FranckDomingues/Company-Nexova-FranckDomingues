@@ -2,6 +2,7 @@
 #   website    http://localhost:3000
 #   backoffice http://localhost:3001/backoffice/   (API proxied to http://api:8000 inside the network)
 #   api        http://localhost:8000/docs
+#   flower     http://localhost:5555        (Celery monitoring; worker + redis run alongside, ticket DEV-55)
 # All configuration comes from .env.example (versioned defaults, no secrets) overridden by .env (git-ignored).
 name: nexova
 
@@ -21,6 +22,9 @@ services:
       - ./scripts:/repo/scripts:ro         # incident analyzer imported by the API
     ports:
       - "${API_PORT:-8000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
     networks:
       - nexova-net
     healthcheck:
@@ -46,6 +50,60 @@ services:
         condition: service_healthy
     networks:
       - nexova-net
+
+  # ---------- async tasks (DEV-55): broker + worker + monitoring. Development only, not in docker-compose.prod.yml.
+  redis:
+    image: redis:7.4-alpine                # official image; broker AND result backend
+    # noeviction: when full, Redis refuses new writes instead of silently dropping queued messages.
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data                   # AOF: queued messages survive a Redis restart
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    build: ./services                      # same image and code as the API, separate process
+    <<: *env
+    environment:
+      # DEV-55 DLQ: a LOCAL PostgreSQL with infra/migrations/0007 applied (never Supabase). From the shell or
+      # the root .env, e.g. postgresql+psycopg://user:pass@host.docker.internal:55432/nexova_local
+      DLQ_DATABASE_URL: ${DLQ_DATABASE_URL:-}
+      # Demo/test hook only: the first N attempts of every task fail with a transient error (0 = off).
+      INCIDENT_TASK_FAIL_ATTEMPTS: ${INCIDENT_TASK_FAIL_ATTEMPTS:-0}
+    user: "65534:65534"                    # nobody: Celery refuses to recommend a root worker
+    command: ["celery", "-A", "app.celery_app", "worker", "-E", "--loglevel=INFO", "--concurrency=2", "--hostname=worker@%h"]
+    volumes:
+      - ./services:/repo/services          # shares services/api/data/uploads with the API (the message holds only the id)
+      - ./scripts:/repo/scripts:ro         # incident analyzer
+    depends_on:
+      redis:
+        condition: service_healthy
+    stop_grace_period: 160s                # warm shutdown: let a running task (hard limit 150 s) finish
+    networks:
+      - nexova-net
+
+  flower:
+    image: mher/flower:2.0.1               # monitoring UI; reads the broker, imports no Nexova code
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      FLOWER_PORT: "5555"
+    ports:
+      - "127.0.0.1:${FLOWER_PORT:-5555}:5555"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - nexova-net
+
+volumes:
+  redis-data:
 
 networks:
   nexova-net:

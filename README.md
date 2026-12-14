@@ -36,6 +36,27 @@ Configuration comes from [`.env.example`](./.env.example) (versioned defaults, n
 optional git-ignored `.env`. Code is bind-mounted: edits reload without rebuilding. The backoffice reaches the API
 through the Compose network as `http://api:8000`. Details: [`docs/evidence/ai-eng-container-project/`](./docs/evidence/ai-eng-container-project/README.md).
 
+### Async tasks: Redis, Celery worker and Flower (DEV-55)
+
+`docker compose up` also starts `redis` (broker and result store, `127.0.0.1:6379`, `noeviction`), `worker`
+(Celery, a separate process from the API: same image, its own container) and `flower` (monitoring,
+http://localhost:5555). With `REDIS_URL` set, `POST /api/incidents/analyze` answers `202 {"task_id"}` and the
+worker analyses the file. `GET /tasks/{task_id}` returns `pending`, `started`, `retry`, `success` or `failure`.
+Failed tasks go to the DLQ table `task_dead_letters`: a local PostgreSQL with
+`infra/migrations/0007_task_dead_letters.sql`, passed as `DLQ_DATABASE_URL`, never Supabase.
+
+```bash
+DLQ_DATABASE_URL=postgresql+psycopg://user:pass@host.docker.internal:55432/nexova_local \
+docker compose up -d redis worker flower api   # start (the worker logs "ready." when connected)
+docker compose logs -f worker                  # one line per attempt: task_id, attempt, state, duration
+docker compose stop worker                     # stop: warm shutdown, the running task finishes first;
+                                               # queued messages stay in Redis until a worker starts again
+```
+
+Without Docker: `cd services/api && REDIS_URL=redis://localhost:6379/0 uv run celery -A app.celery_app worker -E --loglevel=INFO`;
+stop it with Ctrl-C (warm shutdown). Without `REDIS_URL` the API keeps analysing synchronously (200), as in CI and
+on the VPS. Details: [`docs/evidence/ai-eng-message-queue/`](./docs/evidence/ai-eng-message-queue/README.md).
+
 ### Production (VPS)
 
 `docker-compose.prod.yml` is the lightweight production stack: `web` (nginx serving the static website on

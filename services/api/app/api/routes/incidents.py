@@ -2,7 +2,6 @@
 
 import asyncio
 import csv
-import importlib.util
 import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,11 +13,9 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from app.api.routes.incident_results import save_result
-from app.notifications.incident_webhook import (
-    HttpIncidentWebhookAdapter,
-    IncidentResultNotification,
-)
+from app.celery_app import queue_enabled
+from app.incident_analysis import analyze_file, analyzer  # noqa: F401 - analyzer kept here for patching in tests
+from app.incident_uploads import new_upload_id, upload_path
 
 _PUBLIC_HTTP_MESSAGES = {
     400: "The request could not be processed.",
@@ -66,18 +63,6 @@ class SanitizedErrorRoute(APIRoute):
 
 router = APIRouter(prefix="/api/incidents", tags=["Incidents"], route_class=SanitizedErrorRoute)
 
-ROOT = Path(__file__).resolve().parents[5]
-ANALYZER_PATH = ROOT / "scripts" / "analyze.py"
-
-spec = importlib.util.spec_from_file_location(
-    "nexova_incident_analyzer", ANALYZER_PATH
-)
-if spec is None or spec.loader is None:
-    raise RuntimeError("Incident analyzer unavailable")
-
-analyzer = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(analyzer)
-
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 
 
@@ -93,62 +78,67 @@ class IncidentAnalysisResult(BaseModel):
     notification: Literal["delivered", "disabled", "failed"]
 
 
-@router.post("/analyze", response_model=IncidentAnalysisResult)
+class TaskAccepted(BaseModel):
+    task_id: str
+
+
+async def _store_upload(file: UploadFile, path: Path) -> None:
+    """Stream the upload to `path` (1 MB chunks) enforcing the size limit; 400 if empty, 413 if too large."""
+    total_bytes = 0
+    with path.open("wb") as output:
+        while chunk := await file.read(1024 * 1024):
+            total_bytes += len(chunk)
+            if total_bytes > MAX_UPLOAD_BYTES:
+                raise HTTPException(status_code=413, detail="CSV file exceeds upload limit")
+            output.write(chunk)
+    if total_bytes == 0:
+        raise HTTPException(status_code=400, detail="CSV file is empty")
+
+
+async def _enqueue_analysis(file: UploadFile) -> JSONResponse:
+    """DEV-55: keep the file in the shared upload dir and enqueue only its id → 202 {"task_id"} at once."""
+    from app.tasks.incident_analysis import analyze_incident_upload
+
+    upload_id = new_upload_id()
+    path = upload_path(upload_id)
+    try:
+        await _store_upload(file, path)
+        task = await asyncio.to_thread(analyze_incident_upload.apply_async, kwargs={"upload_id": upload_id})
+    except HTTPException:
+        path.unlink(missing_ok=True)
+        raise
+    except Exception as exc:  # noqa: BLE001 - broker down: nothing was queued, nothing must stay on disk
+        path.unlink(missing_ok=True)
+        logging.getLogger(__name__).error("Incident analysis could not be queued: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="The analysis queue is unavailable") from None
+    return JSONResponse(status_code=202, content={"task_id": task.id})
+
+
+@router.post(
+    "/analyze",
+    response_model=IncidentAnalysisResult,
+    responses={202: {"model": TaskAccepted, "description": "Queued (REDIS_URL set): poll GET /tasks/{task_id}"}},
+)
 async def analyze_incidents(file: UploadFile = File(...)):
+    """With the queue (REDIS_URL): 202 {"task_id"} immediately, the worker analyses. Without it: 200 with the
+    analysis, computed in this request as before."""
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(
             status_code=400,
             detail="A CSV file is required",
         )
 
+    if queue_enabled():
+        try:
+            return await _enqueue_analysis(file)
+        finally:
+            await file.close()
+
     try:
         with TemporaryDirectory() as directory:
             path = Path(directory) / "incidents.csv"
-            total_bytes = 0
-
-            with path.open("wb") as output:
-                while chunk := await file.read(1024 * 1024):
-                    total_bytes += len(chunk)
-                    if total_bytes > MAX_UPLOAD_BYTES:
-                        raise HTTPException(
-                            status_code=413,
-                            detail="CSV file exceeds upload limit",
-                        )
-                    output.write(chunk)
-
-            if total_bytes == 0:
-                raise HTTPException(
-                    status_code=400,
-                    detail="CSV file is empty",
-                )
-
-            summary = analyzer.analyze(path)
-            results = dict(analyzer.metrics(summary))
-
-            analysis_id = save_result(results)
-
-            # Notification is optional and never changes the analysis outcome.
-            delivery = await asyncio.to_thread(
-                HttpIncidentWebhookAdapter().deliver,
-                IncidentResultNotification(
-                    analysis_id=analysis_id,
-                    total_records=int(summary["total"]),
-                    valid_records=int(summary["valid"]),
-                    invalid_records=int(summary["invalid"]),
-                    average_satisfaction=results.get("average_satisfaction"),
-                ),
-            )
-
-            return {
-                "analysis_id": analysis_id,
-                "total": summary["total"],
-                "valid": summary["valid"],
-                "invalid": summary["invalid"],
-                "metrics": results,
-                "notification": "delivered" if delivery.delivered else (
-                    "disabled" if delivery.category.value == "disabled" else "failed"
-                ),
-            }
+            await _store_upload(file, path)
+            return await asyncio.to_thread(analyze_file, path)
 
     except (ValueError, UnicodeError, csv.Error) as exc:
         raise HTTPException(
