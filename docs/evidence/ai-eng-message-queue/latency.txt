@@ -1,0 +1,20 @@
+# POST /api/incidents/analyze latency (curl time_total from the host), 2026-12-14
+# async = Compose API with REDIS_URL (DEV-55, answers 202 + task_id); sync = same code without REDIS_URL (old behaviour, 200 + analysis), uvicorn on :8010
+100 rows, 13 KB · async · HTTP 202 · 0.022127s
+100 rows, 13 KB · async · HTTP 202 · 0.005177s
+100 rows, 13 KB · async · HTTP 202 · 0.004479s
+100 rows, 13 KB · sync · HTTP 200 · 0.004756s
+100 rows, 13 KB · sync · HTTP 200 · 0.001989s
+100 rows, 13 KB · sync · HTTP 200 · 0.001957s
+30k rows, 3.7 MB · async · HTTP 202 · 0.029472s
+30k rows, 3.7 MB · async · HTTP 202 · 0.027338s
+30k rows, 3.7 MB · async · HTTP 202 · 0.029964s
+30k rows, 3.7 MB · sync · HTTP 200 · 0.090151s
+30k rows, 3.7 MB · sync · HTTP 200 · 0.089540s
+30k rows, 3.7 MB · sync · HTTP 200 · 0.081591s
+300k rows, 37 MB · async · HTTP 202 · 0.131094s
+300k rows, 37 MB · async · HTTP 202 · 0.127137s
+300k rows, 37 MB · async · HTTP 202 · 0.153140s
+300k rows, 37 MB · sync · HTTP 200 · 0.850512s
+300k rows, 37 MB · sync · HTTP 200 · 0.850039s
+300k rows, 37 MB · sync · HTTP 200 · 0.835002s

@@ -34,6 +34,7 @@ function makeDashboard(fetchImpl) {
     fetch: fetchImpl, TypeError, FormData: class { append() {} },
     URL: { createObjectURL: () => "blob:test", revokeObjectURL() {} },
     encodeURIComponent, console, process,
+    setTimeout: (callback) => setImmediate(callback), // task polling without real waits
   };
   const script = fs.readFileSync(path.join(__dirname, "..", "dashboard.js"), "utf8");
   const statusScript = fs.readFileSync(path.join(__dirname, "..", "..", "shared", "status.js"), "utf8");
@@ -100,7 +101,34 @@ async function main() {
   await submit(noLeakUi);
   assert.match(noLeakUi.get("upload-error").textContent, /contacta con soporte/);
   assert.doesNotMatch(noLeakUi.get("upload-error").textContent, /CANARY_SECRET/);
-  console.log("5 dashboard async error-handling scenarios passed");
+  // DEV-55: 202 {"task_id"} → the dashboard polls GET /tasks/{id} through pending/retry to success.
+  const asyncCalls = [];
+  const taskStates = [
+    { status: "pending", result: null },
+    { status: "retry", result: null },
+    { status: "success", result: { analysis_id: "queued", metrics: { valid_records: 2, average_satisfaction: 4.5 } } },
+  ];
+  const queuedUi = makeDashboard(async (url) => {
+    asyncCalls.push(url);
+    if (url.endsWith("/api/incidents/analyze")) return { ok: true, status: 202, json: async () => ({ task_id: "t-1" }) };
+    return { ok: true, status: 200, json: async () => taskStates.shift() };
+  });
+  await submit(queuedUi);
+  assert.deepEqual(asyncCalls.slice(1), ["/tasks/t-1", "/tasks/t-1", "/tasks/t-1"].map((p) => asyncCalls[0].replace("/api/incidents/analyze", p)));
+  assert.equal(queuedUi.get("results").hidden, false);
+  assert.match(queuedUi.get("upload-status").textContent, /Análisis completado/);
+
+  const failedTask = (code) => makeDashboard(async (url) => url.endsWith("/api/incidents/analyze")
+    ? { ok: true, status: 202, json: async () => ({ task_id: "t-2" }) }
+    : { ok: true, status: 200, json: async () => ({ status: "failure", result: { error: code } }) });
+  const invalidCsvUi = failedTask("invalid_csv");
+  await submit(invalidCsvUi);
+  assert.match(invalidCsvUi.get("upload-error").textContent, /CSV UTF-8 con las columnas/);
+  const deadLetterUi = failedTask("processing_failed");
+  await submit(deadLetterUi);
+  assert.match(deadLetterUi.get("upload-error").textContent, /tras varios intentos/);
+  assert.equal(deadLetterUi.get("analyze-button").disabled, false);
+  console.log("8 dashboard async error-handling scenarios passed (3 with the DEV-55 task queue)");
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,113 @@
+# DEV-55 live run · docker compose (redis 7.4, api, worker as uid 65534, flower 2.0.1) · 2026-12-14 03:29:21 UTC
+
+## 1) 202 + task_id, latency of the POST (curl-like, from the host), 3 sizes
+  100 rows (13 KB): HTTP 202 {"task_id": "58d0e1b4-0dca-460c-b498-5ee985a6b041"} in 307 ms
+  +      5 ms  status=pending
+  +     68 ms  status=started
+  +    129 ms  status=success  result={"analysis_id": "bc915bdd6c0c4cbbb78ff35704683d10", "total": 100, "valid": 96, "invalid": 4, "notification": "disabled"}
+  100 rows (13 KB): HTTP 202 {"task_id": "c33019f7-fe04-4b82-8738-7c5465ff48c8"} in 4 ms
+  +      2 ms  status=started
+  +     60 ms  status=success  result={"analysis_id": "b72cecfce9e842438b0ab8a71c7ea5a0", "total": 100, "valid": 96, "invalid": 4, "notification": "disabled"}
+  100 rows (13 KB): HTTP 202 {"task_id": "b040e9a5-75b0-423b-9b47-4ad98d929f59"} in 6 ms
+  +      3 ms  status=success  result={"analysis_id": "816b66dedb994bdca453f31f3fc3d3f7", "total": 100, "valid": 96, "invalid": 4, "notification": "disabled"}
+  300k rows (37 MB): HTTP 202 {"task_id": "9c69d254-997f-43e2-a839-1c595e4f14f5"} in 408 ms
+  +      3 ms  status=started
+  +   1048 ms  status=success  result={"analysis_id": "16271a91ca7140df9e6010e9fce6b338", "total": 300000, "valid": 96, "invalid": 299904, "notification": "disabled"}
+  300k rows (37 MB): HTTP 202 {"task_id": "a01ec221-a4b8-4b72-80be-4242dea5c3de"} in 163 ms
+  +      4 ms  status=started
+  +    972 ms  status=success  result={"analysis_id": "8ccf5172c05c4708a2206dedd59d2e69", "total": 300000, "valid": 96, "invalid": 299904, "notification": "disabled"}
+  300k rows (37 MB): HTTP 202 {"task_id": "7ddd844c-4157-4b8d-b23d-679252da10ed"} in 156 ms
+  +      2 ms  status=started
+  +    948 ms  status=success  result={"analysis_id": "5584e86268074967bca34d30e14fba5d", "total": 300000, "valid": 96, "invalid": 299904, "notification": "disabled"}
+  (same 37 MB file, synchronous endpoint before DEV-55: 812 ms in-process + webhook; see latency.txt)
+
+## 2) Lifecycle of one task, polled every 50 ms (37 MB: the analysis takes ~1 s in the worker)
+  POST → 202 {"task_id": "b78a4a93-b191-4738-b25b-b410ff667ea7"} in 116 ms
+  +      3 ms  status=started
+  +    941 ms  status=success  result={"analysis_id": "65cd45e6f25045f49606a4795a5d1176", "total": 300000, "valid": 96, "invalid": 299904, "notification": "disabled"}
+  [2026-12-14 03:29:30,735: INFO/MainProcess] Task nexova.analyze_incident_upload[b78a4a93-b191-4738-b25b-b410ff667ea7] received
+  [2026-12-14 03:29:30,736: INFO/ForkPoolWorker-2] task_id=b78a4a93-b191-4738-b25b-b410ff667ea7 task=nexova.analyze_incident_upload attempt=1/4 upload_id=540793cd44af458984cac041a2eb9ef9 state=STARTED
+  [2026-12-14 03:29:31,649: INFO/ForkPoolWorker-2] task_id=b78a4a93-b191-4738-b25b-b410ff667ea7 task=nexova.analyze_incident_upload attempt=1/4 upload_id=540793cd44af458984cac041a2eb9ef9 state=SUCCESS duration_ms=913 analysis_id=65cd45e6f25045f49606a4795a5d1176 total=300000
+  [2026-12-14 03:29:31,651: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[b78a4a93-b191-4738-b25b-b410ff667ea7] succeeded in 0.915068332105875s: {'analysis_id': '65cd45e6f25045f49606a4795a5d1176', 'total': 300000, 'valid': 96, 'invalid': 299904, 'metrics': {'total_records': 300000, 'valid_records': 96, 'invalid_records': 299904, 'invalid:Closed ticket, no score': 3000, 'invalid:Duplicate ticket ID': 299900, 'invalid:Invalid or missing category': 3000, 'invalid:Invalid or missing email': 3000, 'invalid:
+
+## 3) Retry with exponential backoff: INCIDENT_TASK_FAIL_ATTEMPTS=2 (attempts 1 and 2 fail, 3 succeeds)
+  POST → 202 {"task_id": "74032cc0-2e86-442c-923a-baeaeea0e49c"} in 4 ms
+  +      3 ms  status=pending
+  +     58 ms  status=started
+  +    118 ms  status=retry
+  +   5098 ms  status=started
+  +   5159 ms  status=retry
+  +  15090 ms  status=started
+  +  15146 ms  status=success  result={"analysis_id": "2a75d42166d74b53acd3b5298666e51d", "total": 100, "valid": 96, "invalid": 4, "notification": "disabled"}
+  [2026-12-14 03:29:36,243: INFO/MainProcess] Task nexova.analyze_incident_upload[74032cc0-2e86-442c-923a-baeaeea0e49c] received
+  [2026-12-14 03:29:36,313: INFO/ForkPoolWorker-2] task_id=74032cc0-2e86-442c-923a-baeaeea0e49c task=nexova.analyze_incident_upload attempt=1/4 upload_id=25bb9105c4c04dd282383937ef394d2b state=STARTED
+  [2026-12-14 03:29:36,313: WARNING/ForkPoolWorker-2] task_id=74032cc0-2e86-442c-923a-baeaeea0e49c task=nexova.analyze_incident_upload attempt=1/4 upload_id=25bb9105c4c04dd282383937ef394d2b state=RETRY duration_ms=0 next_attempt_in_s=5 error=TransientTaskError: injected transient failure on attempt 1 (INCIDENT_TASK_FAIL_ATTEMPTS=2)
+  [2026-12-14 03:29:36,317: INFO/MainProcess] Task nexova.analyze_incident_upload[74032cc0-2e86-442c-923a-baeaeea0e49c] received
+  [2026-12-14 03:29:36,318: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[74032cc0-2e86-442c-923a-baeaeea0e49c] retry: Retry in 5s: TransientTaskError('injected transient failure on attempt 1 (INCIDENT_TASK_FAIL_ATTEMPTS=2)')
+  [2026-12-14 03:29:41,321: INFO/ForkPoolWorker-2] task_id=74032cc0-2e86-442c-923a-baeaeea0e49c task=nexova.analyze_incident_upload attempt=2/4 upload_id=25bb9105c4c04dd282383937ef394d2b state=STARTED
+  [2026-12-14 03:29:41,322: WARNING/ForkPoolWorker-2] task_id=74032cc0-2e86-442c-923a-baeaeea0e49c task=nexova.analyze_incident_upload attempt=2/4 upload_id=25bb9105c4c04dd282383937ef394d2b state=RETRY duration_ms=0 next_attempt_in_s=10 error=TransientTaskError: injected transient failure on attempt 2 (INCIDENT_TASK_FAIL_ATTEMPTS=2)
+  [2026-12-14 03:29:41,336: INFO/MainProcess] Task nexova.analyze_incident_upload[74032cc0-2e86-442c-923a-baeaeea0e49c] received
+  [2026-12-14 03:29:41,343: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[74032cc0-2e86-442c-923a-baeaeea0e49c] retry: Retry in 10s: TransientTaskError('injected transient failure on attempt 2 (INCIDENT_TASK_FAIL_ATTEMPTS=2)')
+  [2026-12-14 03:29:51,327: INFO/ForkPoolWorker-2] task_id=74032cc0-2e86-442c-923a-baeaeea0e49c task=nexova.analyze_incident_upload attempt=3/4 upload_id=25bb9105c4c04dd282383937ef394d2b state=STARTED
+  [2026-12-14 03:29:51,331: INFO/ForkPoolWorker-2] task_id=74032cc0-2e86-442c-923a-baeaeea0e49c task=nexova.analyze_incident_upload attempt=3/4 upload_id=25bb9105c4c04dd282383937ef394d2b state=SUCCESS duration_ms=4 analysis_id=2a75d42166d74b53acd3b5298666e51d total=100
+  [2026-12-14 03:29:51,332: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[74032cc0-2e86-442c-923a-baeaeea0e49c] succeeded in 0.006868291879072785s: {'analysis_id': '2a75d42166d74b53acd3b5298666e51d', 'total': 100, 'valid': 96, 'invalid': 4, 'metrics': {'total_records': 100, 'valid_records': 96, 'invalid_records': 4, 'invalid:Closed ticket, no score': 1, 'invalid:Invalid or missing category': 1, 'invalid:Invalid or missing email': 1, 'invalid:Missing client_company': 1, 'category:TECHNICAL': 28, 'catego
+
+## 4) DLQ after max_retries=3: INCIDENT_TASK_FAIL_ATTEMPTS=9 (4 attempts: waits 5 s, 10 s, 20 s)
+  POST → 202 {"task_id": "508b4882-cde3-4aec-9e5b-27c6e01f882c"} in 10 ms
+  +      4 ms  status=pending
+  +     59 ms  status=started
+  +    121 ms  status=retry
+  +  35157 ms  status=started
+  +  35343 ms  status=failure  result={"error": "processing_failed"}
+  [2026-12-14 03:29:55,636: INFO/MainProcess] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] received
+  [2026-12-14 03:29:55,734: INFO/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=1/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=STARTED
+  [2026-12-14 03:29:55,735: WARNING/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=1/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=RETRY duration_ms=0 next_attempt_in_s=5 error=TransientTaskError: injected transient failure on attempt 1 (INCIDENT_TASK_FAIL_ATTEMPTS=9)
+  [2026-12-14 03:29:55,740: INFO/MainProcess] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] received
+  [2026-12-14 03:29:55,744: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] retry: Retry in 5s: TransientTaskError('injected transient failure on attempt 1 (INCIDENT_TASK_FAIL_ATTEMPTS=9)')
+  [2026-12-14 03:30:00,746: INFO/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=2/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=STARTED
+  [2026-12-14 03:30:00,746: WARNING/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=2/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=RETRY duration_ms=0 next_attempt_in_s=10 error=TransientTaskError: injected transient failure on attempt 2 (INCIDENT_TASK_FAIL_ATTEMPTS=9)
+  [2026-12-14 03:30:00,748: INFO/MainProcess] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] received
+  [2026-12-14 03:30:00,751: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] retry: Retry in 10s: TransientTaskError('injected transient failure on attempt 2 (INCIDENT_TASK_FAIL_ATTEMPTS=9)')
+  [2026-12-14 03:30:10,751: INFO/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=3/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=STARTED
+  [2026-12-14 03:30:10,751: WARNING/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=3/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=RETRY duration_ms=0 next_attempt_in_s=20 error=TransientTaskError: injected transient failure on attempt 3 (INCIDENT_TASK_FAIL_ATTEMPTS=9)
+  [2026-12-14 03:30:10,756: INFO/MainProcess] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] received
+  [2026-12-14 03:30:10,756: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] retry: Retry in 20s: TransientTaskError('injected transient failure on attempt 3 (INCIDENT_TASK_FAIL_ATTEMPTS=9)')
+  [2026-12-14 03:30:30,756: INFO/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=4/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=STARTED
+  [2026-12-14 03:30:30,757: ERROR/ForkPoolWorker-2] task_id=508b4882-cde3-4aec-9e5b-27c6e01f882c task=nexova.analyze_incident_upload attempt=4/4 upload_id=0d6f776a5bb34450bcb3edf62337bc49 state=FAILURE duration_ms=0 reason=max_retries_exceeded dlq=task_dead_letters error=TransientTaskError: injected transient failure on attempt 4 (INCIDENT_TASK_FAIL_ATTEMPTS=9)
+  [2026-12-14 03:30:30,941: ERROR/ForkPoolWorker-2] Task nexova.analyze_incident_upload[508b4882-cde3-4aec-9e5b-27c6e01f882c] raised unexpected: IncidentTaskFailed('processing_failed')
+  task_dead_letters row (local PostgreSQL):
+  508b4882-cde3-4aec-9e5b-27c6e01f882c|nexova.analyze_incident_upload|4|3|max_retries_exceeded|TransientTaskError: injected transient failure on attempt 4 (INCIDENT_TASK_FAIL_ATTEMPTS=9)|{"upload_id": "0d6f776a5bb34450bcb3edf62337bc49"}|2026-12-14 03:30:30.90824+00
+
+## 5) Permanent error (invalid CSV): straight to the DLQ, no retry
+  POST → 202 {"task_id": "0e89c215-9ac7-40e7-911a-20b70863bc28"} in 15 ms
+  +      4 ms  status=pending
+  +     59 ms  status=started
+  +    292 ms  status=failure  result={"error": "invalid_csv"}
+  [2026-12-14 03:30:35,743: INFO/MainProcess] Task nexova.analyze_incident_upload[0e89c215-9ac7-40e7-911a-20b70863bc28] received
+  [2026-12-14 03:30:35,845: INFO/ForkPoolWorker-2] task_id=0e89c215-9ac7-40e7-911a-20b70863bc28 task=nexova.analyze_incident_upload attempt=1/4 upload_id=667c4818e9e9441aa327d13a34ad0f82 state=STARTED
+  [2026-12-14 03:30:35,846: ERROR/ForkPoolWorker-2] task_id=0e89c215-9ac7-40e7-911a-20b70863bc28 task=nexova.analyze_incident_upload attempt=1/4 upload_id=667c4818e9e9441aa327d13a34ad0f82 state=FAILURE duration_ms=1 reason=non_retryable dlq=task_dead_letters error=ValueError: Invalid CSV headers
+  [2026-12-14 03:30:36,002: ERROR/ForkPoolWorker-2] Task nexova.analyze_incident_upload[0e89c215-9ac7-40e7-911a-20b70863bc28] raised unexpected: IncidentTaskFailed('invalid_csv')
+  0e89c215-9ac7-40e7-911a-20b70863bc28|nexova.analyze_incident_upload|1|3|non_retryable|ValueError: Invalid CSV headers|{"upload_id": "667c4818e9e9441aa327d13a34ad0f82"}|2026-12-14 03:30:35.982639+00
+
+## 6) Worker is a separate process; stopping the API loses nothing
+  worker stopped; 3 tasks queued: ['f489df59-db03-489b-8737-07c4a6aa73c2', 'a75156d9-eae2-4d36-9e24-a2b60c412802', '7493f9ea-d90f-4054-bb0a-91b12e211261']
+  Redis queue length (LLEN nexova): 3
+  one queued message: headers.task=nexova.analyze_incident_upload body=[[], {"upload_id": "7dffa2b337724dc3b0ab25a76090f6e6"}, {"callbacks": null, "errbacks": null, "chain": null, "chord": null}] (124 bytes for a 13 KB CSV)
+  status while waiting: {"task_id": "f489df59-db03-489b-8737-07c4a6aa73c2", "status": "pending", "result": null}
+  API stopped: exited
+  worker started with the API still down; worker log:
+  [2026-12-14 03:30:41,256: INFO/MainProcess] Task nexova.analyze_incident_upload[f489df59-db03-489b-8737-07c4a6aa73c2] received
+  [2026-12-14 03:30:41,348: INFO/ForkPoolWorker-2] task_id=f489df59-db03-489b-8737-07c4a6aa73c2 task=nexova.analyze_incident_upload attempt=1/4 upload_id=0820ef31b6f54ff9b2ad07559174cfa6 state=STARTED
+  [2026-12-14 03:30:41,351: INFO/ForkPoolWorker-2] task_id=f489df59-db03-489b-8737-07c4a6aa73c2 task=nexova.analyze_incident_upload attempt=1/4 upload_id=0820ef31b6f54ff9b2ad07559174cfa6 state=SUCCESS duration_ms=2 analysis_id=2e5d4cd6a20d456e8e1c9b5711f83fa9 total=100
+  [2026-12-14 03:30:41,351: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[f489df59-db03-489b-8737-07c4a6aa73c2] succeeded in 0.09370839898474514s: {'analysis_id': '2e5d4cd6a20d456e8e1c9b5711f83fa9', 'total': 100, 'valid': 96, 'invalid': 4, 'metrics': {'total_records': 100, 'valid_records': 96, 'invalid_records': 4, 'invalid:Closed ticket, no score': 1, 'invalid:Invalid or missing category': 1, 'invalid:Invalid or missing email': 1, 'invalid:Missing client_company': 1, 'category:TECHNICAL': 28, 'categor
+  [2026-12-14 03:30:41,259: INFO/MainProcess] Task nexova.analyze_incident_upload[a75156d9-eae2-4d36-9e24-a2b60c412802] received
+  [2026-12-14 03:30:41,347: INFO/ForkPoolWorker-1] task_id=a75156d9-eae2-4d36-9e24-a2b60c412802 task=nexova.analyze_incident_upload attempt=1/4 upload_id=a357e590e8c1483785516985930ad216 state=STARTED
+  [2026-12-14 03:30:41,349: INFO/ForkPoolWorker-1] task_id=a75156d9-eae2-4d36-9e24-a2b60c412802 task=nexova.analyze_incident_upload attempt=1/4 upload_id=a357e590e8c1483785516985930ad216 state=SUCCESS duration_ms=3 analysis_id=2bc95c30bd504bb395f3f2eb81a2c34b total=100
+  [2026-12-14 03:30:41,350: INFO/ForkPoolWorker-1] Task nexova.analyze_incident_upload[a75156d9-eae2-4d36-9e24-a2b60c412802] succeeded in 0.08998578181490302s: {'analysis_id': '2bc95c30bd504bb395f3f2eb81a2c34b', 'total': 100, 'valid': 96, 'invalid': 4, 'metrics': {'total_records': 100, 'valid_records': 96, 'invalid_records': 4, 'invalid:Closed ticket, no score': 1, 'invalid:Invalid or missing category': 1, 'invalid:Invalid or missing email': 1, 'invalid:Missing client_company': 1, 'category:TECHNICAL': 28, 'categor
+  [2026-12-14 03:30:41,352: INFO/MainProcess] Task nexova.analyze_incident_upload[7493f9ea-d90f-4054-bb0a-91b12e211261] received
+  [2026-12-14 03:30:41,353: INFO/ForkPoolWorker-2] task_id=7493f9ea-d90f-4054-bb0a-91b12e211261 task=nexova.analyze_incident_upload attempt=1/4 upload_id=7dffa2b337724dc3b0ab25a76090f6e6 state=STARTED
+  [2026-12-14 03:30:41,354: INFO/ForkPoolWorker-2] task_id=7493f9ea-d90f-4054-bb0a-91b12e211261 task=nexova.analyze_incident_upload attempt=1/4 upload_id=7dffa2b337724dc3b0ab25a76090f6e6 state=SUCCESS duration_ms=1 analysis_id=f8b6ff718014417bb13913888dbafc25 total=100
+  [2026-12-14 03:30:41,354: INFO/ForkPoolWorker-2] Task nexova.analyze_incident_upload[7493f9ea-d90f-4054-bb0a-91b12e211261] succeeded in 0.001653830986469984s: {'analysis_id': 'f8b6ff718014417bb13913888dbafc25', 'total': 100, 'valid': 96, 'invalid': 4, 'metrics': {'total_records': 100, 'valid_records': 96, 'invalid_records': 4, 'invalid:Closed ticket, no score': 1, 'invalid:Invalid or missing category': 1, 'invalid:Invalid or missing email': 1, 'invalid:Missing client_company': 1, 'category:TECHNICAL': 28, 'catego
+  API back; statuses: ["success", "success", "success"]
+  Redis queue length now: 0
+{"retry_id": "74032cc0-2e86-442c-923a-baeaeea0e49c", "dlq_id": "508b4882-cde3-4aec-9e5b-27c6e01f882c", "bad_id": "0e89c215-9ac7-40e7-911a-20b70863bc28"}

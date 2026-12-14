@@ -1,0 +1,38 @@
+# 0007_task_dead_letters.sql · LOCAL PostgreSQL only (Docker container nexova-pg-telemetry, database nexova_local) — decision of task 15; not applied to Supabase
+## apply 1: psql -v ON_ERROR_STOP=1 -1 -f infra/migrations/0007_task_dead_letters.sql
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+DO
+exit=0
+## apply 2: psql -v ON_ERROR_STOP=1 -1 -f infra/migrations/0007_task_dead_letters.sql
+CREATE TABLE
+psql:<stdin>:23: NOTICE:  relation "task_dead_letters" already exists, skipping
+psql:<stdin>:25: NOTICE:  relation "ix_task_dead_letters_failed_at" already exists, skipping
+CREATE INDEX
+ALTER TABLE
+DO
+exit=0
+## structure
+                                Table "public.task_dead_letters"
+    Column     |           Type           | Collation | Nullable |           Default            
+---------------+--------------------------+-----------+----------+------------------------------
+ id            | bigint                   |           | not null | generated always as identity
+ task_id       | text                     |           | not null | 
+ task_name     | text                     |           | not null | 
+ attempt       | integer                  |           | not null | 
+ max_retries   | integer                  |           | not null | 
+ reason        | text                     |           | not null | 
+ error_message | text                     |           | not null | 
+ task_args     | text                     |           | not null | 
+ failed_at     | timestamp with time zone |           | not null | now()
+Indexes:
+    "task_dead_letters_pkey" PRIMARY KEY, btree (id)
+    "ix_task_dead_letters_failed_at" btree (failed_at DESC)
+    "ux_task_dead_letters_task_id" UNIQUE CONSTRAINT, btree (task_id)
+Check constraints:
+    "ck_task_dead_letters_attempt" CHECK (attempt >= 1 AND attempt <= (max_retries + 1))
+    "ck_task_dead_letters_reason" CHECK (reason = ANY (ARRAY['max_retries_exceeded'::text, 'non_retryable'::text]))
+Policies (row security enabled): (none)
+
+task_dead_letters|t

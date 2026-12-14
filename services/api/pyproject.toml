@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Nexova Solutions company API"
 requires-python = ">=3.11"
 dependencies = [
+    "celery[redis]>=5.7.0",
     "email-validator>=2.3.0",
     "fastapi>=0.115.0",
     "httpx>=0.28.1,<1",

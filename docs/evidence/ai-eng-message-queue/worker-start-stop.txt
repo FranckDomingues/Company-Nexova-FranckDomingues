@@ -1,0 +1,20 @@
+# Worker start/stop
+## Compose (docker compose logs worker, startup)
+- ** ---------- .> transport:   redis://:**@redis:6379/0
+- ** ---------- .> results:     redis://redis:6379/0
+- *** --- * --- .> concurrency: 2 (prefork)
+-- ******* ---- .> task events: ON
+  . nexova.analyze_incident_upload
+[2026-12-14 03:30:40,211: INFO/MainProcess] Connected to redis://:**@redis:6379/0
+[2026-12-14 03:30:41,254: INFO/MainProcess] worker@66e83ec6e13a ready.
+
+## docker compose stop worker → warm shutdown
+ Container nexova-worker-1 Stopped 
+worker: Warm shutdown (MainProcess)
+worker exited Exited (0) Less than a second ago
+
+## Without Docker (cd services/api): REDIS_URL=redis://localhost:6379/0 uv run celery -A app.celery_app worker -E --loglevel=INFO, then Ctrl-C
+[2026-12-13 22:34:11,994: INFO/MainProcess] Connected to redis://:**@localhost:6379/0
+[2026-12-13 22:34:13,050: INFO/MainProcess] native@Mac.lan ready.
+worker: Hitting Ctrl+C again will initiate cold shutdown, terminating all running tasks!
+worker: Warm shutdown (MainProcess)

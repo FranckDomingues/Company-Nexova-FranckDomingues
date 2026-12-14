@@ -140,6 +140,44 @@
     setMessage(statusMessage, "");
   }
 
+  // DEV-55: with the task queue the API answers 202 {"task_id"} and a worker analyses the file;
+  // the dashboard polls GET /tasks/{task_id} until success or failure (status codes of Celery).
+  const TASK_POLL_MS = 500;
+  const TASK_MAX_POLLS = 360; // 3 minutes, above the worker's hard time limit plus retries
+  const TASK_STATUS_TEXT = {
+    pending: "Archivo en cola. Esperando a que el servicio lo analice…",
+    started: "Analizando el archivo…",
+    retry: "El análisis falló de forma temporal; el servicio lo reintentará en unos segundos…",
+  };
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function waitForTask(accepted) {
+    if (!accepted || typeof accepted.task_id !== "string" || !accepted.task_id) {
+      throw new UserFacingError("El servicio devolvió una respuesta incompleta. Inténtalo de nuevo.");
+    }
+    for (let poll = 0; poll < TASK_MAX_POLLS; poll += 1) {
+      await sleep(TASK_POLL_MS);
+      const response = await fetch(`${API_BASE_URL}/tasks/${encodeURIComponent(accepted.task_id)}`, { credentials: API_CREDENTIALS });
+      if (!response.ok) throw new UserFacingError(describeUploadError(response));
+      let task;
+      try {
+        task = await response.json();
+      } catch {
+        throw new UserFacingError("El servicio devolvió una respuesta no válida. Inténtalo de nuevo.");
+      }
+      if (task && task.status === "success") return task.result;
+      if (task && task.status === "failure") {
+        const code = task.result && task.result.error;
+        throw new UserFacingError(code === "invalid_csv"
+          ? describeUploadError({ status: 400 })
+          : "El servicio de análisis no pudo completar la solicitud tras varios intentos. Inténtalo de nuevo más tarde.");
+      }
+      showStatus(TASK_STATUS_TEXT[task && task.status] || TASK_STATUS_TEXT.pending);
+    }
+    throw new UserFacingError("El análisis está tardando más de lo esperado. Inténtalo de nuevo más tarde.");
+  }
+
   function describeUploadError(response) {
     if (response.status === 413) return "El archivo supera el límite permitido por el servicio. Selecciona un CSV más pequeño.";
     if (response.status === 400 || response.status === 422) return "No se pudo analizar el archivo. Comprueba que sea un CSV UTF-8 con las columnas y el formato requeridos.";
@@ -196,6 +234,7 @@
       } catch {
         throw new UserFacingError("El servicio devolvió una respuesta no válida. Inténtalo de nuevo.");
       }
+      if (response.status === 202) data = await waitForTask(data);
       if (!data || typeof data.analysis_id !== "string" || !data.analysis_id || !data.metrics || typeof data.metrics !== "object" || Array.isArray(data.metrics)) {
         throw new UserFacingError("El servicio devolvió una respuesta incompleta. Inténtalo de nuevo.");
       }

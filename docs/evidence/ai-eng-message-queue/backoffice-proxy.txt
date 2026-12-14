@@ -1,0 +1,4 @@
+# Through the backoffice proxy (:3001, serve.cjs → api:8000): the dashboard's two calls
+POST /api/incidents/analyze → {"task_id":"cae348a6-70ee-4106-a11e-05f08f293985"} HTTP 202 0.057900s
+GET /tasks/cae348a6-70ee-4106-a11e-05f08f293985 → {"task_id": "cae348a6-70ee-4106-a11e-05f08f293985", "status": "success", "result": {"analysis_id": "5c0a6a936b804572a91d2bc281ab364e", "total": 100, "valid": 96, "invalid": 4, "notification": "disabled"}}
+GET /backoffice/incidents-analysis/ → HTTP 200

@@ -9,7 +9,7 @@
  *                                        -> 302 to the /backoffice/ equivalents (AUTH-02/03 route names)
  * Usage: node serve.cjs [--port 5500]  (env: PORT, HOST, NEXOVA_API_URL, API_INTERNAL_URL, NEXT_PUBLIC_TELEMETRY_ENDPOINT)
  *   API_INTERNAL_URL (e.g. http://api:8000 in Docker Compose): API paths (/auth, /users, /profiles,
- *   /suppliers, /inventory, /telemetry, /reporting, /api, /health) are proxied server-side to that URL, so the browser stays
+ *   /suppliers, /inventory, /telemetry, /reporting, /tasks, /api, /health) are proxied server-side to that URL, so the browser stays
  *   same-origin and container-to-container traffic uses the Compose service name.
  *   NEXOVA_API_URL=same-origin makes /backoffice/config.js point the browser at this server.
  */
@@ -32,7 +32,7 @@ const ALIASES = {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 const API_INTERNAL_URL = process.env.API_INTERNAL_URL ? new URL(process.env.API_INTERNAL_URL) : null;
-const API_PATHS = /^\/(auth|users|profiles|suppliers|inventory|telemetry|reporting|api|health)(\/|$)/;
+const API_PATHS = /^\/(auth|users|profiles|suppliers|inventory|telemetry|reporting|tasks|api|health)(\/|$)/;
 
 function proxyToApi(req, res) {
   const upstream = http.request({

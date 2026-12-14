@@ -107,3 +107,12 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - ejecución de prueba con la línea del cron: `completed` en 5,5 s, RSS máximo 162 MB (job + pipeline), disponible mínimo 139 MB; el duplicado se salta.
 
   **Riesgo:** el VPS va justo de memoria (957 MB, swap de 1,3 GB ya en uso antes del job).
+- 2026-12-14 · CI · `.github/workflows/pipelines-tests.yml` (PR #29): `tests/pipelines/` en los entornos pipeline y forecast.
+- 2026-12-14 · `feat/ai-eng-message-queue` (task 15). **Hechos verificados en local con `docker compose`:**
+  - `POST /api/incidents/analyze` encola `{"upload_id"}` y responde 202 (127–153 ms con 37 MB, frente a 850 ms síncrono); `GET /tasks/{task_id}`;
+  - Celery (`celery[redis]` en la API, autorizado), worker aparte como `nobody`, Redis `noeviction` y Flower `:5555`, solo en `docker-compose.yml` de desarrollo;
+  - reintentos `5·2^n` s con `max_retries=3`; DLQ `task_dead_letters` (`0007`, solo en el PostgreSQL local);
+  - el dashboard del backoffice sigue la tarea y el proxy reenvía `/tasks`;
+  - 12 tests (6/6 mutaciones), API completa en verde, dashboard 8/8.
+
+  **Supuesto/decisión:** sin `REDIS_URL` la API sigue síncrona (CI y VPS no cambian). **No hecho:** cola en producción (fuera del alcance por decisión de Francisco).

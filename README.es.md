@@ -37,6 +37,29 @@ sobrescribe un `.env` opcional ignorado por Git. El código va montado: los camb
 backoffice llega a la API por la red de Compose como `http://api:8000`. Detalles:
 [`docs/evidence/ai-eng-container-project/`](./docs/evidence/ai-eng-container-project/README.md).
 
+### Tareas asíncronas: Redis, worker de Celery y Flower (DEV-55)
+
+`docker compose up` también arranca:
+- `redis`: broker y almacén de resultados, en `127.0.0.1:6379`, con `noeviction`;
+- `worker`: Celery, en un proceso aparte de la API, con la misma imagen y su propio contenedor;
+- `flower`: monitorización en http://localhost:5555.
+
+Con `REDIS_URL`, `POST /api/incidents/analyze` responde `202 {"task_id"}` y el worker analiza el archivo. `GET /tasks/{task_id}` devuelve `pending`, `started`, `retry`, `success` o `failure`. Las tareas fallidas van a la tabla DLQ `task_dead_letters`. Esa tabla está en un PostgreSQL local con `infra/migrations/0007_task_dead_letters.sql`, se pasa en `DLQ_DATABASE_URL` y nunca va a Supabase.
+
+```bash
+DLQ_DATABASE_URL=postgresql+psycopg://usuario:clave@host.docker.internal:55432/nexova_local \
+docker compose up -d redis worker flower api   # arrancar (el worker escribe "ready." al conectarse)
+docker compose logs -f worker                  # una línea por intento: task_id, intento, estado, duración
+docker compose stop worker                     # parar: apagado en caliente, termina la tarea en curso;
+                                               # los mensajes en cola esperan en Redis a otro worker
+```
+
+Sin Docker:
+- arrancar: `cd services/api && REDIS_URL=redis://localhost:6379/0 uv run celery -A app.celery_app worker -E --loglevel=INFO`;
+- parar: Ctrl-C (apagado en caliente).
+
+Sin `REDIS_URL`, la API sigue analizando de forma síncrona (200), como en la CI y en el VPS. Detalles en [`docs/evidence/ai-eng-message-queue/`](./docs/evidence/ai-eng-message-queue/README.md).
+
 ### Producción (VPS)
 
 `docker-compose.prod.yml` es el stack ligero de producción: `web` (nginx sirve la web estática en `:3000`
