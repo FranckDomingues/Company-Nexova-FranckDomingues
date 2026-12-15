@@ -177,6 +177,7 @@ async def test_inventory_queries(server):
 @pytest.mark.parametrize("args", [
     {"action": "update", "asset_id": 1, "changes": {"current_stock": 999}},
     {"action": "adjust_stock", "asset_id": 2},
+    {"action": "list", "changes": {}},
     {"action": "create", "changes": {"name": "Nuevo kit", "sku": "KIT-NEW"}},
     {"action": "delete", "asset_id": 1},
     {"action": "get", "asset_id": 1, "changes": {"min_stock": 0}},              # a read action carrying a write payload

@@ -1,0 +1,196 @@
+[
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "run_started",
+    "ts": "2026-12-15T04:37:48.931+00:00",
+    "question": "¿En qué estado está la incidencia 1? ¿Cuántas semanas de media indica el SLA para un perfil ejecutivo C-level?",
+    "conversation_id": "ae0f8532580a47979b9ebfa8c0003177"
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:48.933+00:00",
+    "node": "receive_question",
+    "order": 1,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "question": "¿En qué estado está la incidencia 1? ¿Cuántas semanas de media indica el SLA para un perfil ejecutivo C-level?"
+    }
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:48.937+00:00",
+    "node": "resolve_pending",
+    "order": 2,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 3.6,
+    "output": {}
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:48.937+00:00",
+    "node": "plan_sources",
+    "order": 3,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.1,
+    "output": {
+      "incident_query": {
+        "incident_id": 1
+      },
+      "rag_question": "¿Cuántas semanas de media indica el SLA para un perfil ejecutivo C-level?",
+      "is_statement": false
+    }
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:49.041+00:00",
+    "node": "incident_lookup",
+    "order": 4,
+    "source": "incident_lookup",
+    "status": "ok",
+    "duration_ms": 103.8,
+    "output": {
+      "incident_result": {
+        "status": "ok",
+        "incidents": [
+          {
+            "id": 1,
+            "title": "Live check MCP: candidato sin confirmar entrevista",
+            "category": "candidate_issue",
+            "status": "resolved",
+            "origin": "internal",
+            "branch": "valencia_operations",
+            "created_at": "2026-12-15T04:21:54.650212",
+            "updated_at": "2026-12-15T04:21:54.796121",
+            "description": "Ticket de demostración (tarea 23)."
+          }
+        ],
+        "total_matches": 1,
+        "error": null,
+        "duration_ms": 103.8,
+        "via": "mcp:company-tools",
+        "mcp_tool": "get_incident"
+      }
+    }
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:49.114+00:00",
+    "node": "retrieve",
+    "order": 5,
+    "source": "rag",
+    "status": "ok",
+    "duration_ms": 72.1,
+    "output": {
+      "context": [
+        {
+          "source_document": "hiring-process-sla",
+          "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+          "chunk_index": 0,
+          "score": 0.6569
+        },
+        {
+          "source_document": "hiring-process-sla",
+          "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+          "chunk_index": 1,
+          "score": 0.4395
+        },
+        {
+          "source_document": "service-lines",
+          "section": "Headhunting ejecutivo y de mandos medios",
+          "chunk_index": 0,
+          "score": 0.4264
+        },
+        {
+          "source_document": "service-lines",
+          "section": "Formación corporativa en habilidades blandas y liderazgo",
+          "chunk_index": 2,
+          "score": 0.408
+        },
+        {
+          "source_document": "hiring-process-sla",
+          "section": "Nexova no garantiza tiempos de entrega para búsquedas con requisitos de ubicación…",
+          "chunk_index": 2,
+          "score": 0.3913
+        }
+      ]
+    }
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:49.128+00:00",
+    "node": "recall_memory",
+    "order": 6,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 13.3,
+    "output": {
+      "memories": []
+    }
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:53.545+00:00",
+    "node": "generate",
+    "order": 7,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 4416.4,
+    "output": {
+      "rag_answer": "Para un perfil ejecutivo C-level, nuestro promedio de entrega es de 8 semanas desde el briefing hasta la terna final. Ten en cuenta que estos son tiempos basados en búsquedas anteriores exitosas y no una garantía contractual estricta, salvo que el contrato lo especifique explícitamente.",
+      "memory_proposal": null
+    }
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "node",
+    "ts": "2026-12-15T04:37:53.547+00:00",
+    "node": "respond",
+    "order": 8,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "answer": "La incidencia #1 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#1)\n\nPara un perfil ejecutivo C-level, nuestro promedio de entrega es de 8 semanas desde el briefing hasta la terna final. Ten en cuenta que estos son tiempos basados en búsquedas anteriores exitosas y no una garantía contractual estricta, salvo que el contrato lo especifique explícitamente.",
+      "outcome": "answered"
+    }
+  },
+  {
+    "trace_id": "18347dc4f8964f6d94e7852f19521e83",
+    "event": "run_finished",
+    "ts": "2026-12-15T04:37:53.548+00:00",
+    "nodes": [
+      "receive_question",
+      "resolve_pending",
+      "plan_sources",
+      "incident_lookup",
+      "retrieve",
+      "recall_memory",
+      "generate",
+      "respond"
+    ],
+    "sources": [
+      "incident_lookup",
+      "rag"
+    ],
+    "outcome": "answered",
+    "answer": "La incidencia #1 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#1)\n\nPara un perfil ejecutivo C-level, nuestro promedio de entrega es de 8 semanas desde el briefing hasta la terna final. Ten en cuenta que estos son tiempos basados en búsquedas anteriores exitosas y no una garantía contractual estricta, salvo que el contrato lo especifique explícitamente.",
+    "conversation_id": "ae0f8532580a47979b9ebfa8c0003177",
+    "memory": {
+      "decision": null,
+      "proposal": null,
+      "recalled": []
+    },
+    "duration_ms": 4616.4
+  }
+]

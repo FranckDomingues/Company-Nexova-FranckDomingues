@@ -1,0 +1,5 @@
+collection=nexova_knowledge points=14 vector_size=768 deleted_stale=0
+  service-lines: 4 chunks
+  pricing-model: 3 chunks
+  hiring-process-sla: 3 chunks
+  objection-handling: 4 chunks

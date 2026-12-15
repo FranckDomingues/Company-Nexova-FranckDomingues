@@ -115,6 +115,24 @@ def test_oauth_credentials_come_from_the_environment(monkeypatch):
         ClientCredentials.from_env().token()
 
 
+def test_default_mcp_client_reuses_credentials_until_refresh(monkeypatch):
+    from typing import get_type_hints
+
+    assert get_type_hints(agent_pkg.Agent.__init__)["incidents_tool"] == McpIncidentsTool | None
+    monkeypatch.setenv("AGENT_OAUTH_CLIENT_SECRET", "test-only")
+    requests = []
+
+    def issue(url, **kwargs):
+        requests.append(url)
+        return incidents_module.httpx.Response(200, json={"access_token": str(len(requests)), "expires_in": 90})
+
+    monkeypatch.setattr(incidents_module.httpx, "post", issue)
+    tool = McpIncidentsTool()
+    assert tool.credentials.token() == tool.credentials.token() == "1"
+    tool.credentials._expires_at = incidents_module.time.time() + 29
+    assert tool.credentials.token() == "2"
+
+
 def test_without_oauth_configuration_the_lookup_is_unavailable(monkeypatch):
     monkeypatch.delenv("AGENT_OAUTH_CLIENT_SECRET", raising=False)
     monkeypatch.delenv("KC_AGENT_CLIENT_SECRET", raising=False)

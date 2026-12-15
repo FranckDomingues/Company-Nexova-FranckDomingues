@@ -188,12 +188,13 @@ Lo que podría parecer trabajo de «otro agente» es código determinista:
 Un segundo agente «crítico» duplicaría coste y latencia, y añadiría un punto donde dos modelos pueden discrepar. Además,
 no protegería contra lo prohibido mejor que el código, que no se deja convencer.
 
-## 3. Lo que no cubre (todavía)
+## 3. Integración con MCP y límites del entorno
 
-- **MCP.** El enunciado integra la memoria en el agente que consume el MCP Server (tarea 23). La 23 está bloqueada a
-  la espera de cuatro decisiones (lockfiles, proveedor OAuth, URL pública y datos de inventario), así que la memoria se
-  construyó sobre el agente de la tarea 22, que consulta las incidencias por HTTP. Cuando exista el cliente MCP, solo
-  cambia la tool que hay detrás de `incident_lookup`: los nodos de memoria no dependen de ella.
+- **MCP.** La PR #34 añadió memoria al agente de la tarea 22. En la rama de la 23, `incident_lookup` carga
+  `get_incident` y `list_incidents` con `langchain-mcp-adapters` y OAuth. El grafo conserva la resolución
+  de propuestas antes del enrutamiento. Una pregunta mixta consulta incidencias por MCP y después recupera
+  contexto y memoria para la parte de conocimiento. La identidad del agente solo permite leer incidencias.
+  Véanse las [pruebas de integración](../evidence/ai-eng-mcp-company-tools/README.md).
 - **Solo local.** Como el resto de `services/agent/`, no se despliega en el VPS (AUTOPILOT, regla 11). El store
   vive en `AGENT_MEMORY_DB`; por defecto, `services/agent/.memory/agent-memory.sqlite3`, ignorado por git.
   `AGENT_MEMORY=off` desactiva la memoria.

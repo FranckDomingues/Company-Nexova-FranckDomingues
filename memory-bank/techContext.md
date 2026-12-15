@@ -25,3 +25,11 @@ La evaluación del profesor establece que debe prevalecer `4GeeksAcademy/ai-engi
 
 ## Validación disponible
 La skill `.agents/skills/milestone-audit/SKILL.md` define comprobaciones manuales reproducibles usando búsqueda, existencia de archivos y Git. No afirmar que pruebas de software o CI han pasado sin ejecutarlas.
+
+## Tarea 23 · Integración local de herramientas
+
+En la rama de MCP, `services/agent/tools/incidents.py` consume únicamente las lecturas de
+`mcps/company-tools/` mediante Streamable HTTP y OAuth de Keycloak. El servidor valida el JWT con MCP Auth
+y conecta con los servicios existentes en `services/api/`. La memoria aprobada de la PR #34 sigue en SQLite,
+separada del índice de conocimiento de Qdrant. El perfil de desarrollo `mcp` y las credenciales efímeras de
+demostración quedan fuera de producción. [Contratos y permisos](../mcps/company-tools/README.md).

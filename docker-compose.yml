@@ -17,10 +17,23 @@ x-env: &env
     - path: .env
       required: false
 
+# Override the shared env_file so only Keycloak receives the admin and demo credentials.
+x-no-keycloak-secrets: &no-keycloak-secrets
+  KC_BOOTSTRAP_ADMIN_PASSWORD: ""
+  KC_DEMO_USER_PASSWORD: ""
+  KC_TESTER_CLIENT_SECRET: ""
+  KC_READER_CLIENT_SECRET: ""
+  KC_AGENT_CLIENT_SECRET: ""
+  AGENT_OAUTH_CLIENT_SECRET: ""
+
 services:
   api:
     build: ./services
     <<: *env
+    environment:
+      <<: *no-keycloak-secrets
+      KC_AGENT_CLIENT_SECRET: ${KC_AGENT_CLIENT_SECRET:-}
+      AGENT_OAUTH_CLIENT_SECRET: ${AGENT_OAUTH_CLIENT_SECRET:-}
     volumes:
       - ./services:/repo/services          # code changes → uvicorn --reload
       - ./scripts:/repo/scripts:ro         # incident analyzer imported by the API
@@ -43,6 +56,7 @@ services:
   uis:
     build: ./uis
     <<: *env
+    environment: *no-keycloak-secrets
     command: ["./start.sh"]
     volumes:
       - ./uis:/repo/uis                    # code changes served without rebuilding
@@ -79,6 +93,7 @@ services:
     build: ./services                      # same image and code as the API, separate process
     <<: *env
     environment:
+      <<: *no-keycloak-secrets
       # DEV-55 DLQ: a LOCAL PostgreSQL with infra/migrations/0007 applied (never Supabase). From the shell or
       # the root .env, e.g. postgresql+psycopg://user:pass@host.docker.internal:55432/nexova_local
       DLQ_DATABASE_URL: ${DLQ_DATABASE_URL:-}

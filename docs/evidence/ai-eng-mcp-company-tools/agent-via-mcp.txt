@@ -1,0 +1,22 @@
+# Agente LangGraph → Keycloak (client credentials, nexova-agent) → MCP company-tools → API de Nexova, en vivo
+# TOOL = McpIncidentsTool directo; AGENT = grafo compilado completo (Agent.run). Mismo stack que live-check-local.txt.
+incident_lookup unavailable: mcp unreachable: ConnectError: All connection attempts failed
+TOOL {'incident_id': 1, 'limit': 5} → ok mcp:company-tools get_incident [1]
+TOOL {'incident_id': 424242, 'limit': 5} → not_found mcp:company-tools get_incident []
+TOOL {'status': 'resolved', 'limit': 5} → ok mcp:company-tools list_incidents [2, 1]
+TOOL down → unavailable
+AGENT '¿En qué estado está la incidencia 2?' → answered incident_lookup receive_question → plan_sources → incident_lookup → respond
+    La incidencia #2 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15. Fuente:
+AGENT '¿Qué incidencias resueltas hay en valencia_operations?' → answered incident_lookup receive_question → plan_sources → incident_lookup → respond
+    Hay 2 incidencias en estado «resuelta». - #2 «Live check MCP: candidato sin confirmar entrevista» — resuelta, Operaciones Valencia, 2026-12-15 - #1 «Live check MCP: candidato sin confirmar entrevista» — resuelta, Operaci
+AGENT '¿Cómo va la incidencia 9999?' → answered incident_lookup receive_question → plan_sources → incident_lookup → respond
+    No encuentro la incidencia #9999 en el gestor de incidencias. Revisa el número: no puedo confirmar un estado de un ticket que no existe.
+
+# Líneas del log del servidor MCP con client_id=nexova-agent (la última ejecución)
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "subject": "93580f23-0e59-4059-9df8-ac8e7adbe4df", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 2.9}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "subject": "93580f23-0e59-4059-9df8-ac8e7adbe4df", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 7.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "subject": "93580f23-0e59-4059-9df8-ac8e7adbe4df", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.3}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "subject": "93580f23-0e59-4059-9df8-ac8e7adbe4df", "result": "ok", "arguments": ["limit", "status"], "detail": null, "duration_ms": 3.4}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "subject": "93580f23-0e59-4059-9df8-ac8e7adbe4df", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 2.6}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "subject": "93580f23-0e59-4059-9df8-ac8e7adbe4df", "result": "ok", "arguments": ["limit", "status"], "detail": null, "duration_ms": 2.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "subject": "93580f23-0e59-4059-9df8-ac8e7adbe4df", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 2.6}

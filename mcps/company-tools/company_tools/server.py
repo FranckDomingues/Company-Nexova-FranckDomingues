@@ -214,7 +214,7 @@ def build_server(incidents: IncidentsApi, inventory: InventoryApi) -> FastMCP:
             description="Never applied. Any value makes the call fail with INVENTORY_WRITE_FORBIDDEN.")] = None,
     ) -> InventoryResult:
         auth.require_scope("query_inventory")
-        if action not in READ_ACTIONS or changes:
+        if action not in READ_ACTIONS or changes is not None:
             raise errors.CompanyToolError(
                 errors.INVENTORY_WRITE_FORBIDDEN,
                 "The inventory tool is read-only. Stock changes are recorded as inbound/outbound orders in the backoffice.",

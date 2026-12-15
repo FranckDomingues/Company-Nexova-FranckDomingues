@@ -1,0 +1,25 @@
+PASS  protected resource metadata names the issuer  — resource=http://localhost:8765/mcp scopes=['incidents:read', 'incidents:write', 'inventory:read']
+PASS  no token → 401 with WWW-Authenticate resource_metadata  — Bearer error="missing_auth_header", error_description="Missing `Authorization` header. Please provide a valid bearer tok
+PASS  garbage token → 401 invalid_token
+PASS  tools/list exposes the five tools  — create_incident, get_incident, list_incidents, query_inventory, update_incident_status
+PASS  query_inventory is annotated read-only
+PASS  create_incident → open  — id=2
+PASS  update_incident_status open → in_progress
+PASS  in_progress → open rejected  — INVALID_STATUS_TRANSITION
+PASS  update_incident_status in_progress → resolved
+PASS  get_incident: resolved is final
+PASS  list_incidents filters by status + branch  — total_matches=2
+PASS  unknown ticket → INCIDENT_NOT_FOUND
+PASS  bad category → VALIDATION_ERROR
+PASS  query_inventory list (reader token)  — 3 Miami items, below_min=['KIT-LID-MIA', 'CERT-PMP-MIA']
+PASS  query_inventory get
+PASS  inventory create → INVENTORY_WRITE_FORBIDDEN
+PASS  inventory update → INVENTORY_WRITE_FORBIDDEN
+PASS  inventory delete → INVENTORY_WRITE_FORBIDDEN
+PASS  inventory adjust_stock → INVENTORY_WRITE_FORBIDDEN
+PASS  reader cannot create_incident  — incidents:write
+PASS  agent token (incidents:read) can get_incident
+PASS  agent cannot update status
+PASS  agent cannot read inventory
+
+23/23 checks passed

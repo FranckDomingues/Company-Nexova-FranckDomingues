@@ -142,7 +142,7 @@ class McpIncidentsTool:
     def __init__(self, server_url: str | None = None, credentials: ClientCredentials | None = None,
                  tool_loader: ToolLoader | None = None, timeout: float | None = None):
         self.server_url = server_url or os.environ.get("MCP_SERVER_URL") or DEFAULT_MCP_URL
-        self.credentials = credentials
+        self.credentials = credentials or ClientCredentials.from_env()
         self.timeout = float(timeout if timeout is not None else os.environ.get("MCP_TOOL_TIMEOUT_SECONDS", TIMEOUT_SECONDS))
         self._tool_loader = tool_loader or self._mcp_tools
 
@@ -152,8 +152,7 @@ class McpIncidentsTool:
         from langchain_mcp_adapters.client import MultiServerMCPClient
         from langchain_mcp_adapters.tools import load_mcp_tools
 
-        credentials = self.credentials or ClientCredentials.from_env()
-        token = await asyncio.to_thread(credentials.token)
+        token = await asyncio.to_thread(self.credentials.token)
         client = MultiServerMCPClient({SERVER_NAME: {
             "transport": "streamable_http", "url": self.server_url, "headers": {"Authorization": f"Bearer {token}"},
             "timeout": timedelta(seconds=self.timeout)}})

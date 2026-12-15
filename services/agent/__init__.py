@@ -13,7 +13,7 @@ and propose_memory (after generate); without one it is exactly the graph above.
 
 services/ is not an installed package: the API loads this package by file path (services/api/app/main.py), so
 modules here import each other relatively. retrieve() and generate_answer() come from data/pipelines/rag.py
-(pipeline.py loads that module once); the incident tool reads the real Incident Manager over HTTP (tools/).
+(pipeline.py loads that module once); the incident tool reads tickets only through the company-tools MCP server.
 """
 
 from .graph import AgentGraphError, build_graph, compile_agent_graph

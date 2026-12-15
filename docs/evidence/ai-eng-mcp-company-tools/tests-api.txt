@@ -1,0 +1,18 @@
+285 passed, 9 skipped, 4 warnings, 9 subtests passed in 34.19s
+tests/test_mcp_contract.py::test_incident_enums_match_the_incident_manager PASSED
+tests/test_mcp_contract.py::test_status_transitions_match_the_api PASSED
+tests/test_mcp_contract.py::test_incident_fields_are_the_api_fields PASSED
+tests/test_mcp_contract.py::test_inventory_contract_matches_the_api PASSED
+tests/test_agent_api.py::test_answers_with_the_generated_text_and_a_trace_id PASSED
+tests/test_agent_api.py::test_no_context_is_an_honest_answer PASSED
+tests/test_agent_api.py::test_empty_question_is_rejected_by_the_graph_with_a_clear_message PASSED
+tests/test_agent_api.py::test_node_failure_returns_a_clear_error_without_internals PASSED
+tests/test_agent_api.py::test_requires_a_signed_in_user PASSED
+tests/test_agent_api.py::test_rejects_extra_fields PASSED
+tests/test_agent_api.py::test_trace_endpoint_is_for_managers_and_shows_nodes_and_checkpoints PASSED
+tests/test_agent_api.py::test_ticket_questions_go_through_the_tool PASSED
+tests/test_agent_api.py::test_router_contains_no_retrieval_or_generation_logic PASSED
+tests/test_agent_tools_contract.py::test_enum_values_match_the_incident_manager PASSED
+tests/test_agent_tools_contract.py::test_record_fields_are_the_incident_manager_fields PASSED
+tests/test_agent_tools_contract.py::test_filters_are_the_list_endpoint_query_parameters PASSED
+============================== 16 passed in 0.41s ==============================

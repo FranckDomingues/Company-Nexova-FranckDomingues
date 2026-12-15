@@ -46,7 +46,7 @@ class AgentRunFailed(RuntimeError):
 class Agent:
     def __init__(self, *, retrieve: Retrieve | None = None, generate_answer: GenerateAnswer | None = None,
                  no_context_answer: str | None = None, tracer: JsonlTracer | None = None,
-                 checkpointer: MemorySaver | None = None, incidents_tool: McpMcpIncidentsTool | None = None,
+                 checkpointer: MemorySaver | None = None, incidents_tool: McpIncidentsTool | None = None,
                  memory: AgentMemory | None = None, max_threads: int = 200):
         if retrieve is None or generate_answer is None or no_context_answer is None:
             rag = rag_pipeline()                        # data/pipelines/rag.py — reused, not rewritten

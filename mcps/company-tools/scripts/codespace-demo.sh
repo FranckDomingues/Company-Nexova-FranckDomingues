@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Task 23: the company-tools demo stack inside a GitHub Codespace (default image: Docker + Python), for the
+# Task 23: the company-tools demo stack inside a GitHub Codespace (requires Docker, Python and uv), for the
 # MCP Playground test. Local PostgreSQL with demo data (no Supabase), Keycloak from docker-compose.yml (profile mcp),
 # the Nexova API and the MCP server with uv. Every credential is random, generated here into ~/.nexova-demo/demo.env
 # (outside the repo) and never printed. Ports stay private: make 8765 (and 8080 for OAuth) public only for the test.
@@ -10,6 +10,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
 : "${CODESPACE_NAME:?run this inside a GitHub Codespace}"
+command -v uv >/dev/null || { echo "Install uv in the Codespace before starting the demo." >&2; exit 1; }
 DOMAIN=${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}
 export KC_HOSTNAME="https://${CODESPACE_NAME}-8080.${DOMAIN}"
 export MCP_RESOURCE_URL="https://${CODESPACE_NAME}-8765.${DOMAIN}/mcp"
@@ -21,7 +22,6 @@ grep -q '^PG_DEMO_PASSWORD=.' "$STATE/demo.env" ||
   printf 'PG_DEMO_PASSWORD=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')" >> "$STATE/demo.env"
 chmod 600 "$STATE/demo.env"
 set -a; . "$STATE/demo.env"; set +a
-command -v uv >/dev/null || { python3 -m pip install --quiet --user uv; export PATH="$HOME/.local/bin:$PATH"; }
 
 wait_for() { for _ in $(seq 1 90); do curl -sf -o /dev/null "$1" && return 0; sleep 2; done; echo "timeout waiting for $1" >&2; return 1; }
 
