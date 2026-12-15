@@ -1,0 +1,407 @@
+{
+    "trace_id": "5a1c34db2267493bb856822226469deb",
+    "events": [
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "run_started",
+            "ts": "2026-12-15T02:53:22.746+00:00",
+            "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?"
+        },
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "node",
+            "ts": "2026-12-15T02:53:22.747+00:00",
+            "node": "receive_question",
+            "order": 1,
+            "source": null,
+            "status": "ok",
+            "duration_ms": 0.0,
+            "input": {
+                "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?"
+            },
+            "output": {
+                "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?"
+            }
+        },
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "node",
+            "ts": "2026-12-15T02:53:22.747+00:00",
+            "node": "plan_sources",
+            "order": 2,
+            "source": null,
+            "status": "ok",
+            "duration_ms": 0.0,
+            "input": {
+                "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?"
+            },
+            "output": {
+                "incident_query": {
+                    "incident_id": 1
+                },
+                "rag_question": "¿Y cuánto tarda de media una búsqueda ejecutiva?"
+            }
+        },
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "node",
+            "ts": "2026-12-15T02:53:22.754+00:00",
+            "node": "incident_lookup",
+            "order": 3,
+            "source": "incident_lookup",
+            "status": "ok",
+            "duration_ms": 6.0,
+            "input": {
+                "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?",
+                "incident_query": {
+                    "incident_id": 1
+                },
+                "rag_question": "¿Y cuánto tarda de media una búsqueda ejecutiva?"
+            },
+            "output": {
+                "incident_result": {
+                    "status": "ok",
+                    "incidents": [
+                        {
+                            "id": 1,
+                            "title": "Retraso en la terna de un director comercial",
+                            "category": "sla_breach",
+                            "status": "in_progress",
+                            "origin": "customer",
+                            "branch": "valencia_operations",
+                            "created_at": "2026-12-15T02:52:52.350279",
+                            "updated_at": "2026-12-15T02:52:52.356557",
+                            "description": "El cliente esperaba la terna en la semana 8 y aún no la tiene."
+                        }
+                    ],
+                    "total_matches": 1,
+                    "error": null,
+                    "duration_ms": 5.9
+                }
+            }
+        },
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "node",
+            "ts": "2026-12-15T02:53:23.014+00:00",
+            "node": "retrieve",
+            "order": 4,
+            "source": "rag",
+            "status": "ok",
+            "duration_ms": 259.5,
+            "input": {
+                "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?",
+                "incident_query": {
+                    "incident_id": 1
+                },
+                "rag_question": "¿Y cuánto tarda de media una búsqueda ejecutiva?",
+                "incident_result": {
+                    "status": "ok",
+                    "incidents": [
+                        {
+                            "id": 1,
+                            "title": "Retraso en la terna de un director comercial",
+                            "category": "sla_breach",
+                            "status": "in_progress",
+                            "origin": "customer",
+                            "branch": "valencia_operations",
+                            "created_at": "2026-12-15T02:52:52.350279",
+                            "updated_at": "2026-12-15T02:52:52.356557",
+                            "description": "El cliente esperaba la terna en la semana 8 y aún no la tiene."
+                        }
+                    ],
+                    "total_matches": 1,
+                    "error": null,
+                    "duration_ms": 5.9
+                }
+            },
+            "output": {
+                "context": [
+                    {
+                        "source_document": "hiring-process-sla",
+                        "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+                        "chunk_index": 0,
+                        "score": 0.5772
+                    },
+                    {
+                        "source_document": "service-lines",
+                        "section": "Headhunting ejecutivo y de mandos medios",
+                        "chunk_index": 0,
+                        "score": 0.5282
+                    },
+                    {
+                        "source_document": "hiring-process-sla",
+                        "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+                        "chunk_index": 1,
+                        "score": 0.5181
+                    },
+                    {
+                        "source_document": "pricing-model",
+                        "section": "Headhunting ejecutivo",
+                        "chunk_index": 0,
+                        "score": 0.443
+                    }
+                ]
+            }
+        },
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "node",
+            "ts": "2026-12-15T02:53:23.847+00:00",
+            "node": "generate",
+            "order": 5,
+            "source": null,
+            "status": "ok",
+            "duration_ms": 831.0,
+            "input": {
+                "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?",
+                "incident_query": {
+                    "incident_id": 1
+                },
+                "rag_question": "¿Y cuánto tarda de media una búsqueda ejecutiva?",
+                "incident_result": {
+                    "status": "ok",
+                    "incidents": [
+                        {
+                            "id": 1,
+                            "title": "Retraso en la terna de un director comercial",
+                            "category": "sla_breach",
+                            "status": "in_progress",
+                            "origin": "customer",
+                            "branch": "valencia_operations",
+                            "created_at": "2026-12-15T02:52:52.350279",
+                            "updated_at": "2026-12-15T02:52:52.356557",
+                            "description": "El cliente esperaba la terna en la semana 8 y aún no la tiene."
+                        }
+                    ],
+                    "total_matches": 1,
+                    "error": null,
+                    "duration_ms": 5.9
+                },
+                "context": [
+                    {
+                        "source_document": "hiring-process-sla",
+                        "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+                        "chunk_index": 0,
+                        "score": 0.5772
+                    },
+                    {
+                        "source_document": "service-lines",
+                        "section": "Headhunting ejecutivo y de mandos medios",
+                        "chunk_index": 0,
+                        "score": 0.5282
+                    },
+                    {
+                        "source_document": "hiring-process-sla",
+                        "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+                        "chunk_index": 1,
+                        "score": 0.5181
+                    },
+                    {
+                        "source_document": "pricing-model",
+                        "section": "Headhunting ejecutivo",
+                        "chunk_index": 0,
+                        "score": 0.443
+                    }
+                ]
+            },
+            "output": {
+                "rag_answer": "Una búsqueda ejecutiva tarda **8 semanas de promedio** y contempla una terna de **3 candidatos**. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.  \nFuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda"
+            }
+        },
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "node",
+            "ts": "2026-12-15T02:53:23.848+00:00",
+            "node": "respond",
+            "order": 6,
+            "source": null,
+            "status": "ok",
+            "duration_ms": 0.0,
+            "input": {
+                "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?",
+                "incident_query": {
+                    "incident_id": 1
+                },
+                "rag_question": "¿Y cuánto tarda de media una búsqueda ejecutiva?",
+                "incident_result": {
+                    "status": "ok",
+                    "incidents": [
+                        {
+                            "id": 1,
+                            "title": "Retraso en la terna de un director comercial",
+                            "category": "sla_breach",
+                            "status": "in_progress",
+                            "origin": "customer",
+                            "branch": "valencia_operations",
+                            "created_at": "2026-12-15T02:52:52.350279",
+                            "updated_at": "2026-12-15T02:52:52.356557",
+                            "description": "El cliente esperaba la terna en la semana 8 y aún no la tiene."
+                        }
+                    ],
+                    "total_matches": 1,
+                    "error": null,
+                    "duration_ms": 5.9
+                },
+                "context": [
+                    {
+                        "source_document": "hiring-process-sla",
+                        "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+                        "chunk_index": 0,
+                        "score": 0.5772
+                    },
+                    {
+                        "source_document": "service-lines",
+                        "section": "Headhunting ejecutivo y de mandos medios",
+                        "chunk_index": 0,
+                        "score": 0.5282
+                    },
+                    {
+                        "source_document": "hiring-process-sla",
+                        "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+                        "chunk_index": 1,
+                        "score": 0.5181
+                    },
+                    {
+                        "source_document": "pricing-model",
+                        "section": "Headhunting ejecutivo",
+                        "chunk_index": 0,
+                        "score": 0.443
+                    }
+                ],
+                "rag_answer": "Una búsqueda ejecutiva tarda **8 semanas de promedio** y contempla una terna de **3 candidatos**. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.  \nFuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda"
+            },
+            "output": {
+                "answer": "La incidencia #1 «Retraso en la terna de un director comercial» está en curso (incumplimiento de SLA, origen cliente, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#1)\n\nUna búsqueda ejecutiva tarda **8 semanas de promedio** y contempla una terna de **3 candidatos**. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.  \nFuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda",
+                "outcome": "answered"
+            }
+        },
+        {
+            "trace_id": "5a1c34db2267493bb856822226469deb",
+            "event": "run_finished",
+            "ts": "2026-12-15T02:53:23.849+00:00",
+            "nodes": [
+                "receive_question",
+                "plan_sources",
+                "incident_lookup",
+                "retrieve",
+                "generate",
+                "respond"
+            ],
+            "sources": [
+                "incident_lookup",
+                "rag"
+            ],
+            "outcome": "answered",
+            "answer": "La incidencia #1 «Retraso en la terna de un director comercial» está en curso (incumplimiento de SLA, origen cliente, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#1)\n\nUna búsqueda ejecutiva tarda **8 semanas de promedio** y contempla una terna de **3 candidatos**. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.  \nFuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda",
+            "duration_ms": 1103.5
+        }
+    ],
+    "checkpoints": [
+        {
+            "checkpoint_id": "1f1f832b-1b23-62aa-8006-2cb805ceffa8",
+            "step": 6,
+            "source": "loop",
+            "next": [],
+            "state_keys": [
+                "answer",
+                "context",
+                "incident_query",
+                "incident_result",
+                "outcome",
+                "question",
+                "rag_answer",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832b-1b20-6870-8005-89465f067bea",
+            "step": 5,
+            "source": "loop",
+            "next": [
+                "respond"
+            ],
+            "state_keys": [
+                "context",
+                "incident_query",
+                "incident_result",
+                "question",
+                "rag_answer",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832b-132f-644a-8004-3485a8fb62e5",
+            "step": 4,
+            "source": "loop",
+            "next": [
+                "generate"
+            ],
+            "state_keys": [
+                "context",
+                "incident_query",
+                "incident_result",
+                "question",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832b-10b1-6c7c-8003-f21a4a0e129a",
+            "step": 3,
+            "source": "loop",
+            "next": [
+                "retrieve"
+            ],
+            "state_keys": [
+                "incident_query",
+                "incident_result",
+                "question",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832b-10a2-6100-8002-a978449a0279",
+            "step": 2,
+            "source": "loop",
+            "next": [
+                "incident_lookup"
+            ],
+            "state_keys": [
+                "incident_query",
+                "question",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832b-10a0-6f80-8001-da73829ab9ed",
+            "step": 1,
+            "source": "loop",
+            "next": [
+                "plan_sources"
+            ],
+            "state_keys": [
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832b-109f-6e00-8000-3c9daa21c37c",
+            "step": 0,
+            "source": "loop",
+            "next": [
+                "receive_question"
+            ],
+            "state_keys": [
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832b-109f-62d4-bfff-9541699dd4dc",
+            "step": -1,
+            "source": "input",
+            "next": [
+                "__start__"
+            ],
+            "state_keys": []
+        }
+    ]
+}

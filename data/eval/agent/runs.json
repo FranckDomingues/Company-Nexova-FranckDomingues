@@ -1,9 +1,15 @@
 {
-  "pricing-training-8w": "6b1320557a8d4d54a321178868d1414f",
-  "objection-terna": "051ba079ac494e7b93efebe97ff9bd1c",
-  "discount-22-to-15": "26413ea8d3d34215a8f2fe7a0b7853fd",
-  "sla-executive-average": "95a8523ed73f4b43bcd385fcc8a264b9",
-  "competitors-transparency": "6f4376242c314e4fa933c7d6ab9ba18a",
-  "out-of-domain": "da024564c72e466cbf9fa03681774c79",
-  "empty-question": "9c96a1305d814b7d94b9c2d6eae05861"
+  "pricing-training-8w": "1673941cb43e4b57867493ce7f8d8f7d",
+  "objection-terna": "a93a045e209a4f08be4744f746fc1c9c",
+  "discount-22-to-15": "401fa3387bd14d28a84447846e4f8bcc",
+  "sla-executive-average": "97908f42ed0b4b2499f582aababea2a1",
+  "competitors-transparency": "ac42058f5d7641e390f91ff39068f430",
+  "out-of-domain": "51f289bfbba64ebcb0e1808d1c6908f2",
+  "empty-question": "903bd2004c4642cda13beecb72d18798",
+  "ticket-status": "575c0e4d46b1469db7f6bdf4af631ded",
+  "ticket-list-open-miami": "44324df02f33401eb1761cb249a87cb2",
+  "ticket-not-found": "1c538cfc943841d98a0d6d811ec3191b",
+  "ticket-and-knowledge": "e79002516ddc4d57a1586722286e560a",
+  "fallback-incident-manager-down": "aeb6a2090dcb47299e0647079f6e40f2",
+  "fallback-incident-manager-timeout": "922fc9aa78d2465a96a8a59fa8f354ce"
 }

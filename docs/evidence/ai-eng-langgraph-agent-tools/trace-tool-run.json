@@ -1,0 +1,215 @@
+{
+    "trace_id": "c3a7fd5d41084b638055c527c640ccd3",
+    "events": [
+        {
+            "trace_id": "c3a7fd5d41084b638055c527c640ccd3",
+            "event": "run_started",
+            "ts": "2026-12-15T02:53:19.661+00:00",
+            "question": "¿En qué estado está la incidencia 2?"
+        },
+        {
+            "trace_id": "c3a7fd5d41084b638055c527c640ccd3",
+            "event": "node",
+            "ts": "2026-12-15T02:53:19.664+00:00",
+            "node": "receive_question",
+            "order": 1,
+            "source": null,
+            "status": "ok",
+            "duration_ms": 0.1,
+            "input": {
+                "question": "¿En qué estado está la incidencia 2?"
+            },
+            "output": {
+                "question": "¿En qué estado está la incidencia 2?"
+            }
+        },
+        {
+            "trace_id": "c3a7fd5d41084b638055c527c640ccd3",
+            "event": "node",
+            "ts": "2026-12-15T02:53:19.664+00:00",
+            "node": "plan_sources",
+            "order": 2,
+            "source": null,
+            "status": "ok",
+            "duration_ms": 0.0,
+            "input": {
+                "question": "¿En qué estado está la incidencia 2?"
+            },
+            "output": {
+                "incident_query": {
+                    "incident_id": 2
+                },
+                "rag_question": null
+            }
+        },
+        {
+            "trace_id": "c3a7fd5d41084b638055c527c640ccd3",
+            "event": "node",
+            "ts": "2026-12-15T02:53:19.691+00:00",
+            "node": "incident_lookup",
+            "order": 3,
+            "source": "incident_lookup",
+            "status": "ok",
+            "duration_ms": 27.1,
+            "input": {
+                "question": "¿En qué estado está la incidencia 2?",
+                "incident_query": {
+                    "incident_id": 2
+                },
+                "rag_question": null
+            },
+            "output": {
+                "incident_result": {
+                    "status": "ok",
+                    "incidents": [
+                        {
+                            "id": 2,
+                            "title": "Candidato no se presentó a la entrevista final",
+                            "category": "candidate_issue",
+                            "status": "in_progress",
+                            "origin": "customer",
+                            "branch": "miami_office",
+                            "created_at": "2026-12-15T02:52:52.358244",
+                            "updated_at": "2026-12-15T02:52:52.360112",
+                            "description": "El candidato finalista no acudió a la entrevista con el cliente."
+                        }
+                    ],
+                    "total_matches": 1,
+                    "error": null,
+                    "duration_ms": 27.0
+                }
+            }
+        },
+        {
+            "trace_id": "c3a7fd5d41084b638055c527c640ccd3",
+            "event": "node",
+            "ts": "2026-12-15T02:53:19.692+00:00",
+            "node": "respond",
+            "order": 4,
+            "source": null,
+            "status": "ok",
+            "duration_ms": 0.0,
+            "input": {
+                "question": "¿En qué estado está la incidencia 2?",
+                "incident_query": {
+                    "incident_id": 2
+                },
+                "rag_question": null,
+                "incident_result": {
+                    "status": "ok",
+                    "incidents": [
+                        {
+                            "id": 2,
+                            "title": "Candidato no se presentó a la entrevista final",
+                            "category": "candidate_issue",
+                            "status": "in_progress",
+                            "origin": "customer",
+                            "branch": "miami_office",
+                            "created_at": "2026-12-15T02:52:52.358244",
+                            "updated_at": "2026-12-15T02:52:52.360112",
+                            "description": "El candidato finalista no acudió a la entrevista con el cliente."
+                        }
+                    ],
+                    "total_matches": 1,
+                    "error": null,
+                    "duration_ms": 27.0
+                }
+            },
+            "output": {
+                "answer": "La incidencia #2 «Candidato no se presentó a la entrevista final» está en curso (incidencia con candidato, origen cliente, Oficina de Miami). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#2)",
+                "outcome": "answered"
+            }
+        },
+        {
+            "trace_id": "c3a7fd5d41084b638055c527c640ccd3",
+            "event": "run_finished",
+            "ts": "2026-12-15T02:53:19.692+00:00",
+            "nodes": [
+                "receive_question",
+                "plan_sources",
+                "incident_lookup",
+                "respond"
+            ],
+            "sources": [
+                "incident_lookup"
+            ],
+            "outcome": "answered",
+            "answer": "La incidencia #2 «Candidato no se presentó a la entrevista final» está en curso (incidencia con candidato, origen cliente, Oficina de Miami). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#2)",
+            "duration_ms": 31.3
+        }
+    ],
+    "checkpoints": [
+        {
+            "checkpoint_id": "1f1f832a-f37e-6a92-8004-db2dedb00c89",
+            "step": 4,
+            "source": "loop",
+            "next": [],
+            "state_keys": [
+                "answer",
+                "incident_query",
+                "incident_result",
+                "outcome",
+                "question",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832a-f37d-6cc8-8003-6b97e29897bc",
+            "step": 3,
+            "source": "loop",
+            "next": [
+                "respond"
+            ],
+            "state_keys": [
+                "incident_query",
+                "incident_result",
+                "question",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832a-f33a-672a-8002-edc1c98a2dd2",
+            "step": 2,
+            "source": "loop",
+            "next": [
+                "incident_lookup"
+            ],
+            "state_keys": [
+                "incident_query",
+                "question",
+                "rag_question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832a-f339-6a50-8001-a625c2ed2387",
+            "step": 1,
+            "source": "loop",
+            "next": [
+                "plan_sources"
+            ],
+            "state_keys": [
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832a-f338-651a-8000-079b8eddbb3c",
+            "step": 0,
+            "source": "loop",
+            "next": [
+                "receive_question"
+            ],
+            "state_keys": [
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f832a-f335-6e64-bfff-375265a2c2b4",
+            "step": -1,
+            "source": "input",
+            "next": [
+                "__start__"
+            ],
+            "state_keys": []
+        }
+    ]
+}

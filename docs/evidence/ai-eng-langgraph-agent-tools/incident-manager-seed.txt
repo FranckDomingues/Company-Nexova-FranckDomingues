@@ -1,0 +1,11 @@
+# Scratch Incident Manager seeded through its own API (POST /api/incidents, PATCH /api/incidents/{id}/status)
+# INCIDENTS_DATABASE_URL = a new SQLite file in the session scratchpad (not Supabase, not the repo DB)
+
+POST → 201 #1 sla_breach/customer/valencia_operations status=open → PATCH in_progress 200
+POST → 201 #2 candidate_issue/customer/miami_office status=open → PATCH in_progress 200
+POST → 201 #3 process_error/customer/miami_office status=open
+POST → 201 #4 client_complaint/customer/miami_office status=open
+POST → 201 #5 technical_failure/internal/central status=open → PATCH in_progress 200 → PATCH resolved 200
+POST → 201 #6 data_quality/internal/valencia_operations status=open
+
+GET /api/incidents → 200, 6 incidents: [(6, 'open', 'valencia_operations'), (5, 'resolved', 'central'), (4, 'open', 'miami_office'), (3, 'open', 'miami_office'), (2, 'in_progress', 'miami_office'), (1, 'in_progress', 'valencia_operations')]

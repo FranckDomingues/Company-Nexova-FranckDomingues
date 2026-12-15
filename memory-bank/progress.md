@@ -134,3 +134,10 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - los tests RAG siguen en verde.
 
   **Decisión de Francisco:** `langgraph` en `services/api/pyproject.toml` + `uv.lock` (opción a), solo en local, nunca en el VPS. **No hecho:** el agente en producción (la imagen no copia `services/agent/`).
+- 2026-12-14 · `feat/ai-eng-langgraph-agent-tools` (task 22, LangGraph Parte 2). **Hechos verificados en local:**
+  - tool `incident_lookup`: contrato tipado, solo `GET /api/incidents[/{id}]` por HTTP, timeout de 4 s, fallback `unavailable`/`not_found`;
+  - planner determinista (tool, RAG o ambos, por cláusulas de la pregunta);
+  - nodo `respond`; la traza marca `source` por nodo y `sources` por corrida;
+  - 49 evals sobre 13 trazas grabadas (incluidos el gestor caído y el lento), 27 tests de tool/planner/enrutado y 3 de contrato contra los enums de la API.
+
+  **Supuesto:** el gestor de incidencias no tiene autenticación (`INCIDENTS_API_TOKEN` opcional). **No hecho:** la tool de inventario (extra opcional; exigiría pasar el JWT del usuario por el grafo).

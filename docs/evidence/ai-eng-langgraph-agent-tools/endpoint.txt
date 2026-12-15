@@ -1,0 +1,21 @@
+# POST /agent/query — native API :8010 (scratch users + scratch Incident Manager SQLite, no Supabase) + local Qdrant + 4Geeks models
+
+## ¿En qué estado está la incidencia 2?
+{"answer":"La incidencia #2 «Candidato no se presentó a la entrevista final» está en curso (incidencia con candidato, origen cliente, Oficina de Miami). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#2)","trace_id":"c3a7fd5d41084b638055c527c640ccd3"}
+HTTP 200 · 0.036664s
+
+## ¿Cuántas incidencias abiertas hay en Miami?
+{"answer":"Hay 2 incidencias en estado «abierta» de Oficina de Miami.\n- #4 «Queja por comunicación tardía del feedback» — abierta, Oficina de Miami, 2026-12-15\n- #3 «Factura de outsourcing con horas duplicadas» — abierta, Oficina de Miami, 2026-12-15\nFuente: gestor de incidencias","trace_id":"e3e1bff404ae4a3ab873736ef26d2f20"}
+HTTP 200 · 0.008694s
+
+## ¿Cuánto cuesta un programa de formación de 8 semanas?
+{"answer":"El programa de formación de 8 semanas cuesta desde 6.200 USD para grupos de hasta 15 personas. Para grupos de más de 15, preparamos una cotización personalizada.  \nFuente: pricing-model · Formación corporativa","trace_id":"b366536f03c84bc3ae7c4fd1eb2dceec"}
+HTTP 200 · 2.961821s
+
+## ¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?
+{"answer":"La incidencia #1 «Retraso en la terna de un director comercial» está en curso (incumplimiento de SLA, origen cliente, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#1)\n\nUna búsqueda ejecutiva tarda **8 semanas de promedio** y contempla una terna de **3 candidatos**. Es un promedio basado en búsquedas anteriores exitosas, no una garantía contractual.  \nFuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda","trace_id":"5a1c34db2267493bb856822226469deb"}
+HTTP 200 · 1.106759s
+
+## ¿En qué estado está el ticket 482?
+{"answer":"No encuentro la incidencia #482 en el gestor de incidencias. Revisa el número: no puedo confirmar un estado de un ticket que no existe.","trace_id":"927095e80d334b05b9a03f41023e7df7"}
+HTTP 200 · 0.010149s

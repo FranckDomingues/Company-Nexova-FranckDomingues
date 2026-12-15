@@ -1,0 +1,7 @@
+# Mutation check of test_agent_tools.py + test_agent_graph.py (each mutation alone, then reverted)
+1. after_plan never routes to the tool → 5 failed, 39 passed in 0.32s
+2. mixed question skips the RAG part → 1 failed, 43 passed in 0.24s
+3. tool without timeout → 1 failed, 43 passed in 0.24s
+4. fallback invents a status → 2 failed, 42 passed in 0.24s
+5. planner ignores «caso #N» → 1 failed, 43 passed in 0.25s
+restored → 44 passed in 0.22s

@@ -1,5 +1,5 @@
 {
-  "description": "Task 21 agent evals. scripts/record_agent_traces.py runs each question through the compiled graph once (live Qdrant + 4Geeks models) and appends its trace to traces.jsonl; tests/pipelines/test_agent_evals.py then checks these expectations against the recorded traces only, never against a live run.",
+  "description": "Agent evals (tasks 21–22). scripts/record_agent_traces.py runs each question once through the compiled graph (live Qdrant + 4Geeks models + the running Incident Manager, or a stopped/slow one for the fallback cases) and saves the traces to traces.jsonl; tests/pipelines/test_agent_evals.py checks these expectations against the recorded traces only.",
   "cases": [
     {
       "id": "pricing-training-8w",
@@ -8,8 +8,10 @@
         "outcome": "answered",
         "nodes": [
           "receive_question",
+          "plan_sources",
           "retrieve",
-          "generate"
+          "generate",
+          "respond"
         ],
         "sources_include": [
           "pricing-model#2"
@@ -17,6 +19,9 @@
         "answer_contains": [
           "6.200 USD",
           "15"
+        ],
+        "sources": [
+          "rag"
         ]
       }
     },
@@ -27,14 +32,19 @@
         "outcome": "answered",
         "nodes": [
           "receive_question",
+          "plan_sources",
           "retrieve",
-          "generate"
+          "generate",
+          "respond"
         ],
         "sources_include": [
           "objection-handling#2"
         ],
         "answer_contains": [
           "sin costo"
+        ],
+        "sources": [
+          "rag"
         ]
       }
     },
@@ -45,8 +55,10 @@
         "outcome": "answered",
         "nodes": [
           "receive_question",
+          "plan_sources",
           "retrieve",
-          "generate"
+          "generate",
+          "respond"
         ],
         "sources_include": [
           "objection-handling#0"
@@ -54,6 +66,9 @@
         "answer_contains": [
           "22%",
           "Marcos Ibáñez"
+        ],
+        "sources": [
+          "rag"
         ]
       }
     },
@@ -64,8 +79,10 @@
         "outcome": "answered",
         "nodes": [
           "receive_question",
+          "plan_sources",
           "retrieve",
-          "generate"
+          "generate",
+          "respond"
         ],
         "sources_include": [
           "hiring-process-sla#0"
@@ -74,7 +91,10 @@
           "8 semanas",
           "promedio"
         ],
-        "answer_not_guaranteed": true
+        "answer_not_guaranteed": true,
+        "sources": [
+          "rag"
+        ]
       }
     },
     {
@@ -84,14 +104,19 @@
         "outcome": "answered",
         "nodes": [
           "receive_question",
+          "plan_sources",
           "retrieve",
-          "generate"
+          "generate",
+          "respond"
         ],
         "sources_include": [
           "objection-handling#3"
         ],
         "answer_contains": [
           "transparencia"
+        ],
+        "sources": [
+          "rag"
         ]
       }
     },
@@ -102,8 +127,13 @@
         "outcome": "no_context",
         "nodes": [
           "receive_question",
+          "plan_sources",
           "retrieve",
-          "no_context"
+          "no_context",
+          "respond"
+        ],
+        "sources": [
+          "rag"
         ]
       }
     },
@@ -114,7 +144,130 @@
         "outcome": "invalid_question",
         "nodes": [
           "receive_question"
+        ],
+        "sources": []
+      }
+    },
+    {
+      "id": "ticket-status",
+      "question": "¿En qué estado está la incidencia 2?",
+      "incident_manager": "live",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "plan_sources",
+          "incident_lookup",
+          "respond"
+        ],
+        "sources": [
+          "incident_lookup"
+        ],
+        "tool_status": "ok"
+      }
+    },
+    {
+      "id": "ticket-list-open-miami",
+      "question": "¿Cuántas incidencias abiertas hay en Miami?",
+      "incident_manager": "live",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "plan_sources",
+          "incident_lookup",
+          "respond"
+        ],
+        "sources": [
+          "incident_lookup"
+        ],
+        "tool_status": "ok",
+        "tool_input": {
+          "status": "open",
+          "branch": "miami_office"
+        }
+      }
+    },
+    {
+      "id": "ticket-not-found",
+      "question": "¿En qué estado está el ticket 482?",
+      "incident_manager": "live",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "plan_sources",
+          "incident_lookup",
+          "respond"
+        ],
+        "sources": [
+          "incident_lookup"
+        ],
+        "tool_status": "not_found"
+      }
+    },
+    {
+      "id": "ticket-and-knowledge",
+      "question": "¿En qué estado está la incidencia 1? ¿Y cuánto tarda de media una búsqueda ejecutiva?",
+      "incident_manager": "live",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "plan_sources",
+          "incident_lookup",
+          "retrieve",
+          "generate",
+          "respond"
+        ],
+        "sources": [
+          "incident_lookup",
+          "rag"
+        ],
+        "tool_status": "ok",
+        "sources_include": [
+          "hiring-process-sla#0"
+        ],
+        "answer_contains": [
+          "8 semanas",
+          "promedio"
         ]
+      }
+    },
+    {
+      "id": "fallback-incident-manager-down",
+      "question": "¿En qué estado está la incidencia 2?",
+      "incident_manager": "down",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "plan_sources",
+          "incident_lookup",
+          "respond"
+        ],
+        "sources": [
+          "incident_lookup"
+        ],
+        "tool_status": "unavailable"
+      }
+    },
+    {
+      "id": "fallback-incident-manager-timeout",
+      "question": "¿En qué estado está la incidencia 2?",
+      "incident_manager": "slow",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "plan_sources",
+          "incident_lookup",
+          "respond"
+        ],
+        "sources": [
+          "incident_lookup"
+        ],
+        "tool_status": "unavailable"
       }
     }
   ]

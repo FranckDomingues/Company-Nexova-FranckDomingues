@@ -1,7 +1,8 @@
 """Structured trace of every agent run: one JSON object per line (JSONL), queryable after the run by trace_id.
 
 No LangSmith account (AUTOPILOT rule 11): the trace is a local file. Events of one run, in order:
-    run_started → node (one per executed node: order, input, output, duration) → run_finished | run_failed
+    run_started → node (one per executed node: order, source, input, output, duration) → run_finished | run_failed
+run_finished/run_failed carry `sources`: the data sources used, in order ("incident_lookup" tool, "rag").
 The trace_id is also the LangGraph thread_id, so the trace and the checkpoints of a run share one key.
 Chunks are logged as references (source_document, section, chunk_index, score), not their text.
 """
@@ -19,6 +20,9 @@ from typing import Any, Callable
 from langchain_core.runnables import RunnableConfig
 
 from .state import STATE_KEYS
+
+# Nodes that read a data source: the trace marks them so a run shows whether it used the RAG, a tool, or both.
+NODE_SOURCES = {"incident_lookup": "incident_lookup", "retrieve": "rag"}
 
 DEFAULT_TRACE_PATH = Path(__file__).resolve().parent / ".traces" / "agent-traces.jsonl"
 
@@ -72,11 +76,11 @@ class JsonlTracer:
                 if unknown:
                     raise AgentStateError(f"node {name!r} returned keys outside AgentState: {unknown}")
             except Exception as exc:
-                self.write(trace_id, "node", node=name, order=order, status="error",
+                self.write(trace_id, "node", node=name, order=order, source=NODE_SOURCES.get(name), status="error",
                            duration_ms=round((time.perf_counter() - started) * 1000, 1),
                            input=summarize(state), error=f"{type(exc).__name__}: {str(exc)[:300]}")
                 raise
-            self.write(trace_id, "node", node=name, order=order, status="ok",
+            self.write(trace_id, "node", node=name, order=order, source=NODE_SOURCES.get(name), status="ok",
                        duration_ms=round((time.perf_counter() - started) * 1000, 1),
                        input=summarize(state), output=summarize(update))
             return update

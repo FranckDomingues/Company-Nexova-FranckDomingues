@@ -8,6 +8,7 @@ from __future__ import annotations
 import inspect
 import sys
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -41,8 +42,10 @@ class Stubs:
 @pytest.fixture
 def setup(tmp_path):
     stubs = Stubs()
+    tool = sys.modules["nexova_agent.tools.incidents"].IncidentsTool(
+        base_url="http://incidents.test", transport=httpx.MockTransport(lambda request: httpx.Response(404, json={"detail": "Incident not found."})))
     agent = agent_pkg.Agent(retrieve=stubs.retrieve, generate_answer=stubs.generate, no_context_answer="SIN INFO",
-                            tracer=agent_pkg.JsonlTracer(tmp_path / "traces.jsonl"))
+                            tracer=agent_pkg.JsonlTracer(tmp_path / "traces.jsonl"), incidents_tool=tool)
     app.dependency_overrides[agent_router.get_agent] = lambda: agent
     app.dependency_overrides[get_current_user] = lambda: USER
     yield TestClient(app), stubs, agent
@@ -103,14 +106,23 @@ def test_trace_endpoint_is_for_managers_and_shows_nodes_and_checkpoints(setup):
     assert http.get(f"/agent/traces/{trace_id}").status_code == 403
     app.dependency_overrides[get_current_user] = lambda: MANAGER
     body = http.get(f"/agent/traces/{trace_id}").json()
-    assert [e["node"] for e in body["events"] if e["event"] == "node"] == ["receive_question", "retrieve", "generate"]
-    assert [c["next"] for c in reversed(body["checkpoints"])] == [["__start__"], ["receive_question"], ["retrieve"], ["generate"], []]
+    assert [e["node"] for e in body["events"] if e["event"] == "node"] == ["receive_question", "plan_sources", "retrieve", "generate", "respond"]
+    assert body["events"][-1]["sources"] == ["rag"]
+    assert [c["next"] for c in reversed(body["checkpoints"])] == [["__start__"], ["receive_question"], ["plan_sources"], ["retrieve"],
+                                                                   ["generate"], ["respond"], []]
     assert http.get("/agent/traces/" + "0" * 32).status_code == 404
     assert http.get("/agent/traces/../../etc").status_code == 404
 
 
+def test_ticket_questions_go_through_the_tool(setup):
+    http, stubs, _ = setup
+    response = http.post("/agent/query", json={"question": "¿En qué estado está el ticket 482?"})
+    assert response.status_code == 200
+    assert response.json()["answer"].startswith("No encuentro la incidencia #482") and stubs.retrieved == []
+
+
 def test_router_contains_no_retrieval_or_generation_logic():
     source = inspect.getsource(agent_router)
-    for forbidden in ("retrieve(", "generate_answer(", "qdrant", "embed(", "rag_pipeline", ".query("):
+    for forbidden in ("retrieve(", "generate_answer(", "qdrant", "embed(", "rag_pipeline", ".query(", "httpx", "/api/incidents"):
         assert forbidden not in source
     assert "agent.run(" in source
