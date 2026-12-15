@@ -199,7 +199,7 @@ def build_server(incidents: IncidentsApi, inventory: InventoryApi) -> FastMCP:
               description="READ-ONLY inventory query: training kits, certifications and onboarding equipment with current "
                           "stock per office. action='list' (filters: office, category, sku, below_min_stock) or "
                           "action='get' (asset_id or sku). The write actions 'create', 'update', 'delete' and "
-                          "'adjust_stock', and any value in `changes`, are always rejected with "
+                          "'adjust_stock', and any fields in `changes`, are always rejected with "
                           "INVENTORY_WRITE_FORBIDDEN: stock only changes through inbound/outbound orders in the backoffice. "
                           "Scope: inventory:read. Errors: INVENTORY_WRITE_FORBIDDEN, INVENTORY_ITEM_NOT_FOUND, "
                           "AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE.")
@@ -211,10 +211,11 @@ def build_server(incidents: IncidentsApi, inventory: InventoryApi) -> FastMCP:
         category: Annotated[InventoryCategory | None, Field(description="Product category")] = None,
         below_min_stock: Annotated[bool, Field(description="Only products at or below their minimum stock")] = False,
         changes: Annotated[dict[str, Any] | None, Field(
-            description="Never applied. Any value makes the call fail with INVENTORY_WRITE_FORBIDDEN.")] = None,
+            description="Never applied. Empty objects are ignored. Any field triggers INVENTORY_WRITE_FORBIDDEN.")] = None,
     ) -> InventoryResult:
         auth.require_scope("query_inventory")
-        if action not in READ_ACTIONS or changes is not None:
+        # MCP Playground sends {} for an untouched optional object. Only reads can omit changes.
+        if action not in READ_ACTIONS or changes:
             raise errors.CompanyToolError(
                 errors.INVENTORY_WRITE_FORBIDDEN,
                 "The inventory tool is read-only. Stock changes are recorded as inbound/outbound orders in the backoffice.",

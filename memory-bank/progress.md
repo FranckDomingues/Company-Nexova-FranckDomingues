@@ -167,3 +167,12 @@ Las suites seleccionadas cubrieron 524 casos distintos tras repetir las omisione
 Falta comprobar las cinco herramientas en MCP Playground mediante la URL pública de Codespaces.
 GitHub CLI requiere consentimiento para el permiso `codespace` y hay que confirmar la cuota gratuita.
 Mantener la PR pendiente hasta aportar la prueba y obtener la aprobación correspondiente.
+
+## 2026-12-15 · Tarea 23 · 9/9 criterios técnicos, pendiente de aprobación
+
+[Playground](../docs/evidence/ai-eng-mcp-company-tools/README.md) ejecutó las cinco herramientas sobre
+la URL pública de Codespaces. Se usó el cliente oficial autoalojado por indisponibilidad del sitio (402).
+El formulario de inventario envía un objeto vacío incluso al leer. Se corrigió esa incompatibilidad y se
+repitieron las 36 pruebas MCP y las 23 comprobaciones HTTPS con éxito. Ambos puertos volvieron a privados
+y no quedan Codespaces. Falta revisión humana de la PR #35. La repetibilidad del modelo local de la 24
+sigue limitada según las trazas. No se inició la tarea 25.

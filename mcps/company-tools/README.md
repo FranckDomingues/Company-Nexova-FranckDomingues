@@ -38,7 +38,7 @@ respuesta). Los nombres de campos y los valores de dominio son los de la API: `c
 | `query_inventory` | `inventory:read` | `GET /inventory/products[/{id}]` | Solo lectura (`readOnlyHint`): `action` `list` o `get`, con filtros `asset_id`, `sku`, `office`, `category` y `below_min_stock`. Cualquier escritura se rechaza (ver más abajo). |
 
 **Escrituras en el inventario.** El esquema acepta `action` = `create`, `update`, `delete` o `adjust_stock` y el campo
-`changes`. Así el intento llega al servidor y se rechaza de forma explícita, en vez de desaparecer en silencio: la
+`changes`. En consultas, Playground envía `changes: {}` al dejar el campo vacío. El servidor acepta ese valor y rechaza cualquier campo de cambio, incluso si su valor es cero. Así el intento llega al servidor y se rechaza de forma explícita, en vez de desaparecer en silencio: la
 respuesta es `isError=true` con `INVENTORY_WRITE_FORBIDDEN`, el motivo y lo que sí se puede hacer. La API no recibe
 ninguna petición: el servidor solo tiene clientes `GET` para el inventario. Una tool de escritura inventada
 (`update_inventory`, etc.) no existe en el discovery y falla como tool desconocida.

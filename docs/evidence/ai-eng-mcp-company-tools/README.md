@@ -1,6 +1,6 @@
 # Tarea 23 · Servidor MCP de Nexova
 
-**BLOCKED · 8/9 criterios de evaluación** al 14 de diciembre de 2026 (Nueva York). Las trazas registran la hora UTC.
+**PASS · 9/9 criterios de evaluación de MCP** al 15 de diciembre de 2026 (Nueva York). Las trazas registran la hora UTC.
 La rama `feat/ai-eng-mcp-company-tools` amplía el trabajo remoto de `01d9db5` sobre `2582981` ([PR #34](https://github.com/FranckDomingues/Company-Nexova-FranckDomingues/pull/34)).
 Se conserva la rama asignada por el proyecto en lugar del nombre de ejemplo `feature/mcp-oauth-tools`.
 
@@ -22,7 +22,7 @@ La columna «Tareas» numera las 14 casillas de «Qué debes hacer» en orden. L
 | 6 | PASS | 7, 8 | [401](validation/rejections.json) en HTTP. Con identidad válida, [AUTHZ_INSUFFICIENT_SCOPE y VALIDATION_ERROR](validation/calls.jsonl) en MCP con isError. El lector no puede crear tickets y el agente no puede cambiar estados ni leer inventario. [Mensajes y códigos](../../../mcps/company-tools/company_tools/errors.py). |
 | 7 | PASS | 9 | [Registro por invocación](validation/calls.jsonl) con herramienta, cliente, resultado, duración y nombres de parámetros. Incluye rechazos y llamadas de nexova-agent. |
 | 8 | PASS | 12, 13, 14 | [McpIncidentsTool](../../../services/agent/tools/incidents.py) usa langchain-mcp-adapters y solo las dos lecturas. [Pruebas contra acceso directo](../../../tests/pipelines/test_agent_tools.py). Trazas reales de [un ticket](validation/ticket.json), [lista](validation/list.json), [inexistente](validation/absent.json), [RAG](validation/rag.json) y [ruta mixta](validation/mixed.json). |
-| 9 | BLOCKED | 10 | Falta ejecutar las cinco herramientas en MCP Playground con la URL pública de Codespaces. GitHub respondió HTTP 403 a gh codespace list y pidió el permiso codespace. No se abrió ningún puerto público. |
+| 9 | PASS | 10 | [MCP Playground autoalojado](playground/discovery.png) sobre URL pública de Codespaces. [Cinco flujos](playground/calls.json) verificados. La web alojada por el autor devolvía 402. |
 
 ## Arquitectura y revisión
 
@@ -33,9 +33,9 @@ La identidad del agente tiene únicamente `incidents:read`. La validación del t
 El inventario dispone solo de métodos GET en el cliente de la API y rechaza explícitamente las escrituras.
 
 En esta revisión se corrigieron la caché del token del agente, la anotación de tipo de su constructor,
-el rechazo de `changes: {}` y la herencia de secretos de Keycloak en Compose.
+el tratamiento de `changes: {}` del formulario y la herencia de secretos de Keycloak en Compose.
 Se comprobó la configuración resuelta de Compose con credenciales de demo y la imagen del servidor con usuario `65534:65534`.
-El script del Codespace requiere uv y se comprobó con `bash -n`. La ejecución remota sigue pendiente.
+El script del Codespace requiere uv y se comprobó con `bash -n`. Se ejecutó en Codespaces con datos sintéticos.
 
 ## Pruebas y alcance
 
@@ -114,12 +114,81 @@ docker compose -p nx23demo --profile mcp down
 
 Eliminar el entorno privado de prueba tras revisar la salida. Conservar únicamente trazas depuradas. Los identificadores y las respuestas del modelo pueden variar.
 
-## Prueba externa y entrega pendientes
+## Prueba desde MCP Playground con la URL pública de Codespaces
 
-1. Verificar el permiso de GitHub CLI con `gh codespace list` y la disponibilidad de cuota gratuita. Con Docker, Python y uv en el Codespace de esta rama, ejecutar `bash mcps/company-tools/scripts/codespace-demo.sh up`.
-2. Publicar 8765 y 8080 solo durante la prueba. Usar la URL HTTPS reenviada que imprime el script, con sufijo `/mcp`, en [MCP Playground](https://www.mcpplayground.tech/playground). Autorizar la sesión de demo mediante OAuth.
-3. Descubrir las cinco herramientas. Crear un ticket, cambiar su estado, recuperarlo por ID y filtrarlo en el listado. Consultar inventario y comprobar el rechazo de una modificación. Guardar capturas sin credenciales. El subcomando `check` es una comprobación adicional del cliente Python.
-4. Volver a poner los puertos privados y borrar el Codespace. Adjuntar las pruebas a la PR hacia main y revisar la CI. Conservar el aviso al tech lead como borrador hasta la autorización del responsable. La fusión requiere todos los criterios y la aprobación aplicable.
+El sitio [mcpplayground.tech](https://www.mcpplayground.tech/playground) devolvió HTTP 402 y
+`DEPLOYMENT_DISABLED` con y sin www. Se ejecutó el [cliente original de MCP Playground](https://github.com/sameenchand/mcp-playground/tree/92eaeefcf9798e7d11dbfde253b3cdc693c9b482)
+sin modificar su código, en Chromium y con su interfaz Next.js alojada en el Mac. El servidor de Nexova
+se ejecutó en GitHub Codespaces. La dirección introducida en Playground fue la URL pública HTTPS de GitHub.
+Las URLs temporales de los registros dejan de funcionar tras eliminar el entorno.
+
+1. En un Codespace personal en blanco de dos núcleos, clonar la rama de Nexova y comprobar el commit `954bfd1`.
+   Se eligió la cuota personal porque GitHub asignaba el coste del fork a 4GeeksAcademy.
+2. Con Docker, Python y uv en PATH, comprobar que CODESPACE_NAME corresponde al entorno.
+   Ejecutar `bash mcps/company-tools/scripts/codespace-demo.sh up` en la raíz del clon.
+   Verificar /health en 8000 y 8765 y el realm nexova en 8080. Reenviar 8765 y cambiarlo a público solo para la prueba.
+3. En el clon de Playground, ejecutar `pnpm install --frozen-lockfile --ignore-scripts` y
+   `NODE_PATH="$PWD/node_modules/.pnpm/node_modules" pnpm dev --hostname 127.0.0.1 --port 18323`.
+   Obtener en el Codespace un bearer efímero de Keycloak con client credentials del cliente de demo nexova-mcp-tester.
+   Mantener 8080 y la API privados. En Connect, pegar la URL reenviada acabada en /mcp, añadir Authorization y pulsar Inspect.
+4. Abrir las herramientas en Playground. Introducir los argumentos del registro y ejecutar Run.
+   La automatización usó enlaces de Playground con los argumentos de demo precargados. El primer intento automático devolvió 401.
+   Retry desde la interfaz autenticada permitió ejecutar las llamadas. Respetar el límite de diez ejecuciones por minuto del cliente.
+5. Devolver 8765 a privado y eliminar el Codespace. Las capturas no muestran el valor de Authorization.
+
+### Resultados del 15 de diciembre de 2026
+
+- [Discovery](playground/discovery.png) y [catálogo](playground/catalog.json) con las cinco herramientas.
+- [Alta del ticket 3](playground/create.png), [cambio a in_progress](playground/in_progress.png),
+  [consulta por ID](playground/get.png) y [listado filtrado](playground/list.png) con el ticket 3.
+- [Inventario de Miami](playground/inventory.png) con tres productos. [Peticiones y resultados de Playground](playground/calls.json) sin cabeceras.
+- El [primer intento](playground/pre-fix.json) detectó que el formulario añade `changes: {}` a una lectura.
+  El servidor ahora ignora el objeto vacío solo en lecturas. Toda acción de escritura o campo de cambio provoca rechazo.
+  [36 pruebas MCP](playground/test.log) y [23/23 comprobaciones sobre ambas URL públicas](playground/public-check.txt)
+  con el cliente Python, incluidas cuatro escrituras denegadas. Para esta última prueba se publicó también el emisor en 8080.
+  Una ejecución previa con el emisor interno dio 22/23 por comparar su dirección privada con la pública anunciada.
+- El código probado fue `954bfd1` con la corrección de server.py de esta PR. SHA-256 del archivo en Mac y Codespaces
+  `6ca52a60d0bcde633a905bff882979ed5e26aa8f8afed65d0116e61e709bb504`.
+- El primer entorno alcanzó el límite de solicitudes de Playground (429) y expiró durante una pausa.
+  Se configuró apagado tras 10 minutos inactivo y retención de una hora. Se desconoce su tiempo activo exacto.
+  El segundo existió de 12:33:22 a 12:39:07 UTC (5 min 45 s). Se comprobaron los dos puertos privados y la lista final de Codespaces vacía.
+  El aviso al tech lead permanece en borrador. La fusión está pendiente de aprobación.
+
+## Grafo de la integración con memoria activa
+
+El [grafo de LangGraph](../../../services/agent/graph.py) decide cuándo consultar el gestor de incidencias.
+Las flechas discontinuas indican dependencias. Las flechas continuas representan las transiciones del agente.
+
+```mermaid
+flowchart TD
+  Q[receive_question] -->|válida| P[resolve_pending]
+  Q -->|rechazada| E([Fin])
+  P -->|decisión resuelta| A[respond]
+  P -->|continuar| S[plan_sources]
+  P -.-> M[(SQLite de memoria)]
+  S -->|tickets| I[incident_lookup]
+  S -->|conocimiento| R[retrieve]
+  I -->|solo tickets| A
+  I -->|pregunta mixta| R
+  I -.-> C[langchain-mcp-adapters]
+  C -.->|token de lectura| K[Keycloak]
+  C -.->|Streamable HTTP| T[FastMCP + MCP Auth]
+  T -.->|get_incident y list_incidents| API[API de incidencias]
+  R -.-> V[(Qdrant)]
+  R --> H[recall_memory]
+  H -.-> M
+  H -->|sin contexto| N[no_context]
+  H -->|con contexto| G[generate]
+  G -->|propuesta| B[propose_memory]
+  B -.->|pendiente| M
+  G -->|sin propuesta| A
+  B --> A
+  N --> A
+  A --> E
+```
+
+Comparar la [consulta de un ticket](validation/ticket.json), la [pregunta mixta con memoria](validation/recall.json)
+y la [confirmación de una propuesta](validation/approve.json). El agente no recibe permisos para modificar incidencias ni consultar inventario.
 
 ## Revisión de memoria de la tarea 24
 
@@ -149,7 +218,7 @@ Para presentar ambos hitos juntos falta llevar MCP a main.
 ## Control documental previo al commit
 
 Aplicación del protocolo de `.agents/skills/milestone-audit/SKILL.md` a los documentos del proyecto.
-HEAD inspeccionado `01d9db5`, main `2582981`, rama `feat/ai-eng-mcp-company-tools`.
+HEAD inspeccionados `01d9db5` y `954bfd1`, main `2582981`, rama `feat/ai-eng-mcp-company-tools`.
 La rama histórica de ese control era `feature/agent-memory-bank`. El alcance actual incluye el código solicitado de MCP.
 
 | Criterio | Estado | Ruta | Observación |

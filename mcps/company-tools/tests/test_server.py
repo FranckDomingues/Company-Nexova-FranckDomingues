@@ -166,6 +166,8 @@ async def test_api_down_is_reported_as_upstream_unavailable(server):
 async def test_inventory_queries(server):
     listed = await call(server, "query_inventory", {"office": "Miami"})
     assert [i["sku"] for i in listed.structured_content["items"]] == ["ONB-LAP-02"]
+    playground = await call(server, "query_inventory", {"action": "list", "office": "Miami", "changes": {}})
+    assert playground.structured_content == listed.structured_content
     low = await call(server, "query_inventory", {"below_min_stock": True})
     assert [i["id"] for i in low.structured_content["items"]] == [2]
     one = await call(server, "query_inventory", {"action": "get", "sku": "KIT-XL-01"})
@@ -177,7 +179,7 @@ async def test_inventory_queries(server):
 @pytest.mark.parametrize("args", [
     {"action": "update", "asset_id": 1, "changes": {"current_stock": 999}},
     {"action": "adjust_stock", "asset_id": 2},
-    {"action": "list", "changes": {}},
+    {"action": "update", "changes": {}},
     {"action": "create", "changes": {"name": "Nuevo kit", "sku": "KIT-NEW"}},
     {"action": "delete", "asset_id": 1},
     {"action": "get", "asset_id": 1, "changes": {"min_stock": 0}},              # a read action carrying a write payload
