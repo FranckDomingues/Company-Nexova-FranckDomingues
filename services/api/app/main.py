@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import importlib.util
 import logging
 import os
@@ -141,6 +142,34 @@ def _reporting_router():
 _reporting = _reporting_router()
 if _reporting is not None:
     app.include_router(_reporting)
+
+
+def _agent_router():
+    """services/agent/ (task 21, LangGraph): loaded by file path as the package `nexova_agent`. The agent graph is
+    compiled here, once, at start-up: a structural error (AgentGraphError) stops the API instead of failing later.
+    Absent from the production image (the Dockerfile copies only api/ and telemetry/), like services/reporting."""
+    package = Path(__file__).resolve().parents[2] / "agent" / "__init__.py"
+    if not package.is_file():
+        logging.getLogger(__name__).info("services/agent not present in this image: agent endpoints disabled")
+        return None
+    spec = importlib.util.spec_from_file_location("nexova_agent", package, submodule_search_locations=[str(package.parent)])
+    if spec is None or spec.loader is None:
+        raise RuntimeError("services/agent unavailable")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    from nexova_agent.pipeline import PipelineUnavailable
+
+    try:
+        return importlib.import_module("nexova_agent.router").router
+    except PipelineUnavailable as exc:
+        logging.getLogger(__name__).warning("agent endpoints disabled: %s", exc)
+        return None
+
+
+_agent = _agent_router()
+if _agent is not None:
+    app.include_router(_agent)
 
 
 class HealthStatus(BaseModel):

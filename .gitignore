@@ -43,3 +43,6 @@ data/raw/nightly_export.log
 
 # Incident CSVs waiting for the Celery worker (DEV-55); DLQ uploads are kept there for replay
 services/api/data/uploads/
+
+# Agent traces (services/agent/tracing.py, JSONL, local only)
+services/agent/.traces/

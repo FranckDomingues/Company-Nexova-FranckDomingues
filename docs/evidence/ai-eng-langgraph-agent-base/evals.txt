@@ -1,0 +1,31 @@
+# Agent evals over the recorded traces — 2026-12-15T02:42:55Z
+# python -m pytest tests/pipelines/test_agent_evals.py -v   (pipeline env; reads data/eval/agent/*.json[l] only)
+
+tests/pipelines/test_agent_evals.py::test_every_case_has_a_complete_recorded_trace PASSED [  4%]
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[pricing-training-8w] PASSED [  9%]
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[objection-terna] PASSED [ 13%]
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[discount-22-to-15] PASSED [ 18%]
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[sla-executive-average] PASSED [ 22%]
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[competitors-transparency] PASSED [ 27%]
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[out-of-domain] PASSED [ 31%]
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[empty-question] PASSED [ 36%]
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[pricing-training-8w] PASSED [ 40%]
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[objection-terna] PASSED [ 45%]
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[discount-22-to-15] PASSED [ 50%]
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[sla-executive-average] PASSED [ 54%]
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[competitors-transparency] PASSED [ 59%]
+tests/pipelines/test_agent_evals.py::test_an_empty_question_never_reaches_retrieve_or_generate PASSED [ 63%]
+tests/pipelines/test_agent_evals.py::test_out_of_domain_question_is_answered_honestly_without_the_model PASSED [ 68%]
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[pricing-training-8w] PASSED [ 72%]
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[objection-terna] PASSED [ 77%]
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[discount-22-to-15] PASSED [ 81%]
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[sla-executive-average] PASSED [ 86%]
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[competitors-transparency] PASSED [ 90%]
+tests/pipelines/test_agent_evals.py::test_delivery_times_are_averages_not_guarantees PASSED [ 95%]
+tests/pipelines/test_agent_evals.py::test_discount_request_is_referred_to_marcos_ibanez_not_granted PASSED [100%]
+============================== 22 passed in 0.01s ==============================
+
+## First run (before correcting one expectation)
+FAILED tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[sla-executive-average]
+1 failed, 20 passed in 0.03s
+sla-executive-average expected the answer to mention «6 meses». BRIEFING §6 only requires delivery times as averages, never as guarantees — not that every SLA answer mention the 6-month replacement. The expectation became «8 semanas» + «promedio» plus a dedicated eval (test_delivery_times_are_averages_not_guarantees) that the answer does not present the time as a guarantee. The recorded traces were not re-recorded or edited.

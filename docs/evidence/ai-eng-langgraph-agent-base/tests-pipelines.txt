@@ -1,0 +1,3 @@
+# Unit tests + RAG tests (pipeline env) — 2026-12-15T02:42:56Z
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+87 passed, 1 skipped, 1 warning in 6.84s

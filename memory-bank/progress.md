@@ -127,3 +127,10 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   **Decisiones autorizadas por Francisco:** `qdrant-client` y `openai` como dependencias de la API; Qdrant solo en el `docker-compose.yml` de desarrollo, nunca en el VPS.
 
   **Supuesto:** el backoffice no tiene modo oscuro, así que ese criterio no aplica. **No hecho:** Qdrant o el RAG en producción.
+- 2026-12-14 · `feat/ai-eng-langgraph-agent-base` (task 21, LangGraph Parte 1). **Hechos verificados en local:**
+  - `services/agent/`: estado mínimo, 4 nodos, aristas condicionales, compilación con comprobaciones estructurales, `MemorySaver` y traza JSONL propia;
+  - `POST /agent/query` y `GET /agent/traces/{id}` (manager/admin);
+  - 22 evals sobre trazas grabadas (`data/eval/agent/`), 17 tests del grafo y 8 de API;
+  - los tests RAG siguen en verde.
+
+  **Decisión de Francisco:** `langgraph` en `services/api/pyproject.toml` + `uv.lock` (opción a), solo en local, nunca en el VPS. **No hecho:** el agente en producción (la imagen no copia `services/agent/`).

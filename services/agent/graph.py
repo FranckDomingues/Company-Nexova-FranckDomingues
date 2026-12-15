@@ -1,0 +1,72 @@
+"""Builds and compiles the agent graph. Compilation happens once (Agent at API start-up), never per request.
+
+LangGraph's compile() already rejects an edge to an unknown node and a graph without an entry point, but it
+accepts an orphan node or a node with no way to END. compile_agent_graph() adds those structural checks so a
+broken graph fails at build time with a clear AgentGraphError instead of misbehaving in production.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import Any, Callable
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, StateGraph
+
+from . import nodes
+from .state import AgentState
+
+NodeWrapper = Callable[[str, Callable], Callable]
+
+
+class AgentGraphError(RuntimeError):
+    """Structural problem found while compiling the agent graph."""
+
+
+def build_graph(retrieve: nodes.Retrieve, generate_answer: nodes.GenerateAnswer, no_context_answer: str,
+                wrap: NodeWrapper = lambda name, fn: fn) -> StateGraph:
+    """Nodes and edges. Every edge after the entry is chosen by an explicit exit condition (nodes.after_*)."""
+    builder = StateGraph(AgentState)
+    builder.add_node("receive_question", wrap("receive_question", nodes.receive_question))
+    builder.add_node("retrieve", wrap("retrieve", nodes.make_retrieve_node(retrieve)))
+    builder.add_node("no_context", wrap("no_context", nodes.make_no_context_node(no_context_answer)))
+    builder.add_node("generate", wrap("generate", nodes.make_generate_node(generate_answer)))
+
+    builder.add_edge(START, "receive_question")
+    builder.add_conditional_edges("receive_question", nodes.after_receive, {"valid": "retrieve", "rejected": END})
+    builder.add_conditional_edges("retrieve", nodes.after_retrieve, {"has_context": "generate", "no_context": "no_context"})
+    builder.add_edge("no_context", END)
+    builder.add_edge("generate", END)
+    return builder
+
+
+def compile_agent_graph(builder: StateGraph, checkpointer: BaseCheckpointSaver | None = None) -> Any:
+    """compile() + reachability checks: every node reachable from START and able to reach END."""
+    try:
+        compiled = builder.compile(checkpointer=checkpointer if checkpointer is not None else MemorySaver())
+    except ValueError as exc:
+        raise AgentGraphError(f"agent graph does not compile: {exc}") from exc
+    drawn = compiled.get_graph()
+    forward: dict[str, set[str]] = defaultdict(set)
+    backward: dict[str, set[str]] = defaultdict(set)
+    for edge in drawn.edges:
+        forward[edge.source].add(edge.target)
+        backward[edge.target].add(edge.source)
+
+    def reach(start: str, links: dict[str, set[str]]) -> set[str]:
+        seen, todo = {start}, [start]
+        while todo:
+            for nxt in links[todo.pop()] - seen:
+                seen.add(nxt)
+                todo.append(nxt)
+        return seen
+
+    names = set(drawn.nodes) - {START, END}
+    unreachable = sorted(names - reach(START, forward))
+    if unreachable:
+        raise AgentGraphError(f"agent graph: node(s) not reachable from START: {', '.join(unreachable)}")
+    dead_ends = sorted(names - reach(END, backward))
+    if dead_ends:
+        raise AgentGraphError(f"agent graph: node(s) with no path to END: {', '.join(dead_ends)}")
+    return compiled
