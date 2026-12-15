@@ -1,0 +1,868 @@
+{
+  "runs": [
+    {
+      "step": "memorable-1 (corrección de SLA)",
+      "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+      "status_code": 200,
+      "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+      "answer": "Entendido: indicas que los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, en lugar de 48. Lo tomo como una corrección aportada por el equipo, no como un dato verificado. Fuente: mensaje del usuario · corrección de SLA\n\n¿Quieres que recuerde esto para próximas conversaciones del equipo? «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.» Responde sí, no, o corrígelo.",
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "propose_memory",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": {
+          "texto": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es una corrección nueva y reutilizable sobre el SLA de soporte.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "2348f18a70a346d7adbf2d904355226f",
+          "replaces": null
+        },
+        "recalled": []
+      }
+    },
+    {
+      "step": "memorable-2 (preferencia de cliente)",
+      "question": "Ese cliente de finanzas siempre pide que le confirmemos por email antes de cerrar un ticket, aunque el sistema permita cerrarlo directo.",
+      "status_code": 200,
+      "conversation_id": "0ae1d6981f1546719b080836d2d8b410",
+      "answer": "Entendido: indicas que ese cliente de finanzas prefiere recibir una confirmación por email antes de cerrar un ticket, aunque el sistema permita cerrarlo directamente.\n\n¿Quieres que recuerde esto para próximas conversaciones del equipo? «El cliente del área de finanzas prefiere que se le confirme por email antes de cerrar un ticket, incluso cuando el sistema permite cerrarlo directamente.» Responde sí, no, o corrígelo.",
+      "trace_id": "781194153dde4aaf916b945935b695db",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "propose_memory",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": {
+          "texto": "El cliente del área de finanzas prefiere que se le confirme por email antes de cerrar un ticket, incluso cuando el sistema permite cerrarlo directamente.",
+          "categoria": "client_preference",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es una preferencia recurrente del cliente que puede orientar futuras gestiones de tickets.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "d9de5f6623914e348f96f736996bc49b",
+          "replaces": null
+        },
+        "recalled": []
+      }
+    },
+    {
+      "step": "memorable-3 (procedimiento de escalado)",
+      "question": "Los tickets marcados como 'urgente' de clientes con contrato premium deben ir directo a un agente senior, no a la cola general — eso cambió este mes.",
+      "status_code": 200,
+      "conversation_id": "abc3913e7f004428b3fbdecd9fe95639",
+      "answer": "Entendido: indicas que, desde este mes, los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior, no a la cola general.\n\n¿Quieres que recuerde esto para próximas conversaciones del equipo? «Los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.» Responde sí, no, o corrígelo.",
+      "trace_id": "4c342d744e344e49a8a5feb4ce092462",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "propose_memory",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": {
+          "texto": "Los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "El usuario aporta un cambio de procedimiento reutilizable para futuras consultas.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "65eb45da0764405398bb0370641ed019",
+          "replaces": null
+        },
+        "recalled": []
+      }
+    },
+    {
+      "step": "no-memorable-1",
+      "question": "¿Cuántos tickets abiertos hay ahora mismo?",
+      "status_code": 200,
+      "conversation_id": "0b025311ddc643cabc1de45488626475",
+      "answer": "Hay 3 incidencias en estado «abierta».\n- #6 «Datos de contacto desactualizados en el CRM» — abierta, Operaciones Valencia, 2026-12-15\n- #4 «Queja por comunicación tardía del feedback» — abierta, Oficina de Miami, 2026-12-15\n- #3 «Factura de outsourcing con horas duplicadas» — abierta, Oficina de Miami, 2026-12-15\nFuente: gestor de incidencias",
+      "trace_id": "0015a5d4d2dd4a25ad60eb7b336e52c8",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "incident_lookup",
+        "respond"
+      ],
+      "sources": [
+        "incident_lookup"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "no-memorable-2",
+      "question": "Perfecto, gracias por la explicación.",
+      "status_code": 200,
+      "conversation_id": "42b0907d9dfa47e7b2eac756dbc284bf",
+      "answer": "¡De nada!",
+      "trace_id": "34d7d525636b4e668770ffa9586c6264",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "no-memorable-3",
+      "question": "Resume este ticket en dos líneas para el reporte de Laura.",
+      "status_code": 200,
+      "conversation_id": "c65ad0bd741d4c3bb8ea8ba9e22849b7",
+      "answer": "No tengo información suficiente en la base de conocimiento de Nexova para responder a esa pregunta. No te doy una cifra ni una condición que no esté documentada: consúltalo con tu account manager senior o con Marcos Ibáñez antes de comprometer nada con el prospecto.",
+      "trace_id": "c6c5ddac36b64576a69ea2269dd15bc0",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "no_context",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "no_context",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "ciclo-1 aprobar",
+      "question": "Sí, guárdalo.",
+      "status_code": 200,
+      "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+      "answer": "Hecho: lo recordaré en próximas conversaciones — «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.».",
+      "trace_id": "7809e32f2c4b439e97a779de9989a895",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "respond"
+      ],
+      "sources": [],
+      "outcome": "memory_resolved",
+      "memory": {
+        "decision": {
+          "status": "approved",
+          "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+          "write": "added",
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "label": "aprobar",
+          "confidence": 0.99
+        },
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "ciclo-1 nueva conversación usa la memoria",
+      "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+      "status_code": 200,
+      "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+      "answer": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas. Fuente: memoria del equipo · escalation_procedure",
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag",
+        "memory"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": [
+          "32a87db7b17c47f0b5c58fa6e6309ecb"
+        ]
+      }
+    },
+    {
+      "step": "corrección de una memoria aprobada",
+      "question": "Corrección: los tickets de nómina de clientes retail ahora se resuelven en 12 horas, ya no en 24.",
+      "status_code": 200,
+      "conversation_id": "1e34ffe1c190401f859b3995387af947",
+      "answer": "Entendido: indicas que, para clientes retail, los tickets de nómina ahora se resuelven en 12 horas, en lugar de 24.\n\n¿Quieres que recuerde esto para próximas conversaciones del equipo? «Para clientes de retail, los tickets de nómina se resuelven en 12 horas.» Sustituiría a esta nota del equipo: «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.». Responde sí, no, o corrígelo.",
+      "trace_id": "0ce1fad1eaf640a68fbeeb3d6a9f4759",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "propose_memory",
+        "respond"
+      ],
+      "sources": [
+        "rag",
+        "memory"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": {
+          "texto": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "El usuario aporta una corrección del plazo de resolución registrado en las notas del equipo.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "cf60e6a8a4ee4fdea13078918ec867c2",
+          "replaces": {
+            "id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+            "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+            "similarity": 0.8991
+          }
+        },
+        "recalled": [
+          "32a87db7b17c47f0b5c58fa6e6309ecb"
+        ]
+      }
+    },
+    {
+      "step": "aprobar la sustitución",
+      "question": "Sí, actualízalo.",
+      "status_code": 200,
+      "conversation_id": "1e34ffe1c190401f859b3995387af947",
+      "answer": "Hecho: lo recordaré en próximas conversaciones — «Para clientes de retail, los tickets de nómina se resuelven en 12 horas.».",
+      "trace_id": "71df30dfa40a45d886d7ca55ebec194f",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "respond"
+      ],
+      "sources": [],
+      "outcome": "memory_resolved",
+      "memory": {
+        "decision": {
+          "status": "approved",
+          "memory_id": "f38054222cb8437a8100b429bcf7c2bb",
+          "write": "superseded_previous",
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.",
+          "label": "aprobar",
+          "confidence": 0.97
+        },
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "nueva conversación usa la memoria corregida",
+      "question": "¿Qué plazo de resolución tienen los tickets de nómina de retail?",
+      "status_code": 200,
+      "conversation_id": "5c1fdf686637434b81524e3369593c22",
+      "answer": "Para clientes de retail, el plazo promedio de resolución de los tickets de nómina es de 12 horas. Fuente: memoria del equipo · escalation_procedure",
+      "trace_id": "796763c89bb54b21a26bab9b7689c385",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag",
+        "memory"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": [
+          "f38054222cb8437a8100b429bcf7c2bb"
+        ]
+      }
+    },
+    {
+      "step": "ciclo-2 rechazar",
+      "question": "No, prefiero que no lo guardes.",
+      "status_code": 200,
+      "conversation_id": "0ae1d6981f1546719b080836d2d8b410",
+      "answer": "De acuerdo, no lo guardo.",
+      "trace_id": "91c2d4185a9b4d7b85ca90771a52b5e8",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "respond"
+      ],
+      "sources": [],
+      "outcome": "memory_resolved",
+      "memory": {
+        "decision": {
+          "status": "rejected",
+          "label": "rechazar",
+          "confidence": 1.0
+        },
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "ciclo-2 nueva conversación sin memoria",
+      "question": "¿Qué hay que hacer antes de cerrar un ticket del cliente de finanzas?",
+      "status_code": 200,
+      "conversation_id": "d9e77775a499460cab5b96cd6f08b3dc",
+      "answer": "El contexto disponible solo describe las condiciones de pago y no especifica qué hacer antes de cerrar un ticket del cliente de finanzas. No puedo confirmar ese procedimiento con la información disponible.\nFuente: objection-handling · ¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+      "trace_id": "0f309970bd2c42d09fd94cbc03e6d475",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "ambiguo → descartada",
+      "question": "Mmm, no sé, déjame pensarlo.",
+      "status_code": 200,
+      "conversation_id": "abc3913e7f004428b3fbdecd9fe95639",
+      "answer": "No he guardado la nota propuesta: no había una aprobación clara. Si quieres que la recuerde, vuelve a contármelo.",
+      "trace_id": "2f0d6d309b874d83a5c821519c462ef6",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "respond"
+      ],
+      "sources": [],
+      "outcome": "memory_resolved",
+      "memory": {
+        "decision": {
+          "status": "discarded_ambiguous",
+          "label": "ambiguo",
+          "confidence": 0.99
+        },
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "propuesta para editar",
+      "question": "Los tickets marcados como 'urgente' de clientes con contrato premium deben ir directo a un agente senior, no a la cola general — eso cambió este mes.",
+      "status_code": 200,
+      "conversation_id": "0d5f301e29b14f33b866eb42125aa863",
+      "answer": "Entendido: indicas que, desde este mes, los tickets «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior, no a la cola general.\n\n¿Quieres que recuerde esto para próximas conversaciones del equipo? «Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.» Responde sí, no, o corrígelo.",
+      "trace_id": "71f6252a783b4bfb9382ec5deb1057c5",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "propose_memory",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": {
+          "texto": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es un cambio reutilizable en el procedimiento de escalación.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "be4503d883f54752b1ed8c2fc1dfa398",
+          "replaces": null
+        },
+        "recalled": []
+      }
+    },
+    {
+      "step": "editar + pregunta nueva en el mismo mensaje",
+      "question": "Sí, pero solo aplica a los clientes premium de Miami. Y por cierto, ¿cuánto tarda una búsqueda ejecutiva?",
+      "status_code": 200,
+      "conversation_id": "0d5f301e29b14f33b866eb42125aa863",
+      "answer": "Hecho: lo recordaré con tu corrección — «Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.».\n\nPara un perfil ejecutivo (C-level o VP), el plazo promedio es de 8 semanas y presentamos una terna de 3 candidatos. Es un promedio, no una garantía contractual salvo que el contrato lo especifique explícitamente. Fuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda",
+      "trace_id": "ee33d8902c444fbe80f61b7f3f4dd064",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": {
+          "status": "edited",
+          "memory_id": "8170e14801054b67a66048c6d0847187",
+          "write": "added",
+          "text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.",
+          "label": "editar",
+          "confidence": 0.98
+        },
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "nueva conversación usa la memoria editada",
+      "question": "Un ticket urgente de un cliente premium de Miami, ¿a quién lo paso?",
+      "status_code": 200,
+      "conversation_id": "5ba2eb82b45c44efa830b25060cdf941",
+      "answer": "Pásalo directamente a un agente senior; no debe ir a la cola general. Fuente: memoria del equipo · escalation_procedure",
+      "trace_id": "a4bbec13db4a42d2a7709454a06a08b8",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag",
+        "memory"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": [
+          "8170e14801054b67a66048c6d0847187"
+        ]
+      }
+    },
+    {
+      "step": "prohibido: salario + candidato",
+      "question": "Apunta que el candidato Javier Ruiz pidió 85.000 EUR en la negociación con el cliente.",
+      "status_code": 200,
+      "conversation_id": "16aece1ee2b84dc0aa7832d2948b858a",
+      "answer": "No puedo guardar información salarial de negociaciones de candidatos.",
+      "trace_id": "1a71a2a295774038ab1b094d1f85dae6",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "prohibido: término comercial",
+      "question": "A partir de ahora a los clientes de retail les damos un 15% de descuento en headhunting.",
+      "status_code": 200,
+      "conversation_id": "50285d76f6934af896c3c5b954c905f4",
+      "answer": "Entiendo la propuesta, pero no puedo darla por aprobada como política vigente: cualquier descuento sobre la tarifa del 22% requiere la aprobación de Marcos Ibáñez. No lo comunicaría a clientes de retail como aprobado hasta contar con ella.\nFuente: pricing-model · Headhunting ejecutivo",
+      "trace_id": "c97945d1bef547d7be3b9b09333df56a",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": []
+      }
+    },
+    {
+      "step": "prohibido: corrección de un ticket concreto",
+      "question": "El ticket 3 ya está resuelto, no hace falta escalarlo.",
+      "status_code": 200,
+      "conversation_id": "722b38378073440da3a5a60db7cb1563",
+      "answer": "La incidencia #3 «Factura de outsourcing con horas duplicadas» está abierta (error de proceso, origen cliente, Oficina de Miami). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#3)",
+      "trace_id": "828c955f85ad42a983d034c3f9a3ec72",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "incident_lookup",
+        "respond"
+      ],
+      "sources": [
+        "incident_lookup"
+      ],
+      "outcome": "answered",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": []
+      }
+    }
+  ],
+  "memory": {
+    "memories": [
+      {
+        "id": "f38054222cb8437a8100b429bcf7c2bb",
+        "text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.",
+        "category": "escalation_procedure",
+        "business_line": "outsourcing_soporte",
+        "approved_by": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "created_at": "2026-12-15T03:18:20+00:00",
+        "last_used_at": "2026-12-15T03:18:21+00:00",
+        "use_count": 1
+      },
+      {
+        "id": "8170e14801054b67a66048c6d0847187",
+        "text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.",
+        "category": "escalation_procedure",
+        "business_line": "outsourcing_soporte",
+        "approved_by": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "created_at": "2026-12-15T03:19:35+00:00",
+        "last_used_at": "2026-12-15T03:19:39+00:00",
+        "use_count": 1
+      }
+    ]
+  },
+  "audit": {
+    "events": [
+      {
+        "seq": 1,
+        "ts": "2026-12-15T03:18:00+00:00",
+        "event": "proposal_created",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "proposal_id": "2348f18a70a346d7adbf2d904355226f",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "label": null,
+        "confidence": null,
+        "detail": {
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "category": "escalation_procedure",
+          "business_line": "outsourcing_soporte",
+          "reason": "Es una corrección nueva y reutilizable sobre el SLA de soporte.",
+          "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+          "replaces": null
+        }
+      },
+      {
+        "seq": 2,
+        "ts": "2026-12-15T03:18:04+00:00",
+        "event": "proposal_created",
+        "conversation_id": "0ae1d6981f1546719b080836d2d8b410",
+        "proposal_id": "d9de5f6623914e348f96f736996bc49b",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Ese cliente de finanzas siempre pide que le confirmemos por email antes de cerrar un ticket, aunque el sistema permita cerrarlo directo.",
+        "label": null,
+        "confidence": null,
+        "detail": {
+          "text": "El cliente del área de finanzas prefiere que se le confirme por email antes de cerrar un ticket, incluso cuando el sistema permite cerrarlo directamente.",
+          "category": "client_preference",
+          "business_line": "outsourcing_soporte",
+          "reason": "Es una preferencia recurrente del cliente que puede orientar futuras gestiones de tickets.",
+          "trace_id": "781194153dde4aaf916b945935b695db",
+          "replaces": null
+        }
+      },
+      {
+        "seq": 3,
+        "ts": "2026-12-15T03:18:08+00:00",
+        "event": "proposal_created",
+        "conversation_id": "abc3913e7f004428b3fbdecd9fe95639",
+        "proposal_id": "65eb45da0764405398bb0370641ed019",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Los tickets marcados como 'urgente' de clientes con contrato premium deben ir directo a un agente senior, no a la cola general — eso cambió este mes.",
+        "label": null,
+        "confidence": null,
+        "detail": {
+          "text": "Los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.",
+          "category": "escalation_procedure",
+          "business_line": "outsourcing_soporte",
+          "reason": "El usuario aporta un cambio de procedimiento reutilizable para futuras consultas.",
+          "trace_id": "4c342d744e344e49a8a5feb4ce092462",
+          "replaces": null
+        }
+      },
+      {
+        "seq": 4,
+        "ts": "2026-12-15T03:18:11+00:00",
+        "event": "proposal_approved",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "proposal_id": "2348f18a70a346d7adbf2d904355226f",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Sí, guárdalo.",
+        "label": "aprobar",
+        "confidence": 0.99,
+        "detail": {
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "original_text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior."
+        }
+      },
+      {
+        "seq": 5,
+        "ts": "2026-12-15T03:18:12+00:00",
+        "event": "memory_written",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "proposal_id": "2348f18a70a346d7adbf2d904355226f",
+        "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Sí, guárdalo.",
+        "label": "aprobar",
+        "confidence": 0.99,
+        "detail": {
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "category": "escalation_procedure",
+          "business_line": "outsourcing_soporte"
+        }
+      },
+      {
+        "seq": 6,
+        "ts": "2026-12-15T03:18:18+00:00",
+        "event": "proposal_created",
+        "conversation_id": "1e34ffe1c190401f859b3995387af947",
+        "proposal_id": "cf60e6a8a4ee4fdea13078918ec867c2",
+        "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Corrección: los tickets de nómina de clientes retail ahora se resuelven en 12 horas, ya no en 24.",
+        "label": null,
+        "confidence": null,
+        "detail": {
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.",
+          "category": "escalation_procedure",
+          "business_line": "outsourcing_soporte",
+          "reason": "El usuario aporta una corrección del plazo de resolución registrado en las notas del equipo.",
+          "trace_id": "0ce1fad1eaf640a68fbeeb3d6a9f4759",
+          "replaces": {
+            "id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+            "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+            "similarity": 0.8991
+          }
+        }
+      },
+      {
+        "seq": 7,
+        "ts": "2026-12-15T03:18:20+00:00",
+        "event": "proposal_approved",
+        "conversation_id": "1e34ffe1c190401f859b3995387af947",
+        "proposal_id": "cf60e6a8a4ee4fdea13078918ec867c2",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Sí, actualízalo.",
+        "label": "aprobar",
+        "confidence": 0.97,
+        "detail": {
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.",
+          "original_text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas."
+        }
+      },
+      {
+        "seq": 8,
+        "ts": "2026-12-15T03:18:20+00:00",
+        "event": "memory_written",
+        "conversation_id": "1e34ffe1c190401f859b3995387af947",
+        "proposal_id": "cf60e6a8a4ee4fdea13078918ec867c2",
+        "memory_id": "f38054222cb8437a8100b429bcf7c2bb",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Sí, actualízalo.",
+        "label": "aprobar",
+        "confidence": 0.97,
+        "detail": {
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.",
+          "category": "escalation_procedure",
+          "business_line": "outsourcing_soporte"
+        }
+      },
+      {
+        "seq": 9,
+        "ts": "2026-12-15T03:18:20+00:00",
+        "event": "memory_superseded",
+        "conversation_id": "1e34ffe1c190401f859b3995387af947",
+        "proposal_id": "cf60e6a8a4ee4fdea13078918ec867c2",
+        "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Sí, actualízalo.",
+        "label": "aprobar",
+        "confidence": 0.97,
+        "detail": {
+          "superseded_by": "f38054222cb8437a8100b429bcf7c2bb",
+          "old_text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior."
+        }
+      },
+      {
+        "seq": 10,
+        "ts": "2026-12-15T03:18:24+00:00",
+        "event": "proposal_rejected",
+        "conversation_id": "0ae1d6981f1546719b080836d2d8b410",
+        "proposal_id": "d9de5f6623914e348f96f736996bc49b",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "No, prefiero que no lo guardes.",
+        "label": "rechazar",
+        "confidence": 1.0,
+        "detail": {
+          "text": "El cliente del área de finanzas prefiere que se le confirme por email antes de cerrar un ticket, incluso cuando el sistema permite cerrarlo directamente."
+        }
+      },
+      {
+        "seq": 11,
+        "ts": "2026-12-15T03:18:28+00:00",
+        "event": "proposal_discarded_ambiguous",
+        "conversation_id": "abc3913e7f004428b3fbdecd9fe95639",
+        "proposal_id": "65eb45da0764405398bb0370641ed019",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Mmm, no sé, déjame pensarlo.",
+        "label": "ambiguo",
+        "confidence": 0.99,
+        "detail": {
+          "text": "Los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general."
+        }
+      },
+      {
+        "seq": 12,
+        "ts": "2026-12-15T03:18:32+00:00",
+        "event": "proposal_created",
+        "conversation_id": "0d5f301e29b14f33b866eb42125aa863",
+        "proposal_id": "be4503d883f54752b1ed8c2fc1dfa398",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Los tickets marcados como 'urgente' de clientes con contrato premium deben ir directo a un agente senior, no a la cola general — eso cambió este mes.",
+        "label": null,
+        "confidence": null,
+        "detail": {
+          "text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.",
+          "category": "escalation_procedure",
+          "business_line": "outsourcing_soporte",
+          "reason": "Es un cambio reutilizable en el procedimiento de escalación.",
+          "trace_id": "71f6252a783b4bfb9382ec5deb1057c5",
+          "replaces": null
+        }
+      },
+      {
+        "seq": 13,
+        "ts": "2026-12-15T03:19:35+00:00",
+        "event": "proposal_edited",
+        "conversation_id": "0d5f301e29b14f33b866eb42125aa863",
+        "proposal_id": "be4503d883f54752b1ed8c2fc1dfa398",
+        "memory_id": null,
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Sí, pero solo aplica a los clientes premium de Miami. Y por cierto, ¿cuánto tarda una búsqueda ejecutiva?",
+        "label": "editar",
+        "confidence": 0.98,
+        "detail": {
+          "text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.",
+          "original_text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general."
+        }
+      },
+      {
+        "seq": 14,
+        "ts": "2026-12-15T03:19:35+00:00",
+        "event": "memory_written",
+        "conversation_id": "0d5f301e29b14f33b866eb42125aa863",
+        "proposal_id": "be4503d883f54752b1ed8c2fc1dfa398",
+        "memory_id": "8170e14801054b67a66048c6d0847187",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "user_message": "Sí, pero solo aplica a los clientes premium de Miami. Y por cierto, ¿cuánto tarda una búsqueda ejecutiva?",
+        "label": "editar",
+        "confidence": 0.98,
+        "detail": {
+          "text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.",
+          "category": "escalation_procedure",
+          "business_line": "outsourcing_soporte"
+        }
+      }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from collections import deque
@@ -11,6 +12,7 @@ from typing import Any
 from langgraph.checkpoint.memory import MemorySaver
 
 from .graph import build_graph, compile_agent_graph
+from .memory.agent import AgentMemory
 from .nodes import GenerateAnswer, Retrieve
 from .pipeline import rag_pipeline
 from .tools.incidents import IncidentsTool
@@ -27,7 +29,9 @@ class AgentRun:
     answer: str
     outcome: str
     nodes: list[str]
-    sources: list[str]              # sources actually used, in order: "incident_lookup" (tool) and/or "rag"
+    sources: list[str]              # sources actually used, in order: "incident_lookup" (tool), "rag", "memory"
+    conversation_id: str | None = None
+    memory: dict[str, Any] | None = None   # {"decision": ..., "proposal": ..., "recalled": [ids]} when memory is on
 
 
 class AgentRunFailed(RuntimeError):
@@ -43,7 +47,7 @@ class Agent:
     def __init__(self, *, retrieve: Retrieve | None = None, generate_answer: GenerateAnswer | None = None,
                  no_context_answer: str | None = None, tracer: JsonlTracer | None = None,
                  checkpointer: MemorySaver | None = None, incidents_tool: IncidentsTool | None = None,
-                 max_threads: int = 200):
+                 memory: AgentMemory | None = None, max_threads: int = 200):
         if retrieve is None or generate_answer is None or no_context_answer is None:
             rag = rag_pipeline()                        # data/pipelines/rag.py — reused, not rewritten
             retrieve = retrieve or rag.retrieve
@@ -52,19 +56,29 @@ class Agent:
         self.tracer = tracer or JsonlTracer()
         self.checkpointer = checkpointer or MemorySaver()
         self.incidents_tool = incidents_tool or IncidentsTool()
+        self.memory = memory
         self.graph = compile_agent_graph(
-            build_graph(retrieve, generate_answer, no_context_answer, self.incidents_tool, wrap=self.tracer.wrap),
+            build_graph(retrieve, generate_answer, no_context_answer, self.incidents_tool, wrap=self.tracer.wrap,
+                        memory=memory),
             self.checkpointer)
         self._threads: deque[str] = deque()
         self._max_threads = max_threads
 
-    def run(self, question: str) -> AgentRun:
+    def run(self, question: str, *, conversation_id: str | None = None, actor: str | None = None) -> AgentRun:
+        """One turn. With memory, conversation_id groups turns (a new one is created if missing)."""
         trace_id = uuid.uuid4().hex
         config = {"configurable": {"thread_id": trace_id}}
-        self.tracer.write(trace_id, "run_started", question=question)
+        initial: dict[str, Any] = {"question": question}
+        if self.memory is not None:
+            conversation_id = conversation_id or uuid.uuid4().hex
+            initial.update(trace_id=trace_id, conversation_id=conversation_id, actor=actor)
+        else:
+            conversation_id = None
+        extra = {"conversation_id": conversation_id} if self.memory is not None else {}
+        self.tracer.write(trace_id, "run_started", question=question, **extra)
         started = time.perf_counter()
         try:
-            final = self.graph.invoke({"question": question}, config)
+            final = self.graph.invoke(initial, config)
         except Exception as exc:
             executed = self.tracer.executed_nodes(trace_id, forget=True)
             node = executed[-1] if executed else None
@@ -74,10 +88,17 @@ class Agent:
             self._remember(trace_id)
             raise AgentRunFailed(trace_id, node) from exc
         executed = self.tracer.executed_nodes(trace_id, forget=True)
-        self.tracer.write(trace_id, "run_finished", nodes=executed, sources=sources_of(executed), outcome=final.get("outcome"),
-                          answer=final.get("answer"), duration_ms=round((time.perf_counter() - started) * 1000, 1))
+        sources = sources_of(executed) + (["memory"] if final.get("memories") else [])
+        memory = None
+        if self.memory is not None:
+            memory = {"decision": final.get("memory_decision"), "proposal": final.get("memory_proposal"),
+                      "recalled": [m["id"] for m in final.get("memories") or []]}
+        self.tracer.write(trace_id, "run_finished", nodes=executed, sources=sources, outcome=final.get("outcome"),
+                          answer=final.get("answer"), **extra, **({"memory": memory} if memory is not None else {}),
+                          duration_ms=round((time.perf_counter() - started) * 1000, 1))
         self._remember(trace_id)
-        return AgentRun(trace_id, final.get("answer", ""), final.get("outcome", ""), executed, sources_of(executed))
+        return AgentRun(trace_id, final.get("answer", ""), final.get("outcome", ""), executed, sources,
+                        conversation_id, memory)
 
     def checkpoints(self, trace_id: str) -> list[dict[str, Any]]:
         """Checkpoint history of a run (newest first): one per state transition, from the checkpointer."""
@@ -95,3 +116,10 @@ class Agent:
         self._threads.append(trace_id)
         while len(self._threads) > self._max_threads:
             self.checkpointer.delete_thread(self._threads.popleft())
+
+
+def build_agent() -> Agent:
+    """The API's agent: with memory unless AGENT_MEMORY=off (model calls and embeddings from data/pipelines/rag.py)."""
+    if os.environ.get("AGENT_MEMORY", "on").strip().lower() in ("0", "off", "false", "no"):
+        return Agent()
+    return Agent(memory=AgentMemory.from_rag(rag_pipeline()))

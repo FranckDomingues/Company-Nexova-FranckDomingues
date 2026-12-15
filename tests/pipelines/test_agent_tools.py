@@ -143,7 +143,8 @@ def test_input_contract_rejects_unknown_values():
     ("¿Qué incluye el outsourcing y cuál es el tamaño mínimo?", None, "¿Qué incluye el outsourcing y cuál es el tamaño mínimo?"),
 ])
 def test_planner_picks_the_sources_from_the_question(question, incident_query, rag_question):
-    assert plan_sources(question) == {"incident_query": incident_query, "rag_question": rag_question}
+    # every case asks something, so none is a statement (task 24: statements are memory candidates)
+    assert plan_sources(question) == {"incident_query": incident_query, "rag_question": rag_question, "is_statement": False}
 
 
 # ------------------------------------------------------------------ routing in the graph

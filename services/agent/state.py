@@ -6,13 +6,17 @@ another answer. The trace (tracing.py) and the checkpoints keep what happened; t
 
 Task 22 adds the source plan (incident_query / rag_question) and the tool result: the routing functions need them,
 and the respond node joins the tool part and the RAG part of a mixed question.
+
+Task 24 (memory, optional: only when the Agent is built with an AgentMemory) adds the conversation keys. The state is
+still per run: what survives between turns of a conversation is the pending proposal and the approved memories, and
+those live in the MemoryStore (SQLite), keyed by conversation_id — not in the graph state or the checkpointer.
 """
 
 from __future__ import annotations
 
 from typing import Any, Literal, TypedDict
 
-Outcome = Literal["invalid_question", "no_context", "answered"]
+Outcome = Literal["invalid_question", "no_context", "answered", "memory_resolved"]
 
 
 class AgentState(TypedDict, total=False):
@@ -24,6 +28,14 @@ class AgentState(TypedDict, total=False):
     rag_answer: str                        # generate_answer() output, or the honest no-context answer
     answer: str                            # final text for the user (or why the question was rejected)
     outcome: Outcome                       # how the run ended; drives the endpoint's status code
+    is_statement: bool                     # planner: the message informs/corrects instead of asking (memory candidate)
+    # ---- memory (task 24)
+    trace_id: str                          # the run's trace id, recorded with a proposal (audit link)
+    conversation_id: str                   # groups the turns of one conversation; keys the pending proposal
+    actor: str | None                      # who is talking (opaque user id); a proposal is resolved only by its actor
+    memory_decision: dict[str, Any]        # resolve_pending: how the user's reply resolved the pending proposal
+    memories: list[dict[str, Any]]         # recall_memory: approved memories relevant to the question
+    memory_proposal: dict[str, Any] | None # generate: the model's propuesta_memoria; propose_memory adds its status
 
 
 STATE_KEYS = frozenset(AgentState.__annotations__)

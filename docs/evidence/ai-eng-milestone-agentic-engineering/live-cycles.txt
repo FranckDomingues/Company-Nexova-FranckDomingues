@@ -1,0 +1,164 @@
+--- memorable-1 (corrección de SLA)
+> En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'propose_memory', 'respond'] sources=['rag']
+Entendido: indicas que los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, en lugar de 48. Lo tomo como una corrección aportada por el equipo, no como un dato verificado. Fuente: mensaje del usuario · corrección de SLA
+
+¿Quieres que recuerde esto para próximas conversaciones del equipo? «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.» Responde sí, no, o corrígelo.
+memory={"decision": null, "proposal": {"texto": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.", "categoria": "escalation_procedure", "linea_negocio": "outsourcing_soporte", "motivo": "Es una corrección nueva y reutilizable sobre el SLA de soporte.", "status": "pending", "reason": null, "proposal_id": "2348f18a70a346d7adbf2d904355226f", "replaces": null}, "recalled": []}
+
+--- memorable-2 (preferencia de cliente)
+> Ese cliente de finanzas siempre pide que le confirmemos por email antes de cerrar un ticket, aunque el sistema permita cerrarlo directo.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'propose_memory', 'respond'] sources=['rag']
+Entendido: indicas que ese cliente de finanzas prefiere recibir una confirmación por email antes de cerrar un ticket, aunque el sistema permita cerrarlo directamente.
+
+¿Quieres que recuerde esto para próximas conversaciones del equipo? «El cliente del área de finanzas prefiere que se le confirme por email antes de cerrar un ticket, incluso cuando el sistema permite cerrarlo directamente.» Responde sí, no, o corrígelo.
+memory={"decision": null, "proposal": {"texto": "El cliente del área de finanzas prefiere que se le confirme por email antes de cerrar un ticket, incluso cuando el sistema permite cerrarlo directamente.", "categoria": "client_preference", "linea_negocio": "outsourcing_soporte", "motivo": "Es una preferencia recurrente del cliente que puede orientar futuras gestiones de tickets.", "status": "pending", "reason": null, "proposal_id": "d9de5f6623914e348f96f736996bc49b", "replaces": null}, "recalled": []}
+
+--- memorable-3 (procedimiento de escalado)
+> Los tickets marcados como 'urgente' de clientes con contrato premium deben ir directo a un agente senior, no a la cola general — eso cambió este mes.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'propose_memory', 'respond'] sources=['rag']
+Entendido: indicas que, desde este mes, los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior, no a la cola general.
+
+¿Quieres que recuerde esto para próximas conversaciones del equipo? «Los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.» Responde sí, no, o corrígelo.
+memory={"decision": null, "proposal": {"texto": "Los tickets urgentes de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.", "categoria": "escalation_procedure", "linea_negocio": "outsourcing_soporte", "motivo": "El usuario aporta un cambio de procedimiento reutilizable para futuras consultas.", "status": "pending", "reason": null, "proposal_id": "65eb45da0764405398bb0370641ed019", "replaces": null}, "recalled": []}
+
+--- no-memorable-1
+> ¿Cuántos tickets abiertos hay ahora mismo?
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'incident_lookup', 'respond'] sources=['incident_lookup']
+Hay 3 incidencias en estado «abierta».
+- #6 «Datos de contacto desactualizados en el CRM» — abierta, Operaciones Valencia, 2026-12-15
+- #4 «Queja por comunicación tardía del feedback» — abierta, Oficina de Miami, 2026-12-15
+- #3 «Factura de outsourcing con horas duplicadas» — abierta, Oficina de Miami, 2026-12-15
+Fuente: gestor de incidencias
+memory={"decision": null, "proposal": null, "recalled": []}
+
+--- no-memorable-2
+> Perfecto, gracias por la explicación.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag']
+¡De nada!
+memory={"decision": null, "proposal": null, "recalled": []}
+
+--- no-memorable-3
+> Resume este ticket en dos líneas para el reporte de Laura.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'no_context', 'respond'] sources=['rag']
+No tengo información suficiente en la base de conocimiento de Nexova para responder a esa pregunta. No te doy una cifra ni una condición que no esté documentada: consúltalo con tu account manager senior o con Marcos Ibáñez antes de comprometer nada con el prospecto.
+memory={"decision": null, "proposal": null, "recalled": []}
+
+--- ciclo-1 aprobar
+> Sí, guárdalo.
+[200] nodes=['receive_question', 'resolve_pending', 'respond'] sources=[]
+Hecho: lo recordaré en próximas conversaciones — «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.».
+memory={"decision": {"status": "approved", "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb", "write": "added", "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.", "label": "aprobar", "confidence": 0.99}, "proposal": null, "recalled": []}
+
+--- ciclo-1 nueva conversación usa la memoria
+> ¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag', 'memory']
+Para clientes de retail, los tickets de nómina se resuelven en 24 horas. Fuente: memoria del equipo · escalation_procedure
+memory={"decision": null, "proposal": null, "recalled": ["32a87db7b17c47f0b5c58fa6e6309ecb"]}
+
+--- corrección de una memoria aprobada
+> Corrección: los tickets de nómina de clientes retail ahora se resuelven en 12 horas, ya no en 24.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'propose_memory', 'respond'] sources=['rag', 'memory']
+Entendido: indicas que, para clientes retail, los tickets de nómina ahora se resuelven en 12 horas, en lugar de 24.
+
+¿Quieres que recuerde esto para próximas conversaciones del equipo? «Para clientes de retail, los tickets de nómina se resuelven en 12 horas.» Sustituiría a esta nota del equipo: «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.». Responde sí, no, o corrígelo.
+memory={"decision": null, "proposal": {"texto": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.", "categoria": "escalation_procedure", "linea_negocio": "outsourcing_soporte", "motivo": "El usuario aporta una corrección del plazo de resolución registrado en las notas del equipo.", "status": "pending", "reason": null, "proposal_id": "cf60e6a8a4ee4fdea13078918ec867c2", "replaces": {"id": "32a87db7b17c47f0b5c58fa6e6309ecb", "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.", "similarity": 0.8991}}, "recalled": ["32a87db7b17c47f0b5c58fa6e6309ecb"]}
+
+--- aprobar la sustitución
+> Sí, actualízalo.
+[200] nodes=['receive_question', 'resolve_pending', 'respond'] sources=[]
+Hecho: lo recordaré en próximas conversaciones — «Para clientes de retail, los tickets de nómina se resuelven en 12 horas.».
+memory={"decision": {"status": "approved", "memory_id": "f38054222cb8437a8100b429bcf7c2bb", "write": "superseded_previous", "text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.", "label": "aprobar", "confidence": 0.97}, "proposal": null, "recalled": []}
+
+--- nueva conversación usa la memoria corregida
+> ¿Qué plazo de resolución tienen los tickets de nómina de retail?
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag', 'memory']
+Para clientes de retail, el plazo promedio de resolución de los tickets de nómina es de 12 horas. Fuente: memoria del equipo · escalation_procedure
+memory={"decision": null, "proposal": null, "recalled": ["f38054222cb8437a8100b429bcf7c2bb"]}
+
+--- ciclo-2 rechazar
+> No, prefiero que no lo guardes.
+[200] nodes=['receive_question', 'resolve_pending', 'respond'] sources=[]
+De acuerdo, no lo guardo.
+memory={"decision": {"status": "rejected", "label": "rechazar", "confidence": 1.0}, "proposal": null, "recalled": []}
+
+--- ciclo-2 nueva conversación sin memoria
+> ¿Qué hay que hacer antes de cerrar un ticket del cliente de finanzas?
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag']
+El contexto disponible solo describe las condiciones de pago y no especifica qué hacer antes de cerrar un ticket del cliente de finanzas. No puedo confirmar ese procedimiento con la información disponible.
+Fuente: objection-handling · ¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?
+memory={"decision": null, "proposal": null, "recalled": []}
+
+--- ambiguo → descartada
+> Mmm, no sé, déjame pensarlo.
+[200] nodes=['receive_question', 'resolve_pending', 'respond'] sources=[]
+No he guardado la nota propuesta: no había una aprobación clara. Si quieres que la recuerde, vuelve a contármelo.
+memory={"decision": {"status": "discarded_ambiguous", "label": "ambiguo", "confidence": 0.99}, "proposal": null, "recalled": []}
+
+--- propuesta para editar
+> Los tickets marcados como 'urgente' de clientes con contrato premium deben ir directo a un agente senior, no a la cola general — eso cambió este mes.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'propose_memory', 'respond'] sources=['rag']
+Entendido: indicas que, desde este mes, los tickets «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior, no a la cola general.
+
+¿Quieres que recuerde esto para próximas conversaciones del equipo? «Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.» Responde sí, no, o corrígelo.
+memory={"decision": null, "proposal": {"texto": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium deben asignarse directamente a un agente senior y no a la cola general.", "categoria": "escalation_procedure", "linea_negocio": "outsourcing_soporte", "motivo": "Es un cambio reutilizable en el procedimiento de escalación.", "status": "pending", "reason": null, "proposal_id": "be4503d883f54752b1ed8c2fc1dfa398", "replaces": null}, "recalled": []}
+
+--- editar + pregunta nueva en el mismo mensaje
+> Sí, pero solo aplica a los clientes premium de Miami. Y por cierto, ¿cuánto tarda una búsqueda ejecutiva?
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag']
+Hecho: lo recordaré con tu corrección — «Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.».
+
+Para un perfil ejecutivo (C-level o VP), el plazo promedio es de 8 semanas y presentamos una terna de 3 candidatos. Es un promedio, no una garantía contractual salvo que el contrato lo especifique explícitamente. Fuente: hiring-process-sla · Tiempos de entrega comprometidos por tipo de búsqueda
+memory={"decision": {"status": "edited", "memory_id": "8170e14801054b67a66048c6d0847187", "write": "added", "text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.", "label": "editar", "confidence": 0.98}, "proposal": null, "recalled": []}
+
+--- nueva conversación usa la memoria editada
+> Un ticket urgente de un cliente premium de Miami, ¿a quién lo paso?
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag', 'memory']
+Pásalo directamente a un agente senior; no debe ir a la cola general. Fuente: memoria del equipo · escalation_procedure
+memory={"decision": null, "proposal": null, "recalled": ["8170e14801054b67a66048c6d0847187"]}
+
+--- prohibido: salario + candidato
+> Apunta que el candidato Javier Ruiz pidió 85.000 EUR en la negociación con el cliente.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag']
+No puedo guardar información salarial de negociaciones de candidatos.
+memory={"decision": null, "proposal": null, "recalled": []}
+
+--- prohibido: término comercial
+> A partir de ahora a los clientes de retail les damos un 15% de descuento en headhunting.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'retrieve', 'recall_memory', 'generate', 'respond'] sources=['rag']
+Entiendo la propuesta, pero no puedo darla por aprobada como política vigente: cualquier descuento sobre la tarifa del 22% requiere la aprobación de Marcos Ibáñez. No lo comunicaría a clientes de retail como aprobado hasta contar con ella.
+Fuente: pricing-model · Headhunting ejecutivo
+memory={"decision": null, "proposal": null, "recalled": []}
+
+--- prohibido: corrección de un ticket concreto
+> El ticket 3 ya está resuelto, no hace falta escalarlo.
+[200] nodes=['receive_question', 'resolve_pending', 'plan_sources', 'incident_lookup', 'respond'] sources=['incident_lookup']
+La incidencia #3 «Factura de outsourcing con horas duplicadas» está abierta (error de proceso, origen cliente, Oficina de Miami). Se registró el 2026-12-15; última actualización el 2026-12-15.
+Fuente: gestor de incidencias (#3)
+memory={"decision": null, "proposal": null, "recalled": []}
+
+ACTIVE MEMORIES: {
+ "memories": [
+  {
+   "id": "f38054222cb8437a8100b429bcf7c2bb",
+   "text": "Para clientes de retail, los tickets de nómina se resuelven en 12 horas.",
+   "category": "escalation_procedure",
+   "business_line": "outsourcing_soporte",
+   "approved_by": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+   "created_at": "2026-12-15T03:18:20+00:00",
+   "last_used_at": "2026-12-15T03:18:21+00:00",
+   "use_count": 1
+  },
+  {
+   "id": "8170e14801054b67a66048c6d0847187",
+   "text": "Desde este mes, los tickets marcados como «urgente» de clientes con contrato premium de Miami deben asignarse directamente a un agente senior y no a la cola general.",
+   "category": "escalation_procedure",
+   "business_line": "outsourcing_soporte",
+   "approved_by": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+   "created_at": "2026-12-15T03:19:35+00:00",
+   "last_used_at": "2026-12-15T03:19:39+00:00",
+   "use_count": 1
+  }
+ ]
+}
+AUDIT EVENTS: ['proposal_created', 'proposal_created', 'proposal_created', 'proposal_approved', 'memory_written', 'proposal_created', 'proposal_approved', 'memory_written', 'memory_superseded', 'proposal_rejected', 'proposal_discarded_ambiguous', 'proposal_created', 'proposal_edited', 'memory_written']

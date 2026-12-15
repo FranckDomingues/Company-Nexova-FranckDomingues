@@ -1,0 +1,12 @@
+CAUGHT  approval below the confidence threshold accepted  FAILED tests/pipelines/test_agent_memory.py::test_doubt_is_never_an_approval[Vale.-decision1-discarded_ambiguous]
+CAUGHT  another user can resolve the proposal  FAILED tests/pipelines/test_agent_memory.py::test_only_the_user_who_saw_the_proposal_can_resolve_it
+CAUGHT  forbidden content accepted at proposal time  FAILED tests/pipelines/test_agent_memory.py::test_forbidden_content_is_blocked_even_if_the_model_proposes_it[El candidato Javier Ruiz tiene un CV fuer
+CAUGHT  edited text not re-checked  FAILED tests/pipelines/test_agent_memory.py::test_an_edit_cannot_smuggle_in_forbidden_content
+CAUGHT  pending proposal never expires  FAILED tests/pipelines/test_agent_memory.py::test_unanswered_proposal_expires_and_is_never_approved_by_silence
+CAUGHT  topic change approves  FAILED tests/pipelines/test_agent_memory.py::test_topic_change_discards_the_proposal_and_answers_the_new_question
+CAUGHT  memory question not shown to the user  FAILED tests/pipelines/test_agent_memory.py::test_memorable_statement_creates_one_pending_proposal_and_asks_before_writing[message0]
+CAUGHT  replacement superseded without being in the proposal  FAILED tests/pipelines/test_agent_memory.py::test_a_correction_is_proposed_as_a_replacement_and_supersedes_only_after_approval
+
+8/8 mutants caught
+
+Extra probe (manual): a file in services/agent/memory/ importing qdrant_client makes test_memory_never_touches_the_rag_collection fail (1 failed); probe removed.

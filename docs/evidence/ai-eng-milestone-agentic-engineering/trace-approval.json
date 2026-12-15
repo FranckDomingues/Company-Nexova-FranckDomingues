@@ -1,0 +1,182 @@
+{
+  "trace_id": "7809e32f2c4b439e97a779de9989a895",
+  "events": [
+    {
+      "trace_id": "7809e32f2c4b439e97a779de9989a895",
+      "event": "run_started",
+      "ts": "2026-12-15T03:18:10.813+00:00",
+      "question": "Sí, guárdalo.",
+      "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4"
+    },
+    {
+      "trace_id": "7809e32f2c4b439e97a779de9989a895",
+      "event": "node",
+      "ts": "2026-12-15T03:18:10.815+00:00",
+      "node": "receive_question",
+      "order": 1,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.0,
+      "input": {
+        "question": "Sí, guárdalo.",
+        "trace_id": "7809e32f2c4b439e97a779de9989a895",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "question": "Sí, guárdalo."
+      }
+    },
+    {
+      "trace_id": "7809e32f2c4b439e97a779de9989a895",
+      "event": "node",
+      "ts": "2026-12-15T03:18:12.037+00:00",
+      "node": "resolve_pending",
+      "order": 2,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 1222.1,
+      "input": {
+        "question": "Sí, guárdalo.",
+        "trace_id": "7809e32f2c4b439e97a779de9989a895",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "memory_decision": {
+          "status": "approved",
+          "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+          "write": "added",
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "label": "aprobar",
+          "confidence": 0.99
+        },
+        "question": ""
+      }
+    },
+    {
+      "trace_id": "7809e32f2c4b439e97a779de9989a895",
+      "event": "node",
+      "ts": "2026-12-15T03:18:12.038+00:00",
+      "node": "respond",
+      "order": 3,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.0,
+      "input": {
+        "question": "",
+        "trace_id": "7809e32f2c4b439e97a779de9989a895",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "memory_decision": {
+          "status": "approved",
+          "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+          "write": "added",
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "label": "aprobar",
+          "confidence": 0.99
+        }
+      },
+      "output": {
+        "answer": "Hecho: lo recordaré en próximas conversaciones — «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.».",
+        "outcome": "memory_resolved"
+      }
+    },
+    {
+      "trace_id": "7809e32f2c4b439e97a779de9989a895",
+      "event": "run_finished",
+      "ts": "2026-12-15T03:18:12.039+00:00",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "respond"
+      ],
+      "sources": [],
+      "outcome": "memory_resolved",
+      "answer": "Hecho: lo recordaré en próximas conversaciones — «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.».",
+      "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+      "memory": {
+        "decision": {
+          "status": "approved",
+          "memory_id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+          "write": "added",
+          "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "label": "aprobar",
+          "confidence": 0.99
+        },
+        "proposal": null,
+        "recalled": []
+      },
+      "duration_ms": 1225.4
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint_id": "1f1f8362-8b9e-6d04-8003-b6d49dc5a51b",
+      "step": 3,
+      "source": "loop",
+      "next": [],
+      "state_keys": [
+        "actor",
+        "answer",
+        "conversation_id",
+        "memory_decision",
+        "outcome",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-8b9c-6fb8-8002-66c6b5a76567",
+      "step": 2,
+      "source": "loop",
+      "next": [
+        "respond"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "memory_decision",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-7ff3-6612-8001-f3d8eba7a947",
+      "step": 1,
+      "source": "loop",
+      "next": [
+        "resolve_pending"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-7ff2-6082-8000-659a98b44f74",
+      "step": 0,
+      "source": "loop",
+      "next": [
+        "receive_question"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-7ff0-6ff2-bfff-d071d8152c62",
+      "step": -1,
+      "source": "input",
+      "next": [
+        "__start__"
+      ],
+      "state_keys": []
+    }
+  ]
+}
