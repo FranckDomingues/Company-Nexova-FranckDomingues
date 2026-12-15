@@ -1,7 +1,8 @@
-"""Task 22 — the incident tool, the source planner and the RAG/tool routing of the agent.
+"""Tasks 22–23 — the agent's incident tool (an MCP client since task 23), the source planner and the RAG/tool routing.
 
-The tool talks to an httpx.MockTransport that behaves like GET /api/incidents[/{id}] of services/api (the live run
-against the real Incident Manager is in docs/evidence/ai-eng-langgraph-agent-tools/). No network.
+The tool loads its tools through a fake MCP layer (agent_fakes.FakeMcpServer: real LangChain tools with the
+langchain-mcp-adapters output format and the server's JSON errors). The real server with OAuth is tested in
+mcps/company-tools/tests; the end-to-end run is in docs/evidence/ai-eng-mcp-company-tools/. No network.
 
     python -m pytest tests/pipelines/test_agent_tools.py
 """
@@ -9,13 +10,14 @@ against the real Incident Manager is in docs/evidence/ai-eng-langgraph-agent-too
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import sys
 from pathlib import Path
 
 import pytest
 
 pytest.importorskip("langgraph")
-import httpx  # noqa: E402
+pytest.importorskip("langchain_mcp_adapters")
 
 REPO = Path(__file__).resolve().parents[2]
 if "nexova_agent" not in sys.modules:
@@ -25,99 +27,99 @@ if "nexova_agent" not in sys.modules:
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
 agent_pkg = sys.modules["nexova_agent"]
+from agent_fakes import TICKETS, FakeMcpServer, mcp_tool  # noqa: E402
 from nexova_agent.answers import describe_incidents  # noqa: E402
 from nexova_agent.planner import plan_sources  # noqa: E402
-from nexova_agent.tools.incidents import TIMEOUT_SECONDS, IncidentLookupInput, IncidentsTool  # noqa: E402
-
-TICKETS = [
-    {"id": 14, "title": "Queja por retraso en la terna", "category": "client_complaint", "status": "open", "origin": "customer",
-     "branch": "miami_office", "created_at": "2026-12-12T10:00:00Z"},
-    {"id": 13, "title": "Factura duplicada", "category": "process_error", "status": "open", "origin": "internal",
-     "branch": "miami_office", "created_at": "2026-12-11T10:00:00Z"},
-    {"id": 12, "title": "Candidato no se presentó", "category": "candidate_issue", "status": "in_progress", "origin": "customer",
-     "branch": "valencia_operations", "created_at": "2026-12-10T09:00:00Z"},
-]
-DETAIL = {**TICKETS[2], "description": "El candidato no acudió a la entrevista final.", "updated_at": "2026-12-12T16:30:00Z"}
+from nexova_agent.tools import incidents as incidents_module  # noqa: E402
+from nexova_agent.tools.incidents import (TIMEOUT_SECONDS, ClientCredentials, IncidentLookupInput,  # noqa: E402
+                                          McpIncidentsTool, OAuthUnavailable)
 
 
-class FakeIncidentManager:
-    """GET-only stand-in for the Incident Manager routes; records every request the tool makes."""
-
-    def __init__(self, mode: str = "ok"):
-        self.mode, self.requests = mode, []
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        if self.mode == "timeout":
-            raise httpx.ReadTimeout("read timed out", request=request)
-        if self.mode == "down":
-            raise httpx.ConnectError("connection refused", request=request)
-        if self.mode == "500":
-            return httpx.Response(500, json={"message": "An unexpected server error occurred."})
-        if self.mode == "garbage":
-            return httpx.Response(200, json={"unexpected": True})
-        if request.url.path == "/api/incidents/12":
-            return httpx.Response(200, json=DETAIL)
-        if request.url.path.startswith("/api/incidents/"):
-            return httpx.Response(404, json={"detail": "Incident not found."})
-        rows = [t for t in TICKETS if all(t[k] == v for k, v in request.url.params.items())]
-        return httpx.Response(200, json=rows)
-
-
-def tool(manager, **kwargs):
-    return IncidentsTool(base_url="http://incidents.test", transport=httpx.MockTransport(manager), **kwargs)
-
-
-# ------------------------------------------------------------------ tool contract
-def test_lookup_by_id_returns_the_typed_ticket_from_the_incident_manager():
-    manager = FakeIncidentManager()
-    out = tool(manager).lookup(IncidentLookupInput(incident_id=12))
-    assert out.status == "ok" and out.total_matches == 1
+# ------------------------------------------------------------------ tool contract (MCP client)
+def test_lookup_by_id_calls_the_get_incident_mcp_tool():
+    server = FakeMcpServer()
+    out = mcp_tool(server).lookup(IncidentLookupInput(incident_id=12))
+    assert out.status == "ok" and out.total_matches == 1 and out.via == "mcp:company-tools" and out.mcp_tool == "get_incident"
     assert out.incidents[0].status == "in_progress" and out.incidents[0].branch == "valencia_operations"
-    assert [(r.method, r.url.path) for r in manager.requests] == [("GET", "/api/incidents/12")]
+    assert server.calls == [("get_incident", {"incident_id": 12})]
 
 
-def test_filters_become_query_parameters_and_limit_caps_the_result():
-    manager = FakeIncidentManager()
-    out = tool(manager).lookup(IncidentLookupInput(status="open", branch="miami_office", limit=1))
-    assert dict(manager.requests[0].url.params) == {"status": "open", "branch": "miami_office"}
+def test_filters_go_to_list_incidents_with_the_api_values():
+    server = FakeMcpServer()
+    out = mcp_tool(server).lookup(IncidentLookupInput(status="open", branch="miami_office", limit=1))
+    assert server.calls == [("list_incidents", {"status": "open", "branch": "miami_office", "limit": 1})]
     assert out.total_matches == 2 and [i.id for i in out.incidents] == [14]
 
 
-def test_the_tool_is_read_only():
-    manager = FakeIncidentManager()
-    t = tool(manager)
-    for request in (IncidentLookupInput(incident_id=12), IncidentLookupInput(incident_id=999), IncidentLookupInput(status="open")):
-        t.lookup(request)
-    assert {r.method for r in manager.requests} == {"GET"}
-    assert not any(hasattr(IncidentsTool, name) for name in ("create", "update", "delete", "patch", "post"))
+def test_missing_ticket_is_not_found():
+    out = mcp_tool(FakeMcpServer()).lookup(IncidentLookupInput(incident_id=482))
+    assert out.status == "not_found" and out.mcp_tool == "get_incident"
+
+
+@pytest.mark.parametrize("mode, error", [("down", "mcp unreachable"), ("unauthorized", "mcp unreachable: HTTPStatusError"),
+                                         ("tool_error", "UPSTREAM_UNAVAILABLE"), ("garbage", "unexpected MCP response"),
+                                         ("timeout", "timeout after 0.2 s")])
+def test_failures_fall_back_to_unavailable_instead_of_raising(mode, error):
+    out = mcp_tool(FakeMcpServer(mode), timeout=0.2).lookup(IncidentLookupInput(incident_id=12))
+    assert out.status == "unavailable" and out.incidents == [] and error in out.error
 
 
 def test_the_timeout_is_explicit_and_numeric():
-    manager = FakeIncidentManager()
-    tool(manager).lookup(IncidentLookupInput(incident_id=12))
-    assert TIMEOUT_SECONDS == 4.0
-    assert manager.requests[0].extensions["timeout"] == {"connect": 4.0, "read": 4.0, "write": 4.0, "pool": 4.0}
+    assert TIMEOUT_SECONDS == 6.0 and mcp_tool(FakeMcpServer()).timeout == 6.0
 
 
-@pytest.mark.parametrize("mode", ["timeout", "down", "500", "garbage"])
-def test_failures_fall_back_to_unavailable_instead_of_raising(mode):
-    out = tool(FakeIncidentManager(mode)).lookup(IncidentLookupInput(incident_id=12))
-    assert out.status == "unavailable" and out.incidents == [] and out.error
+def _code_strings(source: str) -> str:
+    """Names, attributes and string literals of a module, without its docstrings (which may describe the history)."""
+    import ast
+    tree = ast.parse(source)
+    docstrings = {id(n.body[0].value) for n in ast.walk(tree)
+                  if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.body
+                  and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+    parts = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+            parts.append(node.value)
+        elif isinstance(node, ast.Name):
+            parts.append(node.id)
+        elif isinstance(node, ast.Attribute):
+            parts.append(node.attr)
+    return " ".join(parts)
 
 
-def test_missing_ticket_is_not_found():
-    assert tool(FakeIncidentManager()).lookup(IncidentLookupInput(incident_id=482)).status == "not_found"
+def test_the_agent_has_no_direct_path_to_the_incident_manager():
+    """Task 23: the task 22 HTTP tool is gone — the only way to the Incident Manager is the MCP server."""
+    code = _code_strings(inspect.getsource(incidents_module))
+    for direct in ("/api/incidents", "INCIDENTS_API_URL", "INCIDENTS_API_TOKEN", "Client"):
+        assert direct not in code.split() and "/api/incidents" not in code, direct
+    assert not hasattr(incidents_module, "IncidentsTool")
+    for path in (REPO / "services" / "agent").rglob("*.py"):
+        assert "/api/incidents" not in _code_strings(path.read_text(encoding="utf-8")), path
 
 
-def test_credentials_come_from_the_environment_never_from_code(monkeypatch):
-    manager = FakeIncidentManager()
-    monkeypatch.setenv("INCIDENTS_API_TOKEN", "token-from-env")
-    tool(manager).lookup(IncidentLookupInput(incident_id=12))
-    monkeypatch.delenv("INCIDENTS_API_TOKEN")
-    tool(manager).lookup(IncidentLookupInput(incident_id=12))
-    assert manager.requests[0].headers["Authorization"] == "Bearer token-from-env"
-    assert "Authorization" not in manager.requests[1].headers          # the Incident Manager has no auth today
+def test_the_agent_only_uses_read_tools():
+    source = inspect.getsource(McpIncidentsTool)
+    assert '"get_incident"' in source and '"list_incidents"' in source
+    for write_tool in ("create_incident", "update_incident_status", "query_inventory"):
+        assert write_tool not in source
+
+
+def test_oauth_credentials_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("OAUTH_ISSUER", "http://kc.test/realms/nexova")
+    monkeypatch.setenv("AGENT_OAUTH_CLIENT_SECRET", "secret-from-env")
+    creds = ClientCredentials.from_env()
+    assert creds.token_url == "http://kc.test/realms/nexova/protocol/openid-connect/token"
+    assert creds.client_id == "nexova-agent" and creds._secret == "secret-from-env"
+    monkeypatch.delenv("AGENT_OAUTH_CLIENT_SECRET")
+    monkeypatch.delenv("KC_AGENT_CLIENT_SECRET", raising=False)
+    with pytest.raises(OAuthUnavailable, match="not configured"):
+        ClientCredentials.from_env().token()
+
+
+def test_without_oauth_configuration_the_lookup_is_unavailable(monkeypatch):
+    monkeypatch.delenv("AGENT_OAUTH_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("KC_AGENT_CLIENT_SECRET", raising=False)
+    out = McpIncidentsTool(server_url="http://127.0.0.1:9/mcp").lookup(IncidentLookupInput(incident_id=12))
+    assert out.status == "unavailable" and out.error.startswith("oauth:")
 
 
 def test_input_contract_rejects_unknown_values():
@@ -163,11 +165,11 @@ class Rag:
 def agent(tmp_path, manager):
     rag = Rag()
     return agent_pkg.Agent(retrieve=rag.retrieve, generate_answer=rag.generate_answer, no_context_answer="SIN INFO",
-                           tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=tool(manager)), rag
+                           tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=mcp_tool(manager)), rag
 
 
 def test_ticket_question_uses_the_tool_and_not_the_rag(tmp_path):
-    a, rag = agent(tmp_path, FakeIncidentManager())
+    a, rag = agent(tmp_path, FakeMcpServer())
     run = a.run("¿En qué estado está la incidencia 12?")
     assert run.nodes == ["receive_question", "plan_sources", "incident_lookup", "respond"]
     assert run.sources == ["incident_lookup"] and rag.questions == []
@@ -175,14 +177,14 @@ def test_ticket_question_uses_the_tool_and_not_the_rag(tmp_path):
 
 
 def test_knowledge_question_uses_the_rag_and_not_the_tool(tmp_path):
-    manager = FakeIncidentManager()
+    manager = FakeMcpServer()
     a, rag = agent(tmp_path, manager)
     run = a.run("¿Cuánto tarda una búsqueda ejecutiva?")
-    assert run.sources == ["rag"] and manager.requests == []
+    assert run.sources == ["rag"] and manager.calls == []
 
 
 def test_mixed_question_uses_the_tool_then_the_rag_for_its_own_part(tmp_path):
-    a, rag = agent(tmp_path, FakeIncidentManager())
+    a, rag = agent(tmp_path, FakeMcpServer())
     run = a.run("¿En qué estado está la incidencia 12? ¿Y cuánto tarda de media una búsqueda ejecutiva?")
     assert run.sources == ["incident_lookup", "rag"]
     assert rag.questions == ["¿Y cuánto tarda de media una búsqueda ejecutiva?"]       # not the ticket clause
@@ -191,7 +193,7 @@ def test_mixed_question_uses_the_tool_then_the_rag_for_its_own_part(tmp_path):
 
 @pytest.mark.parametrize("mode", ["timeout", "down"])
 def test_unavailable_incident_manager_gives_an_honest_answer(tmp_path, mode):
-    a, _ = agent(tmp_path, FakeIncidentManager(mode))
+    a, _ = agent(tmp_path, FakeMcpServer(mode))
     run = a.run("¿En qué estado está el ticket 12?")
     assert run.outcome == "answered" and "No pude confirmar el estado de la incidencia #12" in run.answer
     for status in ("abierta", "en curso", "resuelta", "descartada"):
@@ -201,7 +203,7 @@ def test_unavailable_incident_manager_gives_an_honest_answer(tmp_path, mode):
 
 
 def test_missing_ticket_is_reported_not_invented(tmp_path):
-    a, _ = agent(tmp_path, FakeIncidentManager())
+    a, _ = agent(tmp_path, FakeMcpServer())
     run = a.run("¿En qué estado está el ticket 482?")
     assert run.answer.startswith("No encuentro la incidencia #482")
 

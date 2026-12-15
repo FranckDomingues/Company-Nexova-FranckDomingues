@@ -17,7 +17,7 @@ from langgraph.graph import END, START, StateGraph
 from . import nodes
 from .memory.agent import AgentMemory
 from .state import AgentState
-from .tools.incidents import IncidentsTool
+from .tools.incidents import McpIncidentsTool
 
 NodeWrapper = Callable[[str, Callable], Callable]
 
@@ -27,7 +27,7 @@ class AgentGraphError(RuntimeError):
 
 
 def build_graph(retrieve: nodes.Retrieve, generate_answer: nodes.GenerateAnswer, no_context_answer: str,
-                incidents_tool: IncidentsTool, wrap: NodeWrapper = lambda name, fn: fn,
+                incidents_tool: McpIncidentsTool, wrap: NodeWrapper = lambda name, fn: fn,
                 memory: AgentMemory | None = None) -> StateGraph:
     """Nodes and edges. Every edge after the entry is chosen by an explicit exit condition (nodes.after_*).
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 import inspect
 import sys
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -39,11 +38,18 @@ class Stubs:
         return ANSWER
 
 
+class NotFoundIncidents:
+    """Stands in for the agent's MCP incident tool: every ticket is unknown (the MCP client is tested elsewhere)."""
+    name = "incident_lookup"
+
+    def lookup(self, request):
+        return sys.modules["nexova_agent.tools.incidents"].IncidentLookupOutput(status="not_found", mcp_tool="get_incident")
+
+
 @pytest.fixture
 def setup(tmp_path):
     stubs = Stubs()
-    tool = sys.modules["nexova_agent.tools.incidents"].IncidentsTool(
-        base_url="http://incidents.test", transport=httpx.MockTransport(lambda request: httpx.Response(404, json={"detail": "Incident not found."})))
+    tool = NotFoundIncidents()
     agent = agent_pkg.Agent(retrieve=stubs.retrieve, generate_answer=stubs.generate, no_context_answer="SIN INFO",
                             tracer=agent_pkg.JsonlTracer(tmp_path / "traces.jsonl"), incidents_tool=tool)
     app.dependency_overrides[agent_router.get_agent] = lambda: agent

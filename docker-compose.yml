@@ -4,6 +4,9 @@
 #   api        http://localhost:8000/docs
 #   flower     http://localhost:5555        (Celery monitoring; worker + redis run alongside, ticket DEV-55)
 #   qdrant     http://localhost:6333/dashboard  (vector store of the knowledge base, Hito 7)
+#   With --profile mcp (task 23; first run: sh mcps/company-tools/scripts/dev-secrets.sh):
+#   keycloak   http://localhost:8080        (OAuth 2.1 authorization server, realm "nexova", no external account)
+#   mcp        http://localhost:8765/mcp    (company-tools MCP server, Streamable HTTP, bearer tokens from Keycloak)
 # All configuration comes from .env.example (versioned defaults, no secrets) overridden by .env (git-ignored).
 name: nexova
 
@@ -113,6 +116,65 @@ services:
       - qdrant-data:/qdrant/storage
     ports:
       - "127.0.0.1:${QDRANT_PORT:-6333}:6333"   # REST + dashboard; host scripts index with QDRANT_URL=http://localhost:6333
+    networks:
+      - nexova-net
+
+  # ---------- company-tools MCP server (task 23). Development only: never on the VPS.
+  keycloak:
+    profiles: ["mcp"]
+    image: quay.io/keycloak/keycloak:26.8.2
+    # Refuses to start without the development credentials (from .env) instead of importing empty secrets.
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        for v in KC_BOOTSTRAP_ADMIN_PASSWORD KC_AGENT_CLIENT_SECRET KC_TESTER_CLIENT_SECRET KC_READER_CLIENT_SECRET KC_DEMO_USER_PASSWORD; do
+          [ -n "$${!v}" ] || { echo "$$v is empty: run sh mcps/company-tools/scripts/dev-secrets.sh" >&2; exit 1; }
+        done
+        exec /opt/keycloak/bin/kc.sh start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-}
+      # One issuer for host and containers: tokens always say http://localhost:8080/realms/nexova; containers
+      # still reach Keycloak at http://keycloak:8080 (backchannel endpoints follow the request).
+      KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8080}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_PROXY_HEADERS: xforwarded         # behind an HTTPS proxy (Codespaces port forwarding); port bound to 127.0.0.1
+      KC_HEALTH_ENABLED: "true"
+      # Placeholders of keycloak/nexova-realm.json, resolved at import.
+      MCP_RESOURCE_URL: ${MCP_RESOURCE_URL:-http://localhost:8765/mcp}
+      KC_AGENT_CLIENT_SECRET: ${KC_AGENT_CLIENT_SECRET:-}
+      KC_TESTER_CLIENT_SECRET: ${KC_TESTER_CLIENT_SECRET:-}
+      KC_READER_CLIENT_SECRET: ${KC_READER_CLIENT_SECRET:-}
+      KC_DEMO_USER_PASSWORD: ${KC_DEMO_USER_PASSWORD:-}
+    volumes:
+      - ./mcps/company-tools/keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    networks:
+      - nexova-net
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  mcp-company-tools:
+    profiles: ["mcp"]
+    build: ./mcps/company-tools
+    environment:                           # public values only: tokens arrive with each request
+      NEXOVA_API_URL: http://api:8000
+      OAUTH_ISSUER: ${OAUTH_ISSUER:-http://localhost:8080/realms/nexova}
+      OAUTH_DISCOVERY_URL: http://keycloak:8080/realms/nexova
+      MCP_RESOURCE_URL: ${MCP_RESOURCE_URL:-http://localhost:8765/mcp}
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8765"
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8765}:8765"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      api:
+        condition: service_healthy
     networks:
       - nexova-net
 

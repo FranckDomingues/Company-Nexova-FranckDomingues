@@ -1,0 +1,27 @@
+[project]
+name = "nexova-company-tools"
+version = "0.1.0"
+description = "Nexova MCP server: Incident Manager tickets and read-only inventory, protected with OAuth (MCP Auth)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastmcp==4.2.9",
+    # 0.2.0b1 is the first mcpauth with "resource server" mode (Protected Resource Metadata, RFC 9728);
+    # the stable 0.1.1 only has the deprecated "authorization server" mode. Pinned exactly because it is a beta.
+    "mcpauth==0.2.0b1",
+    "httpx>=0.28",
+    "uvicorn>=0.35",
+    "pydantic>=2.11",
+]
+
+[dependency-groups]
+dev = [
+    "anyio>=4.16.0",
+    "pytest>=8",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
