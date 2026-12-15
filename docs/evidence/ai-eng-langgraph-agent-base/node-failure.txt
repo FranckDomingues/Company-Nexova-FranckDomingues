@@ -1,0 +1,15 @@
+# Node failure: Qdrant stopped (docker compose stop qdrant) → retrieve fails
+
+## POST /agent/query
+{"detail":"El agente no está disponible en este momento. Inténtalo de nuevo más tarde.","trace_id":"9b1f7bd930a74a46afe44970e2baf81b"}
+HTTP 503
+
+## GET /agent/traces/9b1f7bd930a74a46afe44970e2baf81b (manager) — the cause stays in the trace
+{"trace_id": "9b1f7bd930a74a46afe44970e2baf81b", "event": "run_started", "question": "¿Cuánto cuesta un programa de formación de 8 semanas?"}
+{"trace_id": "9b1f7bd930a74a46afe44970e2baf81b", "event": "node", "node": "receive_question", "order": 1, "status": "ok", "duration_ms": 0.0, "input": {"question": "¿Cuánto cuesta un programa de formación de 8 semanas?"}, "output": {"question": "¿Cuánto cuesta un programa de formación de 8 semanas?"}}
+{"trace_id": "9b1f7bd930a74a46afe44970e2baf81b", "event": "node", "node": "retrieve", "order": 2, "status": "error", "duration_ms": 1662.1, "input": {"question": "¿Cuánto cuesta un programa de formación de 8 semanas?"}, "error": "ResponseHandlingException: [Errno 61] Connection refused"}
+{"trace_id": "9b1f7bd930a74a46afe44970e2baf81b", "event": "run_failed", "nodes": ["receive_question", "retrieve"], "failed_node": "retrieve", "error": "ResponseHandlingException: [Errno 61] Connection refused", "duration_ms": 1664.7}
+checkpoints: [['__start__'], ['receive_question'], ['retrieve']]
+
+## server log line
+agent run 9b1f7bd930a74a46afe44970e2baf81b failed in node retrieve: [Errno 61] Connection refused

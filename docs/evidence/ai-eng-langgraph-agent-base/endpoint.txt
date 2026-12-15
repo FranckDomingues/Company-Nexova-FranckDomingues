@@ -1,0 +1,21 @@
+# POST /agent/query — native API (uvicorn :8010) + local Qdrant + 4Geeks models; scratch user store (role manager), no Supabase
+
+## question: "¿Cuánto cuesta un programa de formación de 8 semanas?"
+{"answer":"El programa de formación de 8 semanas cuesta desde 6.200 USD para grupos de hasta 15 personas. Para grupos de más de 15, se requiere una cotización personalizada.  \nFuente: pricing-model · Formación corporativa","trace_id":"b68c922f7ce446e88ba6059a74bcd99e"}
+HTTP 200 · 2.391102s
+
+## question: "El prospecto pide que le bajemos la tarifa del 22% al 15%. ¿Se lo puedo ofrecer?"
+{"answer":"No. No puedes ofrecer bajar la tarifa del 22% al 15% sin aprobación de Marcos Ibáñez; cualquier descuento requiere su aprobación. Puedes explicar que la tarifa incluye la garantía de reemplazo de 6 meses y la verificación de referencias, que ayuda a reducir el riesgo de una mala contratación.  \nFuente: objection-handling · 22% me parece caro comparado con otras firmas.  \nFuente: pricing-model · Headhunting ejecutivo","trace_id":"63a6eceec98a48d9a1ab461015ab33ff"}
+HTTP 200 · 1.718239s
+
+## question: "¿Cuál es la capital de Francia?"
+{"answer":"No tengo información suficiente en la base de conocimiento de Nexova para responder a esa pregunta. No te doy una cifra ni una condición que no esté documentada: consúltalo con tu account manager senior o con Marcos Ibáñez antes de comprometer nada con el prospecto.","trace_id":"af61625bf8e6475b8e7d32a04f1e9bb9"}
+HTTP 200 · 0.237641s
+
+## question: "   "
+{"detail":"La pregunta está vacía o no tiene entre 3 y 1000 caracteres. Escribe qué quieres saber sobre las líneas de servicio, precios, plazos u objeciones de Nexova.","trace_id":"72abaea5a1a64957b9df8d5c3d044418"}
+HTTP 422 · 0.003335s
+
+## without a token
+{"detail":"Invalid or expired bearer token"}
+HTTP 401

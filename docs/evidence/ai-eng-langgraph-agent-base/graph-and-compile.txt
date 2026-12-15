@@ -1,0 +1,31 @@
+# Compiled agent graph (services/agent/graph.py) — Mermaid, from compiled.get_graph().draw_mermaid()
+
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	receive_question(receive_question)
+	retrieve(retrieve)
+	no_context(no_context)
+	generate(generate)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> receive_question;
+	receive_question -. &nbsp;rejected&nbsp; .-> __end__;
+	receive_question -. &nbsp;valid&nbsp; .-> retrieve;
+	retrieve -. &nbsp;has_context&nbsp; .-> generate;
+	retrieve -.-> no_context;
+	generate --> __end__;
+	no_context --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+```
+
+# Structural errors fail at compile time (compile_agent_graph)
+
+edge to a missing node → AgentGraphError: agent graph does not compile: Found edge ending at unknown node `retrieve`
+orphan node          → AgentGraphError: agent graph: node(s) not reachable from START: escalate_to_human

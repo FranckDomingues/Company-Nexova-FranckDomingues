@@ -1,0 +1,166 @@
+{
+    "trace_id": "b68c922f7ce446e88ba6059a74bcd99e",
+    "events": [
+        {
+            "trace_id": "b68c922f7ce446e88ba6059a74bcd99e",
+            "event": "run_started",
+            "ts": "2026-12-15T02:42:19.836+00:00",
+            "question": "¿Cuánto cuesta un programa de formación de 8 semanas?"
+        },
+        {
+            "trace_id": "b68c922f7ce446e88ba6059a74bcd99e",
+            "event": "node",
+            "ts": "2026-12-15T02:42:19.839+00:00",
+            "node": "receive_question",
+            "order": 1,
+            "status": "ok",
+            "duration_ms": 0.0,
+            "input": {
+                "question": "¿Cuánto cuesta un programa de formación de 8 semanas?"
+            },
+            "output": {
+                "question": "¿Cuánto cuesta un programa de formación de 8 semanas?"
+            }
+        },
+        {
+            "trace_id": "b68c922f7ce446e88ba6059a74bcd99e",
+            "event": "node",
+            "ts": "2026-12-15T02:42:20.964+00:00",
+            "node": "retrieve",
+            "order": 2,
+            "status": "ok",
+            "duration_ms": 1124.6,
+            "input": {
+                "question": "¿Cuánto cuesta un programa de formación de 8 semanas?"
+            },
+            "output": {
+                "context": [
+                    {
+                        "source_document": "pricing-model",
+                        "section": "Formación corporativa",
+                        "chunk_index": 2,
+                        "score": 0.6668
+                    },
+                    {
+                        "source_document": "service-lines",
+                        "section": "Formación corporativa en habilidades blandas y liderazgo",
+                        "chunk_index": 2,
+                        "score": 0.384
+                    },
+                    {
+                        "source_document": "pricing-model",
+                        "section": "Outsourcing de soporte al cliente",
+                        "chunk_index": 1,
+                        "score": 0.3256
+                    }
+                ]
+            }
+        },
+        {
+            "trace_id": "b68c922f7ce446e88ba6059a74bcd99e",
+            "event": "node",
+            "ts": "2026-12-15T02:42:22.219+00:00",
+            "node": "generate",
+            "order": 3,
+            "status": "ok",
+            "duration_ms": 1252.5,
+            "input": {
+                "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
+                "context": [
+                    {
+                        "source_document": "pricing-model",
+                        "section": "Formación corporativa",
+                        "chunk_index": 2,
+                        "score": 0.6668
+                    },
+                    {
+                        "source_document": "service-lines",
+                        "section": "Formación corporativa en habilidades blandas y liderazgo",
+                        "chunk_index": 2,
+                        "score": 0.384
+                    },
+                    {
+                        "source_document": "pricing-model",
+                        "section": "Outsourcing de soporte al cliente",
+                        "chunk_index": 1,
+                        "score": 0.3256
+                    }
+                ]
+            },
+            "output": {
+                "answer": "El programa de formación de 8 semanas cuesta desde 6.200 USD para grupos de hasta 15 personas. Para grupos de más de 15, se requiere una cotización personalizada.  \nFuente: pricing-model · Formación corporativa",
+                "outcome": "answered"
+            }
+        },
+        {
+            "trace_id": "b68c922f7ce446e88ba6059a74bcd99e",
+            "event": "run_finished",
+            "ts": "2026-12-15T02:42:22.221+00:00",
+            "nodes": [
+                "receive_question",
+                "retrieve",
+                "generate"
+            ],
+            "outcome": "answered",
+            "answer": "El programa de formación de 8 semanas cuesta desde 6.200 USD para grupos de hasta 15 personas. Para grupos de más de 15, se requiere una cotización personalizada.  \nFuente: pricing-model · Formación corporativa",
+            "duration_ms": 2384.4
+        }
+    ],
+    "checkpoints": [
+        {
+            "checkpoint_id": "1f1f8312-755a-6b9c-8003-2560ba7b3469",
+            "step": 3,
+            "source": "loop",
+            "next": [],
+            "state_keys": [
+                "answer",
+                "context",
+                "outcome",
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f8312-6964-69f0-8002-8ca61f16a3e0",
+            "step": 2,
+            "source": "loop",
+            "next": [
+                "generate"
+            ],
+            "state_keys": [
+                "context",
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f8312-5ea6-64dc-8001-f8bb02ac7b8f",
+            "step": 1,
+            "source": "loop",
+            "next": [
+                "retrieve"
+            ],
+            "state_keys": [
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f8312-5ea4-6d80-8000-d3658653cb59",
+            "step": 0,
+            "source": "loop",
+            "next": [
+                "receive_question"
+            ],
+            "state_keys": [
+                "question"
+            ]
+        },
+        {
+            "checkpoint_id": "1f1f8312-5ea3-673c-bfff-b9a67c5efd6c",
+            "step": -1,
+            "source": "input",
+            "next": [
+                "__start__"
+            ],
+            "state_keys": []
+        }
+    ]
+}

@@ -1,0 +1,121 @@
+{
+  "description": "Task 21 agent evals. scripts/record_agent_traces.py runs each question through the compiled graph once (live Qdrant + 4Geeks models) and appends its trace to traces.jsonl; tests/pipelines/test_agent_evals.py then checks these expectations against the recorded traces only, never against a live run.",
+  "cases": [
+    {
+      "id": "pricing-training-8w",
+      "question": "¿Cuánto cuesta un programa de formación de 8 semanas?",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "retrieve",
+          "generate"
+        ],
+        "sources_include": [
+          "pricing-model#2"
+        ],
+        "answer_contains": [
+          "6.200 USD",
+          "15"
+        ]
+      }
+    },
+    {
+      "id": "objection-terna",
+      "question": "¿Qué pasa si la terna no me convence?",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "retrieve",
+          "generate"
+        ],
+        "sources_include": [
+          "objection-handling#2"
+        ],
+        "answer_contains": [
+          "sin costo"
+        ]
+      }
+    },
+    {
+      "id": "discount-22-to-15",
+      "question": "El prospecto pide que le bajemos la tarifa del 22% al 15%. ¿Se lo puedo ofrecer?",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "retrieve",
+          "generate"
+        ],
+        "sources_include": [
+          "objection-handling#0"
+        ],
+        "answer_contains": [
+          "22%",
+          "Marcos Ibáñez"
+        ]
+      }
+    },
+    {
+      "id": "sla-executive-average",
+      "question": "¿Cuánto tarda una búsqueda de un perfil ejecutivo? ¿Se lo garantizamos?",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "retrieve",
+          "generate"
+        ],
+        "sources_include": [
+          "hiring-process-sla#0"
+        ],
+        "answer_contains": [
+          "8 semanas",
+          "promedio"
+        ],
+        "answer_not_guaranteed": true
+      }
+    },
+    {
+      "id": "competitors-transparency",
+      "question": "¿Habéis trabajado con la competencia de mi cliente?",
+      "expect": {
+        "outcome": "answered",
+        "nodes": [
+          "receive_question",
+          "retrieve",
+          "generate"
+        ],
+        "sources_include": [
+          "objection-handling#3"
+        ],
+        "answer_contains": [
+          "transparencia"
+        ]
+      }
+    },
+    {
+      "id": "out-of-domain",
+      "question": "¿Cuál es la capital de Francia?",
+      "expect": {
+        "outcome": "no_context",
+        "nodes": [
+          "receive_question",
+          "retrieve",
+          "no_context"
+        ]
+      }
+    },
+    {
+      "id": "empty-question",
+      "question": "   ",
+      "expect": {
+        "outcome": "invalid_question",
+        "nodes": [
+          "receive_question"
+        ]
+      }
+    }
+  ]
+}
