@@ -7,7 +7,13 @@ clause goes to the RAG.
   - ticket clause: it names a ticket/incidencia/incidente, or "caso"/"#" followed by a number
     ("¿En qué estado está el ticket 482?", "incidencias abiertas en Miami", "caso #12").
   - "caso" alone is not enough: "en caso de que el candidato se vaya" is a knowledge question.
+  - a clause that only *talks about* tickets without asking for data is not a lookup (task 24): "los tickets de
+    nómina de clientes retail ahora se resuelven en 24 h" is a statement the memory flow may care about, and "¿cómo
+    cerramos los tickets del cliente de finanzas?" asks for a procedure (knowledge base + team memory), not for data.
+    A ticket clause is a lookup when it has a ticket number, a lookup verb (revisa, consulta, muestra, lista…), a
+    status (abiertas, en curso, resueltas…), "estado", "cuántos" or "hay" ("hay que" = "must" does not count).
 From a ticket clause the planner extracts the typed tool input (id, or status/branch/category/origin filters).
+`is_statement`: the message asks nothing (no "?", no interrogative or lookup opening) — it informs or corrects.
 """
 
 from __future__ import annotations
@@ -42,9 +48,21 @@ def _first(patterns: list[tuple[str, str]], text: str) -> str | None:
     return next((value for pattern, value in patterns if re.search(pattern, text)), None)
 
 
+_LOOKUP = re.compile(r"\b(revisa|consulta|comprueba|muestra|muestrame|ensena|ensename|lista|listame|busca|cuant[oa]s|estado|"
+                     r"abiert[oa]s?|en curso|resuelt[oa]s?|cerrad[oa]s?|descartad[oa]s?|pendientes?|hay(?!\s+que))\b")
+_INTERROGATIVE = re.compile(r"[?¿]|^\W*(revisa|consulta|comprueba|dime|muestra|ensena|lista|busca|explica|explicame|resume|cuant[oa]s?|que|cual(es)?|como|donde|cuando|por que|puede[ns]?|podemos|hay|es|son|tiene[ns]?)\b")
+
+
 def is_ticket_clause(clause: str) -> bool:
+    """A clause that asks the Incident Manager for data (see the module docstring)."""
     plain = _plain(clause)
-    return bool(_TICKET_WORD.search(plain) or _NUMBERED.search(plain))
+    if _NUMBERED.search(plain):
+        return True
+    return bool(_TICKET_WORD.search(plain) and _LOOKUP.search(plain))
+
+
+def is_statement(message: str) -> bool:
+    return not any(_INTERROGATIVE.search(_plain(c)) for c in _CLAUSES.split(message) if c and c.strip())
 
 
 def incident_query(clause: str) -> dict[str, Any]:
@@ -58,11 +76,12 @@ def incident_query(clause: str) -> dict[str, Any]:
 
 
 def plan_sources(question: str) -> dict[str, Any]:
-    """{"incident_query": dict | None, "rag_question": str | None} — at least one of them is set."""
+    """{"incident_query": dict | None, "rag_question": str | None, "is_statement": bool} — query or rag_question is set."""
     clauses = [c.strip() for c in _CLAUSES.split(question) if c and c.strip()]
     ticket = [c for c in clauses if is_ticket_clause(c)]
     knowledge = [c for c in clauses if not is_ticket_clause(c)]
+    statement = is_statement(question)
     if not ticket:                                  # pure knowledge question: the RAG gets it unchanged
-        return {"incident_query": None, "rag_question": question}
+        return {"incident_query": None, "rag_question": question, "is_statement": statement}
     return {"incident_query": incident_query(" ".join(ticket)),
-            "rag_question": " ".join(knowledge) if knowledge else None}
+            "rag_question": " ".join(knowledge) if knowledge else None, "is_statement": statement}

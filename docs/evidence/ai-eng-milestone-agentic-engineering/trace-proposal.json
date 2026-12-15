@@ -1,0 +1,521 @@
+{
+  "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+  "events": [
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "run_started",
+      "ts": "2026-12-15T03:17:55.171+00:00",
+      "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+      "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4"
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:17:55.173+00:00",
+      "node": "receive_question",
+      "order": 1,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.0,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior."
+      }
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:17:55.174+00:00",
+      "node": "resolve_pending",
+      "order": 2,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.2,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {}
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:17:55.174+00:00",
+      "node": "plan_sources",
+      "order": 3,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.1,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "incident_query": null,
+        "rag_question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "is_statement": true
+      }
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:17:56.292+00:00",
+      "node": "retrieve",
+      "order": 4,
+      "source": "rag",
+      "status": "ok",
+      "duration_ms": 1118.1,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "incident_query": null,
+        "rag_question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "is_statement": true,
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "context": [
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3377
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.3073
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+            "chunk_index": 1,
+            "score": 0.3002
+          }
+        ]
+      }
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:17:57.180+00:00",
+      "node": "recall_memory",
+      "order": 5,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 886.0,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "incident_query": null,
+        "rag_question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "context": [
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3377
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.3073
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+            "chunk_index": 1,
+            "score": 0.3002
+          }
+        ],
+        "is_statement": true,
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:18:00.402+00:00",
+      "node": "generate",
+      "order": 6,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 3219.2,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "incident_query": null,
+        "rag_question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "context": [
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3377
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.3073
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+            "chunk_index": 1,
+            "score": 0.3002
+          }
+        ],
+        "is_statement": true,
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "memories": []
+      },
+      "output": {
+        "rag_answer": "Entendido: indicas que los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, en lugar de 48. Lo tomo como una corrección aportada por el equipo, no como un dato verificado. Fuente: mensaje del usuario · corrección de SLA",
+        "memory_proposal": {
+          "texto": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es una corrección nueva y reutilizable sobre el SLA de soporte."
+        }
+      }
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:18:00.718+00:00",
+      "node": "propose_memory",
+      "order": 7,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 314.5,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "incident_query": null,
+        "rag_question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "context": [
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3377
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.3073
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+            "chunk_index": 1,
+            "score": 0.3002
+          }
+        ],
+        "rag_answer": "Entendido: indicas que los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, en lugar de 48. Lo tomo como una corrección aportada por el equipo, no como un dato verificado. Fuente: mensaje del usuario · corrección de SLA",
+        "is_statement": true,
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "memories": [],
+        "memory_proposal": {
+          "texto": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es una corrección nueva y reutilizable sobre el SLA de soporte."
+        }
+      },
+      "output": {
+        "memory_proposal": {
+          "texto": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es una corrección nueva y reutilizable sobre el SLA de soporte.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "2348f18a70a346d7adbf2d904355226f",
+          "replaces": null
+        }
+      }
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "node",
+      "ts": "2026-12-15T03:18:00.719+00:00",
+      "node": "respond",
+      "order": 8,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.0,
+      "input": {
+        "question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "incident_query": null,
+        "rag_question": "En realidad los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, no en 48 como decía el SLA anterior.",
+        "context": [
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3377
+          },
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.3073
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+            "chunk_index": 1,
+            "score": 0.3002
+          }
+        ],
+        "rag_answer": "Entendido: indicas que los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, en lugar de 48. Lo tomo como una corrección aportada por el equipo, no como un dato verificado. Fuente: mensaje del usuario · corrección de SLA",
+        "is_statement": true,
+        "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+        "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "memories": [],
+        "memory_proposal": {
+          "texto": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es una corrección nueva y reutilizable sobre el SLA de soporte.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "2348f18a70a346d7adbf2d904355226f",
+          "replaces": null
+        }
+      },
+      "output": {
+        "answer": "Entendido: indicas que los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, en lugar de 48. Lo tomo como una corrección aportada por el equipo, no como un dato verificado. Fuente: mensaje del usuario · corrección de SLA\n\n¿Quieres que recuerde esto para próximas conversaciones del equipo? «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.» Responde sí, no, o corrígelo.",
+        "outcome": "answered"
+      }
+    },
+    {
+      "trace_id": "576dcb5bff524d63a0be29671951f9c5",
+      "event": "run_finished",
+      "ts": "2026-12-15T03:18:00.720+00:00",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "propose_memory",
+        "respond"
+      ],
+      "sources": [
+        "rag"
+      ],
+      "outcome": "answered",
+      "answer": "Entendido: indicas que los tickets de nómina para clientes de retail ahora se resuelven en 24 horas, en lugar de 48. Lo tomo como una corrección aportada por el equipo, no como un dato verificado. Fuente: mensaje del usuario · corrección de SLA\n\n¿Quieres que recuerde esto para próximas conversaciones del equipo? «Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.» Responde sí, no, o corrígelo.",
+      "conversation_id": "d8e3e836a6634fc1b706e7bc889146f4",
+      "memory": {
+        "decision": null,
+        "proposal": {
+          "texto": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+          "categoria": "escalation_procedure",
+          "linea_negocio": "outsourcing_soporte",
+          "motivo": "Es una corrección nueva y reutilizable sobre el SLA de soporte.",
+          "status": "pending",
+          "reason": null,
+          "proposal_id": "2348f18a70a346d7adbf2d904355226f",
+          "replaces": null
+        },
+        "recalled": []
+      },
+      "duration_ms": 5548.4
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint_id": "1f1f8362-1fab-6502-8008-c3d1694448a3",
+      "step": 8,
+      "source": "loop",
+      "next": [],
+      "state_keys": [
+        "actor",
+        "answer",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "memories",
+        "memory_proposal",
+        "outcome",
+        "question",
+        "rag_answer",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-1fa9-6284-8007-5f9fc6ae256c",
+      "step": 7,
+      "source": "loop",
+      "next": [
+        "respond"
+      ],
+      "state_keys": [
+        "actor",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "memories",
+        "memory_proposal",
+        "question",
+        "rag_answer",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-1ca6-664a-8006-a80a81268506",
+      "step": 6,
+      "source": "loop",
+      "next": [
+        "propose_memory"
+      ],
+      "state_keys": [
+        "actor",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "memories",
+        "memory_proposal",
+        "question",
+        "rag_answer",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8361-fdee-6e46-8005-a6e6b58db8bc",
+      "step": 5,
+      "source": "loop",
+      "next": [
+        "generate"
+      ],
+      "state_keys": [
+        "actor",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "memories",
+        "question",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8361-f576-63b8-8004-be46a7e3e28b",
+      "step": 4,
+      "source": "loop",
+      "next": [
+        "recall_memory"
+      ],
+      "state_keys": [
+        "actor",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "question",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8361-eac9-65b4-8003-2294ccf15917",
+      "step": 3,
+      "source": "loop",
+      "next": [
+        "retrieve"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "question",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8361-eac8-68ee-8002-1d846a05fd95",
+      "step": 2,
+      "source": "loop",
+      "next": [
+        "plan_sources"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8361-eac7-66a6-8001-bf51761c7cfd",
+      "step": 1,
+      "source": "loop",
+      "next": [
+        "resolve_pending"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8361-eac6-6120-8000-3e6baff9c39e",
+      "step": 0,
+      "source": "loop",
+      "next": [
+        "receive_question"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8361-eac5-63f6-bfff-f163296cfcf8",
+      "step": -1,
+      "source": "input",
+      "next": [
+        "__start__"
+      ],
+      "state_keys": []
+    }
+  ]
+}

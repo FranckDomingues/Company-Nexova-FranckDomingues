@@ -141,3 +141,18 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - 49 evals sobre 13 trazas grabadas (incluidos el gestor caído y el lento), 27 tests de tool/planner/enrutado y 3 de contrato contra los enums de la API.
 
   **Supuesto:** el gestor de incidencias no tiene autenticación (`INCIDENTS_API_TOKEN` opcional). **No hecho:** la tool de inventario (extra opcional; exigiría pasar el JWT del usuario por el grafo).
+- 2026-12-14 · task 23 (MCP Server) **BLOQUEADA**: esperando 4 decisiones de Francisco (lockfiles, proveedor OAuth, URL pública de Codespaces, datos de inventario en Codespaces).
+- 2026-12-14 · `feat/ai-eng-milestone-agentic-engineering` (task 24, Hito 8 parte 1: memoria). **Hechos verificados en local:**
+  - `services/agent/memory/`: política del briefing en código, store SQLite (memorias, una propuesta pendiente por conversación, auditoría *append-only*), respuesta + `propuesta_memoria` en una sola llamada estructurada, clasificador de la respuesta del usuario;
+  - nodos `resolve_pending`, `recall_memory` y `propose_memory`; `conversation_id` en `POST /agent/query`; `GET /agent/memory` y `/agent/memory/audit` (manager/admin);
+  - 48 tests de memoria y 6 de API; 8/8 mutantes detectados;
+  - en vivo: los 3 + 3 ejemplos del briefing, ciclo aprobado y ciclo rechazado, sustitución aprobada, ambiguo descartado, prueba de envenenamiento;
+  - diseño en `docs/agent/memory-design.md`.
+
+  **Decisiones (de diseño, en el doc):**
+  - memoria semántica en SQLite, separada del RAG;
+  - unificada, con la línea de negocio como etiqueta;
+  - términos comerciales prohibidos además de lo que prohíbe el briefing;
+  - la similitud no decide sola una sustitución: la calibración en vivo mostró que reformulación, corrección y alcance más estrecho se solapan.
+
+  **Supuesto:** construida sobre el agente de la task 22, porque la 23 (MCP) está bloqueada. **No hecho:** integración con el cliente MCP; memoria en producción (solo local).

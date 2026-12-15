@@ -15,6 +15,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from . import nodes
+from .memory.agent import AgentMemory
 from .state import AgentState
 from .tools.incidents import IncidentsTool
 
@@ -26,25 +27,45 @@ class AgentGraphError(RuntimeError):
 
 
 def build_graph(retrieve: nodes.Retrieve, generate_answer: nodes.GenerateAnswer, no_context_answer: str,
-                incidents_tool: IncidentsTool, wrap: NodeWrapper = lambda name, fn: fn) -> StateGraph:
-    """Nodes and edges. Every edge after the entry is chosen by an explicit exit condition (nodes.after_*)."""
+                incidents_tool: IncidentsTool, wrap: NodeWrapper = lambda name, fn: fn,
+                memory: AgentMemory | None = None) -> StateGraph:
+    """Nodes and edges. Every edge after the entry is chosen by an explicit exit condition (nodes.after_*).
+
+    memory=None: the task 21–22 graph, unchanged. With an AgentMemory (task 24) three nodes are added —
+    resolve_pending after receive_question, recall_memory after retrieve, propose_memory after generate — and
+    generate becomes the single structured call that also returns propuesta_memoria.
+    """
     builder = StateGraph(AgentState)
     builder.add_node("receive_question", wrap("receive_question", nodes.receive_question))
     builder.add_node("plan_sources", wrap("plan_sources", nodes.plan_sources))
     builder.add_node("incident_lookup", wrap("incident_lookup", nodes.make_incident_node(incidents_tool)))
     builder.add_node("retrieve", wrap("retrieve", nodes.make_retrieve_node(retrieve)))
     builder.add_node("no_context", wrap("no_context", nodes.make_no_context_node(no_context_answer)))
-    builder.add_node("generate", wrap("generate", nodes.make_generate_node(generate_answer)))
     builder.add_node("respond", wrap("respond", nodes.respond))
 
     builder.add_edge(START, "receive_question")
-    builder.add_conditional_edges("receive_question", nodes.after_receive, {"valid": "plan_sources", "rejected": END})
     builder.add_conditional_edges("plan_sources", nodes.after_plan, {"incidents": "incident_lookup", "knowledge": "retrieve"})
     builder.add_conditional_edges("incident_lookup", nodes.after_incidents, {"knowledge": "retrieve", "respond": "respond"})
-    builder.add_conditional_edges("retrieve", nodes.after_retrieve, {"has_context": "generate", "no_context": "no_context"})
     builder.add_edge("no_context", "respond")
-    builder.add_edge("generate", "respond")
     builder.add_edge("respond", END)
+
+    if memory is None:
+        builder.add_node("generate", wrap("generate", nodes.make_generate_node(generate_answer)))
+        builder.add_conditional_edges("receive_question", nodes.after_receive, {"valid": "plan_sources", "rejected": END})
+        builder.add_conditional_edges("retrieve", nodes.after_retrieve, {"has_context": "generate", "no_context": "no_context"})
+        builder.add_edge("generate", "respond")
+        return builder
+
+    builder.add_node("resolve_pending", wrap("resolve_pending", nodes.make_resolve_pending_node(memory)))
+    builder.add_node("recall_memory", wrap("recall_memory", nodes.make_recall_node(memory)))
+    builder.add_node("generate", wrap("generate", nodes.make_memory_generate_node(memory)))
+    builder.add_node("propose_memory", wrap("propose_memory", nodes.make_propose_node(memory)))
+    builder.add_conditional_edges("receive_question", nodes.after_receive, {"valid": "resolve_pending", "rejected": END})
+    builder.add_conditional_edges("resolve_pending", nodes.after_resolve, {"continue": "plan_sources", "done": "respond"})
+    builder.add_edge("retrieve", "recall_memory")
+    builder.add_conditional_edges("recall_memory", nodes.after_recall, {"generate": "generate", "no_context": "no_context"})
+    builder.add_conditional_edges("generate", nodes.after_generate, {"propose": "propose_memory", "respond": "respond"})
+    builder.add_edge("propose_memory", "respond")
     return builder
 
 

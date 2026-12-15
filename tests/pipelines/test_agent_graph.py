@@ -90,8 +90,11 @@ def test_graph_has_single_responsibility_nodes_and_conditional_exits(tmp_path):
 
 
 def test_state_is_minimal_with_no_conversation_history():
+    # task 24 adds the conversation keys of the memory flow; still no message history in the state
     assert set(agent_pkg.AgentState.__annotations__) == {"question", "incident_query", "rag_question", "incident_result",
-                                                          "context", "rag_answer", "answer", "outcome"}
+                                                          "context", "rag_answer", "answer", "outcome", "is_statement",
+                                                          "trace_id", "conversation_id", "actor", "memory_decision",
+                                                          "memories", "memory_proposal"}
     assert not any("history" in key or "messages" in key for key in agent_pkg.AgentState.__annotations__)
 
 
@@ -170,7 +173,8 @@ def test_every_transition_is_checkpointed_and_the_run_can_be_inspected(tmp_path)
     history = list(reversed(agent.checkpoints(run.trace_id)))     # oldest first
     assert [tuple(c["next"]) for c in history] == [("__start__",), ("receive_question",), ("plan_sources",), ("retrieve",),
                                                    ("generate",), ("respond",), ()]
-    assert history[-1]["state_keys"] == ["answer", "context", "incident_query", "outcome", "question", "rag_answer", "rag_question"]
+    assert history[-1]["state_keys"] == ["answer", "context", "incident_query", "is_statement", "outcome", "question",
+                                         "rag_answer", "rag_question"]
     final = agent.graph.get_state({"configurable": {"thread_id": run.trace_id}})
     assert final.values["answer"] == run.answer
 

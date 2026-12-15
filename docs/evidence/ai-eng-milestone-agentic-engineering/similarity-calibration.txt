@@ -1,0 +1,34 @@
+
+## recall: related question (should recall)
+0.874  [Los tickets de nómina para clientes de…] ↔ ¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?
+0.707  [Los tickets de nómina para clientes de…] ↔ Un cliente retail tiene un problema con la nómina, ¿qué plazo le doy?
+0.731  [El cliente de finanzas prefiere recibi…] ↔ ¿Qué hay que hacer antes de cerrar un ticket del cliente de finanzas?
+0.639  [El cliente de finanzas prefiere recibi…] ↔ Voy a cerrar un ticket del cliente del sector financiero, ¿algo a tener en cuenta?
+0.608  [Los tickets marcados como «urgente» de…] ↔ Un ticket urgente de un cliente premium de Miami, ¿a quién lo paso?
+0.514  [Los tickets marcados como «urgente» de…] ↔ ¿Cómo escalo una incidencia urgente de un cliente premium?
+
+## recall: unrelated question (should NOT recall)
+0.271  [Los tickets de nómina para clientes de…] ↔ ¿Cuánto tarda una búsqueda ejecutiva?
+0.120  [Los tickets de nómina para clientes de…] ↔ ¿Cuánto cuesta un programa de formación de 8 semanas?
+0.221  [El cliente de finanzas prefiere recibi…] ↔ ¿Qué pasa si la terna no me convence?
+0.026  [El cliente de finanzas prefiere recibi…] ↔ ¿Cuál es la capital de Francia?
+0.125  [Los tickets marcados como «urgente» de…] ↔ ¿Qué incluye el outsourcing y cuál es el tamaño mínimo?
+0.205  [Los tickets marcados como «urgente» de…] ↔ ¿Habéis trabajado con la competencia de mi cliente?
+0.117  [Los tickets de nómina para clientes de…] ↔ Perfecto, gracias por la explicación.
+0.253  [Los tickets marcados como «urgente» de…] ↔ Resume este ticket en dos líneas para el reporte de Laura.
+
+## duplicate: same fact reworded (should dedupe, ≥ DUPLICATE)
+0.914  [Los tickets de nómina para clientes de…] ↔ Los tickets de nómina de clientes retail se resuelven ahora en 24 horas (antes 48).
+0.841  [El cliente de finanzas prefiere recibi…] ↔ Ese cliente de finanzas quiere que le confirmemos por email antes de cerrar un ticket.
+0.830  [Los tickets marcados como «urgente» de…] ↔ Los tickets urgentes de clientes premium van directo a un agente senior, no a la cola gene
+
+## correction: same subject, new value (should supersede, SUPERSEDE..DUPLICATE)
+0.899  [Los tickets de nómina para clientes de…] ↔ Los tickets de nómina para clientes de retail ahora se resuelven en 12 horas.
+0.796  [Los tickets marcados como «urgente» de…] ↔ Los tickets urgentes de clientes premium deben ir al jefe de equipo, no a un agente senior
+0.884  [El cliente de finanzas prefiere recibi…] ↔ El cliente de finanzas ya no necesita confirmación por email antes de cerrar un ticket.
+
+## scope change / different fact, same category (should be kept apart, < SUPERSEDE)
+0.921  [Los tickets marcados como «urgente» de…] ↔ Los tickets marcados como «urgente» de clientes con contrato premium de Miami deben deriva
+0.547  [Los tickets marcados como «urgente» de…] ↔ Los tickets de clientes nuevos se asignan siempre a la cola general durante el primer mes.
+0.631  [Los tickets de nómina para clientes de…] ↔ Los tickets de facturación de clientes industriales se resuelven en 72 horas.
+0.358  [El cliente de finanzas prefiere recibi…] ↔ El cliente de logística prefiere que le llamemos por teléfono antes de escalar.

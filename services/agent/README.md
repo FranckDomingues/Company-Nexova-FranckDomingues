@@ -1,4 +1,4 @@
-# services/agent — Agente de soporte comercial con LangGraph (tareas 21–22)
+# services/agent — Agente de soporte comercial con LangGraph (tareas 21–22, memoria en la 24)
 
 El RAG de la tarea 20 (`data/pipelines/rag.py`) convertido en un grafo explícito y trazable. **Solo en local**: la
 imagen de producción no copia `services/agent/` y el VPS no lo ejecuta.
@@ -15,7 +15,7 @@ START → receive_question ─(rejected)─────────────�
 | Archivo | Qué hace |
 |---|---|
 | `state.py` | `AgentState`: `question`, `incident_query`, `rag_question`, `incident_result`, `context`, `rag_answer`, `answer`, `outcome`. No guarda historial (cada pregunta se responde sola). |
-| `planner.py` | Decide las fuentes a partir de la pregunta, sin que el usuario las nombre. Una cláusula sobre un ticket/incidencia (o «caso/#» con número) va a la tool; el resto, al RAG. Es determinista y queda visible en la traza. |
+| `planner.py` | Decide las fuentes a partir de la pregunta, sin que el usuario las nombre. Una cláusula que pide datos de tickets (número, «revisa/consulta/lista…», un estado, «cuántos», «hay») va a la tool; el resto, al RAG. «¿Cómo cerramos los tickets de…?» es un procedimiento, no un dato: va al RAG y a la memoria. También marca `is_statement` cuando el mensaje informa en vez de preguntar. Es determinista y queda visible en la traza. |
 | `tools/incidents.py` | Tool de solo lectura sobre el gestor de incidencias (`GET /api/incidents[/{id}]`, en `INCIDENTS_API_URL`), con contrato tipado y timeout de 4 s. Si falla o no responde, devuelve `unavailable`; si el ticket no existe, `not_found`. |
 | `answers.py` | Redacta en español la respuesta de la tool, sin modelo. Si la tool no pudo confirmar el estado, lo dice: nunca inventa uno. |
 | `nodes.py` | Los nodos, cada uno con una responsabilidad, y las condiciones de salida (`after_receive`, `after_retrieve`). |
@@ -23,7 +23,8 @@ START → receive_question ─(rejected)─────────────�
 | `pipeline.py` | Carga `data/pipelines/rag.py` una sola vez. Es el mismo módulo que usa `POST /knowledge/query`. |
 | `tracing.py` | `JsonlTracer`: un evento JSON por línea (`run_started`, `node`, `run_finished`/`run_failed`), consultable por `trace_id`. |
 | `runner.py` | `Agent`: compila el grafo una vez, con `MemorySaver`, y expone `run()`, `trace()` y `checkpoints()`. |
-| `router.py` | `POST /agent/query` y `GET /agent/traces/{trace_id}` (solo manager/admin). No tiene lógica de negocio. |
+| `router.py` | `POST /agent/query` (con `conversation_id` opcional), `GET /agent/traces/{trace_id}`, `GET /agent/memory` y `GET /agent/memory/audit` (estos tres, solo manager/admin). No tiene lógica de negocio. |
+| `memory/` | Tarea 24: `policy.py` (qué se puede y qué no se puede recordar, del briefing del Hito 8), `store.py` (SQLite: memorias, propuestas, auditoría *append-only*), `llm.py` (respuesta + `propuesta_memoria` en una llamada; clasificador de la respuesta del usuario), `agent.py` (`AgentMemory`). |
 
 - **Contrato de nodos.** El nodo `retrieve` llama a `retrieve()` y el nodo `generate` llama a
   `generate_answer(question, context)` con el contexto ya recuperado. Ningún nodo llama a `query()`.
@@ -37,10 +38,17 @@ START → receive_question ─(rejected)─────────────�
   las últimas 200 corridas, porque vive en memoria.
 - **Trazas.** Se escriben en `AGENT_TRACE_PATH`; por defecto, `services/agent/.traces/agent-traces.jsonl` (ignorado
   por git). Los chunks aparecen como referencias, con su puntuación pero sin su texto. No se usa LangSmith.
+- **Memoria (tarea 24).** Con memoria, el grafo añade `resolve_pending` después de `receive_question`,
+  `recall_memory` después de `retrieve` y `propose_memory` después de `generate`. Sin memoria
+  (`Agent(memory=None)`, o `AGENT_MEMORY=off` en la API), el grafo es exactamente el de la tarea 22. Nada se escribe
+  sin una aprobación explícita y clasificada; nunca se escribe en `nexova_knowledge`. El store vive en
+  `AGENT_MEMORY_DB` (por defecto `services/agent/.memory/agent-memory.sqlite3`, ignorado por git). El diseño, en
+  [`docs/agent/memory-design.md`](../../docs/agent/memory-design.md).
 - **Arranque.** La API carga el paquete como `nexova_agent` (`services/api/app/main.py`). Si el grafo tiene un
   error estructural, la API no arranca.
 
 ```bash
 python -m pytest tests/pipelines/test_agent_graph.py tests/pipelines/test_agent_evals.py   # grafo + evals
+python -m pytest tests/pipelines/test_agent_memory.py                                      # memoria (tarea 24)
 services/api/.venv/bin/python scripts/record_agent_traces.py   # vuelve a grabar las trazas (Qdrant + LLM en vivo)
 ```

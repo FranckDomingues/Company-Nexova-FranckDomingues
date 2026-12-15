@@ -1,0 +1,426 @@
+{
+  "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+  "events": [
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "run_started",
+      "ts": "2026-12-15T03:18:12.046+00:00",
+      "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+      "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31"
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "node",
+      "ts": "2026-12-15T03:18:12.047+00:00",
+      "node": "receive_question",
+      "order": 1,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.0,
+      "input": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+        "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?"
+      }
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "node",
+      "ts": "2026-12-15T03:18:12.048+00:00",
+      "node": "resolve_pending",
+      "order": 2,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.4,
+      "input": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+        "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {}
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "node",
+      "ts": "2026-12-15T03:18:12.049+00:00",
+      "node": "plan_sources",
+      "order": 3,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.1,
+      "input": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+        "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "incident_query": null,
+        "rag_question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "is_statement": false
+      }
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "node",
+      "ts": "2026-12-15T03:18:12.320+00:00",
+      "node": "retrieve",
+      "order": 4,
+      "source": "rag",
+      "status": "ok",
+      "duration_ms": 270.5,
+      "input": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "incident_query": null,
+        "rag_question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "is_statement": false,
+        "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+        "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "context": [
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.312
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3014
+          }
+        ]
+      }
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "node",
+      "ts": "2026-12-15T03:18:12.559+00:00",
+      "node": "recall_memory",
+      "order": 5,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 238.7,
+      "input": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "incident_query": null,
+        "rag_question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "context": [
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.312
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3014
+          }
+        ],
+        "is_statement": false,
+        "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+        "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a"
+      },
+      "output": {
+        "memories": [
+          {
+            "id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+            "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+            "category": "escalation_procedure",
+            "business_line": "outsourcing_soporte",
+            "similarity": 0.8697,
+            "approved_by": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+            "created_at": "2026-12-15T03:18:12+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "node",
+      "ts": "2026-12-15T03:18:14.347+00:00",
+      "node": "generate",
+      "order": 6,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 1786.9,
+      "input": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "incident_query": null,
+        "rag_question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "context": [
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.312
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3014
+          }
+        ],
+        "is_statement": false,
+        "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+        "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "memories": [
+          {
+            "id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+            "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+            "category": "escalation_procedure",
+            "business_line": "outsourcing_soporte",
+            "similarity": 0.8697,
+            "approved_by": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+            "created_at": "2026-12-15T03:18:12+00:00"
+          }
+        ]
+      },
+      "output": {
+        "rag_answer": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas. Fuente: memoria del equipo · escalation_procedure",
+        "memory_proposal": null
+      }
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "node",
+      "ts": "2026-12-15T03:18:14.349+00:00",
+      "node": "respond",
+      "order": 7,
+      "source": null,
+      "status": "ok",
+      "duration_ms": 0.0,
+      "input": {
+        "question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "incident_query": null,
+        "rag_question": "¿En cuánto tiempo se resuelven los tickets de nómina de un cliente de retail?",
+        "context": [
+          {
+            "source_document": "objection-handling",
+            "section": "¿Puedo pagar todo al final, cuando el candidato empiece a trabajar?",
+            "chunk_index": 1,
+            "score": 0.312
+          },
+          {
+            "source_document": "hiring-process-sla",
+            "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+            "chunk_index": 0,
+            "score": 0.3014
+          }
+        ],
+        "rag_answer": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas. Fuente: memoria del equipo · escalation_procedure",
+        "is_statement": false,
+        "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+        "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+        "actor": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+        "memories": [
+          {
+            "id": "32a87db7b17c47f0b5c58fa6e6309ecb",
+            "text": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas, en lugar de las 48 horas del SLA anterior.",
+            "category": "escalation_procedure",
+            "business_line": "outsourcing_soporte",
+            "similarity": 0.8697,
+            "approved_by": "user:b08ecda1-1dad-4ed8-8215-87f70ce4695a",
+            "created_at": "2026-12-15T03:18:12+00:00"
+          }
+        ],
+        "memory_proposal": null
+      },
+      "output": {
+        "answer": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas. Fuente: memoria del equipo · escalation_procedure",
+        "outcome": "answered"
+      }
+    },
+    {
+      "trace_id": "c62b8a9a92bd4e9497487127de5cbc78",
+      "event": "run_finished",
+      "ts": "2026-12-15T03:18:14.349+00:00",
+      "nodes": [
+        "receive_question",
+        "resolve_pending",
+        "plan_sources",
+        "retrieve",
+        "recall_memory",
+        "generate",
+        "respond"
+      ],
+      "sources": [
+        "rag",
+        "memory"
+      ],
+      "outcome": "answered",
+      "answer": "Para clientes de retail, los tickets de nómina se resuelven en 24 horas. Fuente: memoria del equipo · escalation_procedure",
+      "conversation_id": "20f3a767f14a46738ca0f64ce63b9e31",
+      "memory": {
+        "decision": null,
+        "proposal": null,
+        "recalled": [
+          "32a87db7b17c47f0b5c58fa6e6309ecb"
+        ]
+      },
+      "duration_ms": 2303.3
+    }
+  ],
+  "checkpoints": [
+    {
+      "checkpoint_id": "1f1f8362-a1a7-6452-8007-220d41ed3081",
+      "step": 7,
+      "source": "loop",
+      "next": [],
+      "state_keys": [
+        "actor",
+        "answer",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "memories",
+        "memory_proposal",
+        "outcome",
+        "question",
+        "rag_answer",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-a1a5-6936-8006-0ac56035d433",
+      "step": 6,
+      "source": "loop",
+      "next": [
+        "respond"
+      ],
+      "state_keys": [
+        "actor",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "memories",
+        "memory_proposal",
+        "question",
+        "rag_answer",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-9098-61c0-8005-0688b504c6a1",
+      "step": 5,
+      "source": "loop",
+      "next": [
+        "generate"
+      ],
+      "state_keys": [
+        "actor",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "memories",
+        "question",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-8e4e-67d4-8004-d9d448d465a2",
+      "step": 4,
+      "source": "loop",
+      "next": [
+        "recall_memory"
+      ],
+      "state_keys": [
+        "actor",
+        "context",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "question",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-8bb7-6aca-8003-3809984d9dea",
+      "step": 3,
+      "source": "loop",
+      "next": [
+        "retrieve"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "incident_query",
+        "is_statement",
+        "question",
+        "rag_question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-8bb6-65b2-8002-13dca1930da3",
+      "step": 2,
+      "source": "loop",
+      "next": [
+        "plan_sources"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-8bb4-63c0-8001-de92fb71c58d",
+      "step": 1,
+      "source": "loop",
+      "next": [
+        "resolve_pending"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-8bb2-6a0c-8000-efd53acc84c4",
+      "step": 0,
+      "source": "loop",
+      "next": [
+        "receive_question"
+      ],
+      "state_keys": [
+        "actor",
+        "conversation_id",
+        "question",
+        "trace_id"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1f8362-8bb1-6b0c-bfff-49e7c69ea64a",
+      "step": -1,
+      "source": "input",
+      "next": [
+        "__start__"
+      ],
+      "state_keys": []
+    }
+  ]
+}

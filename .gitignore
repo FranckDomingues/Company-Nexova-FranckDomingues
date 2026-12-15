@@ -46,3 +46,5 @@ services/api/data/uploads/
 
 # Agent traces (services/agent/tracing.py, JSONL, local only)
 services/agent/.traces/
+# Agent memory (services/agent/memory, SQLite, local only)
+services/agent/.memory/
