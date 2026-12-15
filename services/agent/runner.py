@@ -13,7 +13,12 @@ from langgraph.checkpoint.memory import MemorySaver
 from .graph import build_graph, compile_agent_graph
 from .nodes import GenerateAnswer, Retrieve
 from .pipeline import rag_pipeline
-from .tracing import JsonlTracer
+from .tools.incidents import IncidentsTool
+from .tracing import NODE_SOURCES, JsonlTracer
+
+
+def sources_of(executed: list[str]) -> list[str]:
+    return [NODE_SOURCES[node] for node in executed if node in NODE_SOURCES]
 
 
 @dataclass(frozen=True)
@@ -22,6 +27,7 @@ class AgentRun:
     answer: str
     outcome: str
     nodes: list[str]
+    sources: list[str]              # sources actually used, in order: "incident_lookup" (tool) and/or "rag"
 
 
 class AgentRunFailed(RuntimeError):
@@ -36,7 +42,8 @@ class AgentRunFailed(RuntimeError):
 class Agent:
     def __init__(self, *, retrieve: Retrieve | None = None, generate_answer: GenerateAnswer | None = None,
                  no_context_answer: str | None = None, tracer: JsonlTracer | None = None,
-                 checkpointer: MemorySaver | None = None, max_threads: int = 200):
+                 checkpointer: MemorySaver | None = None, incidents_tool: IncidentsTool | None = None,
+                 max_threads: int = 200):
         if retrieve is None or generate_answer is None or no_context_answer is None:
             rag = rag_pipeline()                        # data/pipelines/rag.py — reused, not rewritten
             retrieve = retrieve or rag.retrieve
@@ -44,8 +51,10 @@ class Agent:
             no_context_answer = no_context_answer or rag.NO_CONTEXT_ANSWER
         self.tracer = tracer or JsonlTracer()
         self.checkpointer = checkpointer or MemorySaver()
+        self.incidents_tool = incidents_tool or IncidentsTool()
         self.graph = compile_agent_graph(
-            build_graph(retrieve, generate_answer, no_context_answer, wrap=self.tracer.wrap), self.checkpointer)
+            build_graph(retrieve, generate_answer, no_context_answer, self.incidents_tool, wrap=self.tracer.wrap),
+            self.checkpointer)
         self._threads: deque[str] = deque()
         self._max_threads = max_threads
 
@@ -59,16 +68,16 @@ class Agent:
         except Exception as exc:
             executed = self.tracer.executed_nodes(trace_id, forget=True)
             node = executed[-1] if executed else None
-            self.tracer.write(trace_id, "run_failed", nodes=executed, failed_node=node,
+            self.tracer.write(trace_id, "run_failed", nodes=executed, sources=sources_of(executed), failed_node=node,
                               error=f"{type(exc).__name__}: {str(exc)[:300]}",
                               duration_ms=round((time.perf_counter() - started) * 1000, 1))
             self._remember(trace_id)
             raise AgentRunFailed(trace_id, node) from exc
         executed = self.tracer.executed_nodes(trace_id, forget=True)
-        self.tracer.write(trace_id, "run_finished", nodes=executed, outcome=final.get("outcome"),
+        self.tracer.write(trace_id, "run_finished", nodes=executed, sources=sources_of(executed), outcome=final.get("outcome"),
                           answer=final.get("answer"), duration_ms=round((time.perf_counter() - started) * 1000, 1))
         self._remember(trace_id)
-        return AgentRun(trace_id, final.get("answer", ""), final.get("outcome", ""), executed)
+        return AgentRun(trace_id, final.get("answer", ""), final.get("outcome", ""), executed, sources_of(executed))
 
     def checkpoints(self, trace_id: str) -> list[dict[str, Any]]:
         """Checkpoint history of a run (newest first): one per state transition, from the checkpointer."""

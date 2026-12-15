@@ -1,16 +1,16 @@
-"""Nexova support agent (task 21, LangGraph — Parte 1): the RAG flow of data/pipelines/rag.py as an explicit graph.
+"""Nexova support agent (tasks 21–22, LangGraph): the RAG of data/pipelines/rag.py and the incident tool as an
+explicit graph.
 
-    receive_question ──(invalid)──────────────────────────────► END
-           │ (valid)
-           ▼
-       retrieve ──(no chunk ≥ min_score)──► no_context ──────► END
-           │ (context)
-           ▼
-       generate ────────────────────────────────────────────► END
+    receive_question ─(rejected)──────────────────────────────────────────► END
+          │ (valid)
+    plan_sources ─(knowledge)──────────────► retrieve ─(no_context)─► no_context ─┐
+          │ (incidents)                        ▲  │ (has_context)                 │
+    incident_lookup ─(knowledge: mixed question)┘  └─► generate ────────────────►├─► respond ─► END
+          └─(respond: ticket-only question) ─────────────────────────────────────┘
 
 services/ is not an installed package: the API loads this package by file path (services/api/app/main.py), so
 modules here import each other relatively. retrieve() and generate_answer() come from data/pipelines/rag.py
-(pipeline.py loads that module once); nothing of the RAG is re-implemented here.
+(pipeline.py loads that module once); the incident tool reads the real Incident Manager over HTTP (tools/).
 """
 
 from .graph import AgentGraphError, build_graph, compile_agent_graph
