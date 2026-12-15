@@ -1,6 +1,6 @@
 """Tasks 21–22 — unit tests of the LangGraph agent (services/agent/): structure, routing, node contract,
 compile-time failures, checkpointing and the JSONL trace. Stubs only: no Qdrant, no LLM, no network (the incident
-tool gets an httpx.MockTransport; its own tests are in test_agent_tools.py).
+tool talks to a fake MCP layer, tests/pipelines/agent_fakes.py; its own tests are in test_agent_tools.py).
 
     python -m pytest tests/pipelines/test_agent_graph.py
 """
@@ -14,7 +14,6 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("langgraph")
-import httpx  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
@@ -34,19 +33,12 @@ def _load_agent():
 agent_pkg = _load_agent()
 from nexova_agent import graph as graph_mod, nodes, runner, tracing  # noqa: E402
 from nexova_agent.pipeline import rag_pipeline  # noqa: E402
-from nexova_agent.tools.incidents import IncidentsTool  # noqa: E402
-
-TICKET = {"id": 12, "title": "Candidato no se presentó a la entrevista final", "description": "…", "category": "candidate_issue",
-          "status": "in_progress", "origin": "customer", "branch": "miami_office",
-          "created_at": "2026-12-10T09:00:00Z", "updated_at": "2026-12-12T16:30:00Z"}
+from agent_fakes import FakeMcpServer, mcp_tool  # noqa: E402
 
 
-def incidents_tool(handler=None):
-    def default(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/api/incidents/12":
-            return httpx.Response(200, json=TICKET)
-        return httpx.Response(404, json={"detail": "Incident not found."})
-    return IncidentsTool(base_url="http://incidents.test", transport=httpx.MockTransport(handler or default))
+def incidents_tool():
+    """The agent's MCP incident tool over a fake MCP layer (ticket 12 exists; anything else is INCIDENT_NOT_FOUND)."""
+    return mcp_tool(FakeMcpServer())
 
 CHUNK = {"company": "nexova", "source_document": "pricing-model", "section": "Formación corporativa", "language": "es",
          "chunk_index": 2, "text": "Programa de 8 semanas: desde 6.200 USD para grupos de hasta 15 personas.", "score": 0.667}

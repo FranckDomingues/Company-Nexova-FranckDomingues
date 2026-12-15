@@ -1,0 +1,28 @@
+[mcp]
+36 passed in 9.00s
+
+[api]
+SKIPPED [1] tests/test_pipeline_postgres_local.py:86: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_pipeline_postgres_local.py:106: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_pipeline_postgres_local.py:127: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_pipeline_postgres_local.py:136: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_telemetry_postgres_local.py:34: set TELEMETRY_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_telemetry_postgres_local.py:48: set TELEMETRY_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [3] tests/test_telemetry_postgres_local.py:73: set TELEMETRY_PG_LOCAL_URL to a local PostgreSQL to run
+285 passed, 9 skipped, 4 warnings, 9 subtests passed in 34.69s
+
+[pipelines]
+SKIPPED [1] tests/pipelines/test_sales_forecasting.py:183: could not import 'sklearn.model_selection': No module named 'sklearn'
+193 passed, 1 skipped, 1 warning in 13.84s
+
+[forecast]
+16 passed in 1.80s
+
+[telepg]
+5 passed in 0.56s
+
+[pipepg]
+4 passed in 184.33s (0:03:04)
+--- Logging error ---
+ValueError: I/O operation on closed file.
+Message: 'Stopping temporary server on http://127.0.0.1:8174'

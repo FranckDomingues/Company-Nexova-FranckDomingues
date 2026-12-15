@@ -1,0 +1,197 @@
+{
+  "realm": "nexova",
+  "displayName": "Nexova (development)",
+  "enabled": true,
+  "sslRequired": "external",
+  "accessTokenLifespan": 900,
+  "registrationAllowed": false,
+  "clientScopes": [
+    {
+      "name": "incidents:read",
+      "description": "Leer tickets del gestor de incidencias",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Leer tickets del gestor de incidencias"
+      }
+    },
+    {
+      "name": "incidents:write",
+      "description": "Crear tickets y cambiar su estado",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Crear tickets y cambiar su estado"
+      }
+    },
+    {
+      "name": "inventory:read",
+      "description": "Consultar el inventario (solo lectura)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Consultar el inventario (solo lectura)"
+      }
+    },
+    {
+      "name": "nexova-mcp-audience",
+      "description": "aud = the MCP server (MCP_RESOURCE_URL), sub and client_id claims",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "${MCP_RESOURCE_URL}",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "client_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "client_id",
+            "claim.name": "client_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "nexova-mcp-audience"
+  ],
+  "defaultOptionalClientScopes": [],
+  "clients": [
+    {
+      "clientId": "nexova-agent",
+      "name": "Nexova support agent (LangGraph, services/agent)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_AGENT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "nexova-mcp-audience",
+        "incidents:read"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "nexova-mcp-tester",
+      "name": "Nexova MCP tester (all scopes, demos)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_TESTER_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "nexova-mcp-audience",
+        "incidents:read",
+        "incidents:write",
+        "inventory:read"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "nexova-inventory-reader",
+      "name": "Inventory read-only client (least-privilege demo)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_READER_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "nexova-mcp-audience",
+        "inventory:read"
+      ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "mcp-playground",
+      "name": "MCP Playground (browser, authorization code + PKCE)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "https://www.mcpplayground.tech/*",
+        "https://mcpplayground.tech/*",
+        "http://localhost:*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "defaultClientScopes": [
+        "nexova-mcp-audience"
+      ],
+      "optionalClientScopes": [
+        "incidents:read",
+        "incidents:write",
+        "inventory:read"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-support",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Support",
+      "email": "demo-support@nexova.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

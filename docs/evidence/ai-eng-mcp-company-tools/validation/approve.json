@@ -1,0 +1,84 @@
+[
+  {
+    "trace_id": "d79a201fae7e4fbfa2fbdc8d20ed803b",
+    "event": "run_started",
+    "ts": "2026-12-15T04:37:59.122+00:00",
+    "question": "Sí, guárdalo.",
+    "conversation_id": "2ec5c8460fa4404aaaf4b7d3eb147cbe"
+  },
+  {
+    "trace_id": "d79a201fae7e4fbfa2fbdc8d20ed803b",
+    "event": "node",
+    "ts": "2026-12-15T04:37:59.123+00:00",
+    "node": "receive_question",
+    "order": 1,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "question": "Sí, guárdalo."
+    }
+  },
+  {
+    "trace_id": "d79a201fae7e4fbfa2fbdc8d20ed803b",
+    "event": "node",
+    "ts": "2026-12-15T04:38:00.875+00:00",
+    "node": "resolve_pending",
+    "order": 2,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 1751.5,
+    "output": {
+      "memory_decision": {
+        "status": "approved",
+        "memory_id": "9c021d3187cf4848a536a5639f602549",
+        "write": "added",
+        "text": "Todos los lunes tras la actualización, el portal de nóminas de retail da el error R24 y se soluciona reiniciando la sesión.",
+        "label": "aprobar",
+        "confidence": 1.0
+      },
+      "question": ""
+    }
+  },
+  {
+    "trace_id": "d79a201fae7e4fbfa2fbdc8d20ed803b",
+    "event": "node",
+    "ts": "2026-12-15T04:38:00.876+00:00",
+    "node": "respond",
+    "order": 3,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "answer": "Hecho: lo recordaré en próximas conversaciones — «Todos los lunes tras la actualización, el portal de nóminas de retail da el error R24 y se soluciona reiniciando la sesión.».",
+      "outcome": "memory_resolved"
+    }
+  },
+  {
+    "trace_id": "d79a201fae7e4fbfa2fbdc8d20ed803b",
+    "event": "run_finished",
+    "ts": "2026-12-15T04:38:00.877+00:00",
+    "nodes": [
+      "receive_question",
+      "resolve_pending",
+      "respond"
+    ],
+    "sources": [],
+    "outcome": "memory_resolved",
+    "answer": "Hecho: lo recordaré en próximas conversaciones — «Todos los lunes tras la actualización, el portal de nóminas de retail da el error R24 y se soluciona reiniciando la sesión.».",
+    "conversation_id": "2ec5c8460fa4404aaaf4b7d3eb147cbe",
+    "memory": {
+      "decision": {
+        "status": "approved",
+        "memory_id": "9c021d3187cf4848a536a5639f602549",
+        "write": "added",
+        "text": "Todos los lunes tras la actualización, el portal de nóminas de retail da el error R24 y se soluciona reiniciando la sesión.",
+        "label": "aprobar",
+        "confidence": 1.0
+      },
+      "proposal": null,
+      "recalled": []
+    },
+    "duration_ms": 1755.0
+  }
+]

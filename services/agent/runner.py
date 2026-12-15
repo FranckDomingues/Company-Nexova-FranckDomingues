@@ -15,7 +15,7 @@ from .graph import build_graph, compile_agent_graph
 from .memory.agent import AgentMemory
 from .nodes import GenerateAnswer, Retrieve
 from .pipeline import rag_pipeline
-from .tools.incidents import IncidentsTool
+from .tools.incidents import McpIncidentsTool
 from .tracing import NODE_SOURCES, JsonlTracer
 
 
@@ -46,7 +46,7 @@ class AgentRunFailed(RuntimeError):
 class Agent:
     def __init__(self, *, retrieve: Retrieve | None = None, generate_answer: GenerateAnswer | None = None,
                  no_context_answer: str | None = None, tracer: JsonlTracer | None = None,
-                 checkpointer: MemorySaver | None = None, incidents_tool: IncidentsTool | None = None,
+                 checkpointer: MemorySaver | None = None, incidents_tool: McpIncidentsTool | None = None,
                  memory: AgentMemory | None = None, max_threads: int = 200):
         if retrieve is None or generate_answer is None or no_context_answer is None:
             rag = rag_pipeline()                        # data/pipelines/rag.py — reused, not rewritten
@@ -55,7 +55,7 @@ class Agent:
             no_context_answer = no_context_answer or rag.NO_CONTEXT_ANSWER
         self.tracer = tracer or JsonlTracer()
         self.checkpointer = checkpointer or MemorySaver()
-        self.incidents_tool = incidents_tool or IncidentsTool()
+        self.incidents_tool = incidents_tool or McpIncidentsTool()
         self.memory = memory
         self.graph = compile_agent_graph(
             build_graph(retrieve, generate_answer, no_context_answer, self.incidents_tool, wrap=self.tracer.wrap,

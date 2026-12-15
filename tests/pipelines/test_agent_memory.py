@@ -32,7 +32,7 @@ from nexova_agent.memory.agent import AgentMemory  # noqa: E402
 from nexova_agent.memory.llm import GeneratedTurn, MemoryProposal, ReplyLabel, decision_of  # noqa: E402
 from nexova_agent.memory.policy import check_forbidden  # noqa: E402
 from nexova_agent.memory.store import MemoryStore  # noqa: E402
-from nexova_agent.tools.incidents import IncidentLookupOutput, IncidentsTool  # noqa: E402
+from nexova_agent.tools.incidents import IncidentLookupOutput, McpIncidentsTool  # noqa: E402
 
 ALICE, BOB = "user:alice", "user:bob"
 
@@ -92,11 +92,11 @@ class Clock:
         return self.now
 
 
-class NoIncidents(IncidentsTool):
-    """The Incident Manager answers with no tickets; `requests` records what was asked."""
+class NoIncidents(McpIncidentsTool):
+    """The company-tools MCP server answers with no tickets; `requests` records what was asked."""
 
     def __init__(self):
-        super().__init__(base_url="http://incidents.test")
+        super().__init__(server_url="http://mcp.test/mcp")
         self.requests = []
 
     def lookup(self, request):

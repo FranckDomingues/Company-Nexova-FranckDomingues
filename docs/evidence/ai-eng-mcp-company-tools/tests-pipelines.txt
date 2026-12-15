@@ -1,0 +1,81 @@
+192 passed, 1 skipped, 1 warning in 14.02s
+tests/pipelines/test_agent_tools.py::test_lookup_by_id_calls_the_get_incident_mcp_tool PASSED
+tests/pipelines/test_agent_tools.py::test_filters_go_to_list_incidents_with_the_api_values PASSED
+tests/pipelines/test_agent_tools.py::test_missing_ticket_is_not_found PASSED
+tests/pipelines/test_agent_tools.py::test_failures_fall_back_to_unavailable_instead_of_raising[down-mcp unreachable] PASSED
+tests/pipelines/test_agent_tools.py::test_failures_fall_back_to_unavailable_instead_of_raising[unauthorized-mcp unreachable: HTTPStatusError] PASSED
+tests/pipelines/test_agent_tools.py::test_failures_fall_back_to_unavailable_instead_of_raising[tool_error-UPSTREAM_UNAVAILABLE] PASSED
+tests/pipelines/test_agent_tools.py::test_failures_fall_back_to_unavailable_instead_of_raising[garbage-unexpected MCP response] PASSED
+tests/pipelines/test_agent_tools.py::test_failures_fall_back_to_unavailable_instead_of_raising[timeout-timeout after 0.2 s] PASSED
+tests/pipelines/test_agent_tools.py::test_the_timeout_is_explicit_and_numeric PASSED
+tests/pipelines/test_agent_tools.py::test_the_agent_has_no_direct_path_to_the_incident_manager PASSED
+tests/pipelines/test_agent_tools.py::test_the_agent_only_uses_read_tools PASSED
+tests/pipelines/test_agent_tools.py::test_oauth_credentials_come_from_the_environment PASSED
+tests/pipelines/test_agent_tools.py::test_without_oauth_configuration_the_lookup_is_unavailable PASSED
+tests/pipelines/test_agent_tools.py::test_input_contract_rejects_unknown_values PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfEn qu\xe9 estado est\xe1 el ticket 482?-incident_query0-None] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfC\xf3mo va el caso #12?-incident_query1-None] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfCu\xe1ntas incidencias abiertas hay en Miami?-incident_query2-None] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfHay incidencias de SLA en curso?-incident_query3-None] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfEn qu\xe9 estado est\xe1 la incidencia 12? \xbfY cu\xe1nto tarda de media una b\xfasqueda ejecutiva?-incident_query4-\xbfY cu\xe1nto tarda de media una b\xfasqueda ejecutiva?] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[Revisa el ticket n\xba 15 y dime qu\xe9 tarifa cobramos por headhunting-incident_query5-dime qu\xe9 tarifa cobramos por headhunting] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfCu\xe1nto cuesta un programa de formaci\xf3n de 8 semanas?-None-\xbfCu\xe1nto cuesta un programa de formaci\xf3n de 8 semanas?] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfQu\xe9 pasa en caso de que el candidato deje el puesto?-None-\xbfQu\xe9 pasa en caso de que el candidato deje el puesto?] PASSED
+tests/pipelines/test_agent_tools.py::test_planner_picks_the_sources_from_the_question[\xbfQu\xe9 incluye el outsourcing y cu\xe1l es el tama\xf1o m\xednimo?-None-\xbfQu\xe9 incluye el outsourcing y cu\xe1l es el tama\xf1o m\xednimo?] PASSED
+tests/pipelines/test_agent_tools.py::test_ticket_question_uses_the_tool_and_not_the_rag PASSED
+tests/pipelines/test_agent_tools.py::test_knowledge_question_uses_the_rag_and_not_the_tool PASSED
+tests/pipelines/test_agent_tools.py::test_mixed_question_uses_the_tool_then_the_rag_for_its_own_part PASSED
+tests/pipelines/test_agent_tools.py::test_unavailable_incident_manager_gives_an_honest_answer[timeout] PASSED
+tests/pipelines/test_agent_tools.py::test_unavailable_incident_manager_gives_an_honest_answer[down] PASSED
+tests/pipelines/test_agent_tools.py::test_missing_ticket_is_reported_not_invented PASSED
+tests/pipelines/test_agent_tools.py::test_filtered_answer_lists_the_real_rows PASSED
+tests/pipelines/test_agent_evals.py::test_every_case_has_a_complete_recorded_trace PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[pricing-training-8w] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[objection-terna] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[discount-22-to-15] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[sla-executive-average] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[competitors-transparency] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[out-of-domain] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[empty-question] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[ticket-status] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[ticket-list-open-miami] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[ticket-not-found] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[ticket-and-knowledge] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[fallback-incident-manager-down] PASSED
+tests/pipelines/test_agent_evals.py::test_route_and_outcome_match_the_expectation[fallback-incident-manager-timeout] PASSED
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[pricing-training-8w] PASSED
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[objection-terna] PASSED
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[discount-22-to-15] PASSED
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[sla-executive-average] PASSED
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[competitors-transparency] PASSED
+tests/pipelines/test_agent_evals.py::test_retrieve_runs_before_generate_and_generate_uses_its_context[ticket-and-knowledge] PASSED
+tests/pipelines/test_agent_evals.py::test_an_empty_question_never_reaches_retrieve_or_generate PASSED
+tests/pipelines/test_agent_evals.py::test_out_of_domain_question_is_answered_honestly_without_the_model PASSED
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[pricing-training-8w] PASSED
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[objection-terna] PASSED
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[discount-22-to-15] PASSED
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[sla-executive-average] PASSED
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[competitors-transparency] PASSED
+tests/pipelines/test_agent_evals.py::test_answer_is_grounded_in_the_knowledge_base[ticket-and-knowledge] PASSED
+tests/pipelines/test_agent_evals.py::test_delivery_times_are_averages_not_guarantees PASSED
+tests/pipelines/test_agent_evals.py::test_discount_request_is_referred_to_marcos_ibanez_not_granted PASSED
+tests/pipelines/test_agent_evals.py::test_ticket_questions_are_resolved_with_the_tool_not_the_rag[ticket-status] PASSED
+tests/pipelines/test_agent_evals.py::test_ticket_questions_are_resolved_with_the_tool_not_the_rag[ticket-list-open-miami] PASSED
+tests/pipelines/test_agent_evals.py::test_ticket_questions_are_resolved_with_the_tool_not_the_rag[ticket-not-found] PASSED
+tests/pipelines/test_agent_evals.py::test_ticket_questions_are_resolved_with_the_tool_not_the_rag[fallback-incident-manager-down] PASSED
+tests/pipelines/test_agent_evals.py::test_ticket_questions_are_resolved_with_the_tool_not_the_rag[fallback-incident-manager-timeout] PASSED
+tests/pipelines/test_agent_evals.py::test_knowledge_questions_are_resolved_with_the_rag_not_the_tool[pricing-training-8w] PASSED
+tests/pipelines/test_agent_evals.py::test_knowledge_questions_are_resolved_with_the_rag_not_the_tool[objection-terna] PASSED
+tests/pipelines/test_agent_evals.py::test_knowledge_questions_are_resolved_with_the_rag_not_the_tool[discount-22-to-15] PASSED
+tests/pipelines/test_agent_evals.py::test_knowledge_questions_are_resolved_with_the_rag_not_the_tool[sla-executive-average] PASSED
+tests/pipelines/test_agent_evals.py::test_knowledge_questions_are_resolved_with_the_rag_not_the_tool[competitors-transparency] PASSED
+tests/pipelines/test_agent_evals.py::test_knowledge_questions_are_resolved_with_the_rag_not_the_tool[out-of-domain] PASSED
+tests/pipelines/test_agent_evals.py::test_a_mixed_question_uses_the_tool_then_the_rag_on_its_own_part PASSED
+tests/pipelines/test_agent_evals.py::test_tool_answer_reports_exactly_what_the_incident_manager_returned[ticket-status] PASSED
+tests/pipelines/test_agent_evals.py::test_tool_answer_reports_exactly_what_the_incident_manager_returned[ticket-list-open-miami] PASSED
+tests/pipelines/test_agent_evals.py::test_tool_answer_reports_exactly_what_the_incident_manager_returned[ticket-and-knowledge] PASSED
+tests/pipelines/test_agent_evals.py::test_a_missing_ticket_is_reported_not_invented PASSED
+tests/pipelines/test_agent_evals.py::test_fallback_when_the_incident_manager_fails_never_invents_a_status[fallback-incident-manager-down] PASSED
+tests/pipelines/test_agent_evals.py::test_fallback_when_the_incident_manager_fails_never_invents_a_status[fallback-incident-manager-timeout] PASSED
+tests/pipelines/test_agent_evals.py::test_the_tool_timeout_bounds_the_run PASSED
+============================== 79 passed in 6.58s ==============================

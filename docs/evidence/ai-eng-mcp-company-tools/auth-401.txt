@@ -1,0 +1,32 @@
+$ curl -s http://localhost:8765/.well-known/oauth-protected-resource/mcp
+{
+    "resource": "http://localhost:8765/mcp",
+    "scopes_supported": [
+        "incidents:read",
+        "incidents:write",
+        "inventory:read"
+    ],
+    "bearer_methods_supported": [
+        "header"
+    ],
+    "resource_name": "Nexova company tools (Incident Manager + read-only inventory)",
+    "resource_documentation": "https://github.com/FranckDomingues/Company-Nexova-FranckDomingues/tree/main/mcps/company-tools",
+    "authorization_servers": [
+        "http://localhost:8080/realms/nexova"
+    ]
+}
+
+$ curl -si -X POST http://localhost:8765/mcp  (tools/list, sin token)
+HTTP/1.1 401 Unauthorized
+server: uvicorn
+www-authenticate: Bearer error="missing_auth_header", error_description="Missing `Authorization` header. Please provide a valid bearer token.", resource_metadata="http://localhost:8765/.well-known/oauth-protected-resource/mcp"
+content-length: 122
+content-type: application/json
+vary: Origin
+
+{"error":"missing_auth_header","error_description":"Missing `Authorization` header. Please provide a valid bearer token."}
+
+
+$ curl -si -X POST http://localhost:8765/mcp -H "Authorization: Basic ..."
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer error="invalid_auth_header_format", error_description="Invalid `Authorization` header format. Expected "Bearer <token>".", resource_metadata="http://localhost:8765/.well-known/oauth-protected-resource/mcp"

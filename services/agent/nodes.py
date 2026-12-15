@@ -24,7 +24,7 @@ from .memory.agent import AgentMemory
 from .memory.llm import decision_of
 from .planner import plan_sources as _plan
 from .state import AgentState
-from .tools.incidents import IncidentLookupInput, IncidentLookupOutput, IncidentsTool
+from .tools.incidents import IncidentLookupInput, IncidentLookupOutput, McpIncidentsTool
 
 QUESTION_MIN = 3
 QUESTION_MAX = 1000
@@ -51,7 +51,7 @@ def plan_sources(state: AgentState) -> AgentState:
     return _plan(state["question"])
 
 
-def make_incident_node(tool: IncidentsTool) -> Callable[[AgentState], AgentState]:
+def make_incident_node(tool: McpIncidentsTool) -> Callable[[AgentState], AgentState]:
     def incident_lookup(state: AgentState) -> AgentState:
         try:
             request = IncidentLookupInput.model_validate(state["incident_query"])
