@@ -1,0 +1,109 @@
+[
+  {
+    "trace_id": "df16db35d519419cab9e3c54a35f6726",
+    "event": "run_started",
+    "ts": "2026-12-15T04:37:38.879+00:00",
+    "question": "¿En qué estado está el ticket 482?",
+    "conversation_id": "b76fc7720faf44f38e4e6f075c3971da"
+  },
+  {
+    "trace_id": "df16db35d519419cab9e3c54a35f6726",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.880+00:00",
+    "node": "receive_question",
+    "order": 1,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "question": "¿En qué estado está el ticket 482?"
+    }
+  },
+  {
+    "trace_id": "df16db35d519419cab9e3c54a35f6726",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.881+00:00",
+    "node": "resolve_pending",
+    "order": 2,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.2,
+    "output": {}
+  },
+  {
+    "trace_id": "df16db35d519419cab9e3c54a35f6726",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.881+00:00",
+    "node": "plan_sources",
+    "order": 3,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "incident_query": {
+        "incident_id": 482
+      },
+      "rag_question": null,
+      "is_statement": false
+    }
+  },
+  {
+    "trace_id": "df16db35d519419cab9e3c54a35f6726",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.956+00:00",
+    "node": "incident_lookup",
+    "order": 4,
+    "source": "incident_lookup",
+    "status": "ok",
+    "duration_ms": 74.9,
+    "output": {
+      "incident_result": {
+        "status": "not_found",
+        "incidents": [],
+        "total_matches": 0,
+        "error": null,
+        "duration_ms": 74.9,
+        "via": "mcp:company-tools",
+        "mcp_tool": "get_incident"
+      }
+    }
+  },
+  {
+    "trace_id": "df16db35d519419cab9e3c54a35f6726",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.957+00:00",
+    "node": "respond",
+    "order": 5,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "answer": "No encuentro la incidencia #482 en el gestor de incidencias. Revisa el número: no puedo confirmar un estado de un ticket que no existe.",
+      "outcome": "answered"
+    }
+  },
+  {
+    "trace_id": "df16db35d519419cab9e3c54a35f6726",
+    "event": "run_finished",
+    "ts": "2026-12-15T04:37:38.957+00:00",
+    "nodes": [
+      "receive_question",
+      "resolve_pending",
+      "plan_sources",
+      "incident_lookup",
+      "respond"
+    ],
+    "sources": [
+      "incident_lookup"
+    ],
+    "outcome": "answered",
+    "answer": "No encuentro la incidencia #482 en el gestor de incidencias. Revisa el número: no puedo confirmar un estado de un ticket que no existe.",
+    "conversation_id": "b76fc7720faf44f38e4e6f075c3971da",
+    "memory": {
+      "decision": null,
+      "proposal": null,
+      "recalled": []
+    },
+    "duration_ms": 78.0
+  }
+]

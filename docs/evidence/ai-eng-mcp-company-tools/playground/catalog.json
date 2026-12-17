@@ -1,0 +1,26 @@
+{
+  "url": "https://nx23-playground-qv7547q69x9f94gv-8765.app.github.dev/mcp",
+  "receivedAt": "2026-12-15T12:38:20.884Z",
+  "tools": [
+    {
+      "name": "get_incident",
+      "description": "Get one Incident Manager ticket by id: status, category, origin, branch, dates and the statuses it can move to next. Scope: incidents:read. Errors: INCIDENT_NOT_FOUND, AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE."
+    },
+    {
+      "name": "list_incidents",
+      "description": "List Incident Manager tickets, newest first, optionally filtered by status, category, origin and branch (exact values). Returns at most `limit` rows plus total_matches. Scope: incidents:read. Errors: AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE."
+    },
+    {
+      "name": "create_incident",
+      "description": "Open a new Incident Manager ticket (status starts as 'open'). Scope: incidents:write. Errors: AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_ERROR, UPSTREAM_UNAVAILABLE."
+    },
+    {
+      "name": "update_incident_status",
+      "description": "Change a ticket's status through the Incident Manager lifecycle endpoint (PATCH /api/incidents/{id}/status). Allowed: open → in_progress | discarded; in_progress → resolved | discarded; resolved and discarded are final. Scope: incidents:write. Errors: INCIDENT_NOT_FOUND, INVALID_STATUS_TRANSITION (with allowed_next_status), AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE."
+    },
+    {
+      "name": "query_inventory",
+      "description": "READ-ONLY inventory query: training kits, certifications and onboarding equipment with current stock per office. action='list' (filters: office, category, sku, below_min_stock) or action='get' (asset_id or sku). The write actions 'create', 'update', 'delete' and 'adjust_stock', and any fields in `changes`, are always rejected with INVENTORY_WRITE_FORBIDDEN: stock only changes through inbound/outbound orders in the backoffice. Scope: inventory:read. Errors: INVENTORY_WRITE_FORBIDDEN, INVENTORY_ITEM_NOT_FOUND, AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE."
+    }
+  ]
+}

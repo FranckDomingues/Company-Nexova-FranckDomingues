@@ -1,0 +1,121 @@
+[
+  {
+    "trace_id": "527a6a8e97b1438c9797d3414ae89fb8",
+    "event": "run_started",
+    "ts": "2026-12-15T04:37:38.432+00:00",
+    "question": "¿En qué estado está la incidencia 1?",
+    "conversation_id": "ad2c0fb689f84763b783b1c533ae870d"
+  },
+  {
+    "trace_id": "527a6a8e97b1438c9797d3414ae89fb8",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.434+00:00",
+    "node": "receive_question",
+    "order": 1,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "question": "¿En qué estado está la incidencia 1?"
+    }
+  },
+  {
+    "trace_id": "527a6a8e97b1438c9797d3414ae89fb8",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.434+00:00",
+    "node": "resolve_pending",
+    "order": 2,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.2,
+    "output": {}
+  },
+  {
+    "trace_id": "527a6a8e97b1438c9797d3414ae89fb8",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.434+00:00",
+    "node": "plan_sources",
+    "order": 3,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "incident_query": {
+        "incident_id": 1
+      },
+      "rag_question": null,
+      "is_statement": false
+    }
+  },
+  {
+    "trace_id": "527a6a8e97b1438c9797d3414ae89fb8",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.768+00:00",
+    "node": "incident_lookup",
+    "order": 4,
+    "source": "incident_lookup",
+    "status": "ok",
+    "duration_ms": 333.5,
+    "output": {
+      "incident_result": {
+        "status": "ok",
+        "incidents": [
+          {
+            "id": 1,
+            "title": "Live check MCP: candidato sin confirmar entrevista",
+            "category": "candidate_issue",
+            "status": "resolved",
+            "origin": "internal",
+            "branch": "valencia_operations",
+            "created_at": "2026-12-15T04:21:54.650212",
+            "updated_at": "2026-12-15T04:21:54.796121",
+            "description": "Ticket de demostración (tarea 23)."
+          }
+        ],
+        "total_matches": 1,
+        "error": null,
+        "duration_ms": 333.5,
+        "via": "mcp:company-tools",
+        "mcp_tool": "get_incident"
+      }
+    }
+  },
+  {
+    "trace_id": "527a6a8e97b1438c9797d3414ae89fb8",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.769+00:00",
+    "node": "respond",
+    "order": 5,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "answer": "La incidencia #1 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#1)",
+      "outcome": "answered"
+    }
+  },
+  {
+    "trace_id": "527a6a8e97b1438c9797d3414ae89fb8",
+    "event": "run_finished",
+    "ts": "2026-12-15T04:37:38.769+00:00",
+    "nodes": [
+      "receive_question",
+      "resolve_pending",
+      "plan_sources",
+      "incident_lookup",
+      "respond"
+    ],
+    "sources": [
+      "incident_lookup"
+    ],
+    "outcome": "answered",
+    "answer": "La incidencia #1 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.\nFuente: gestor de incidencias (#1)",
+    "conversation_id": "ad2c0fb689f84763b783b1c533ae870d",
+    "memory": {
+      "decision": null,
+      "proposal": null,
+      "recalled": []
+    },
+    "duration_ms": 337.5
+  }
+]

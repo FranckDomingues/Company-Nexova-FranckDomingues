@@ -1,0 +1,26 @@
+ticket 200 ['incident_lookup'] La incidencia #1 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.
+Fuente: gestor de incidencias (#1)
+list 200 ['incident_lookup'] Hay 1 incidencia en estado «resuelta» de Operaciones Valencia.
+- #1 «Live check MCP: candidato sin confirmar entrevista» — resuelta, Operaciones Valencia, 2026-12-15
+Fuente: gestor de incidencias
+absent 200 ['incident_lookup'] No encuentro la incidencia #482 en el gestor de incidencias. Revisa el número: no puedo confirmar un estado de un ticket que no existe.
+rag 200 ['rag'] Para un perfil ejecutivo, el tiempo promedio de entrega es de 8 semanas con una terna de 3 candidatos. Es importante aclarar que estos plazos son promedios basados en búsquedas anteriores exitosas y no constituyen una garantía contractual estricta, salvo que el contrato especifique lo contrario.
+mixed 200 ['incident_lookup', 'rag'] La incidencia #1 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.
+Fuente: gestor de incidencias (#1)
+
+Para un perfil ejecutivo C-level, nuestro promedio de entrega es de 8 semanas desde el briefing hasta la terna final. Ten en cuenta que estos son tiempos basados en búsquedas anteriores exitosas y no una garantía contractual estricta, salvo que el contrato lo especifique explícitamente.
+proposal 200 ['rag'] Entendido, he registrado ese patrón recurrente de errores en el portal de nóminas para optimizar nuestros reportes de SLA los lunes.
+
+Fuente: memoria del equipo · incident_pattern
+
+¿Quieres que recuerde esto para próximas conversaciones del equipo? «Todos los lunes tras la actualización, el portal de nóminas de retail da el error R24 y se soluciona reiniciando la sesión.» Responde sí, no, o corrígelo.
+approve 200 [] Hecho: lo recordaré en próximas conversaciones — «Todos los lunes tras la actualización, el portal de nóminas de retail da el error R24 y se soluciona reiniciando la sesión.».
+recall 200 ['incident_lookup', 'rag', 'memory'] La incidencia #1 «Live check MCP: candidato sin confirmar entrevista» está resuelta (incidencia con candidato, origen interna, Operaciones Valencia). Se registró el 2026-12-15; última actualización el 2026-12-15.
+Fuente: gestor de incidencias (#1)
+
+Según nuestra información interna, este es un patrón conocido que ocurre todos los lunes tras la actualización y se resuelve reiniciando la sesión. No ofrecemos garantías de tiempo para este tipo de incidencias operativas específicas, pero nuestro equipo está preparado para asistir en el proceso de verificación de referencias si lo necesitas. Fuente: memoria del equipo · incident_pattern
+second 200 ['rag', 'memory'] Entendido, hemos registrado ese patrón recurrente de incidencias en el helpdesk para nuestro equipo de outsourcing.
+
+¿Quieres que recuerde esto para próximas conversaciones del equipo? «Todos los viernes tras el cierre semanal, el portal de formación da el error F35 y se soluciona vaciando la caché.» Responde sí, no, o corrígelo.
+reject 200 [] De acuerdo, no lo guardo.
+Verified two memory decisions, recall in another conversation, and unchanged active IDs after rejection.

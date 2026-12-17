@@ -1,0 +1,13 @@
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+.......................................................................s [ 81%]
+................................................                         [100%]
+=============================== warnings summary ===============================
+tests/pipelines/test_rag.py::test_setup_is_idempotent_and_removes_stale_points
+  /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/data/process/rag.py:229: UserWarning: Payload indexes have no effect in the local Qdrant, except text indexes with `scoring`, which enable text queries. Please use server Qdrant if you need payload indexes.
+    client.create_payload_index(COLLECTION, field, models.PayloadSchemaType.KEYWORD)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/pipelines/test_sales_forecasting.py:183: could not import 'sklearn.model_selection': No module named 'sklearn'
+263 passed, 1 skipped, 1 warning in 14.82s

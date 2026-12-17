@@ -32,7 +32,7 @@ from nexova_agent.memory.agent import AgentMemory  # noqa: E402
 from nexova_agent.memory.llm import GeneratedTurn, MemoryProposal, ReplyLabel, decision_of  # noqa: E402
 from nexova_agent.memory.policy import check_forbidden  # noqa: E402
 from nexova_agent.memory.store import MemoryStore  # noqa: E402
-from nexova_agent.tools.incidents import IncidentLookupOutput, IncidentsTool  # noqa: E402
+from nexova_agent.tools.incidents import IncidentLookupOutput, McpIncidentsTool  # noqa: E402
 
 ALICE, BOB = "user:alice", "user:bob"
 
@@ -92,11 +92,11 @@ class Clock:
         return self.now
 
 
-class NoIncidents(IncidentsTool):
-    """The Incident Manager answers with no tickets; `requests` records what was asked."""
+class NoIncidents(McpIncidentsTool):
+    """The company-tools MCP server answers with no tickets; `requests` records what was asked."""
 
     def __init__(self):
-        super().__init__(base_url="http://incidents.test")
+        super().__init__(server_url="http://mcp.test/mcp")
         self.requests = []
 
     def lookup(self, request):
@@ -109,7 +109,7 @@ def build(tmp_path, model=None, context=None, clock=None, embedder=None):
     store = MemoryStore(tmp_path / "memory.sqlite3", embedder=embedder, clock=clock or Clock())
     memory = AgentMemory(store=store, generate=model.generate, classify=model.classify)
     retrieval = Retrieval(context)
-    agent = agent_pkg.Agent(retrieve=retrieval, generate_answer=lambda q, c: "unused", no_context_answer="SIN INFO",
+    agent = agent_pkg.Agent(harness=False, retrieve=retrieval, generate_answer=lambda q, c: "unused", no_context_answer="SIN INFO",
                             tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=NoIncidents(),
                             memory=memory)
     return agent, store, model, retrieval
@@ -443,7 +443,7 @@ def test_the_trace_records_the_memory_flow(tmp_path):
 
 
 def test_without_memory_the_graph_is_the_task_22_graph(tmp_path):
-    agent = agent_pkg.Agent(retrieve=Retrieval(), generate_answer=lambda q, c: "ok", no_context_answer="SIN INFO",
+    agent = agent_pkg.Agent(harness=False, retrieve=Retrieval(), generate_answer=lambda q, c: "ok", no_context_answer="SIN INFO",
                             tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=NoIncidents())
     run = agent.run("¿Cuánto tarda una búsqueda ejecutiva?")
     assert run.nodes == ["receive_question", "plan_sources", "retrieve", "generate", "respond"]

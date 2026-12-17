@@ -1,0 +1,159 @@
+[
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "run_started",
+    "ts": "2026-12-15T04:37:38.964+00:00",
+    "question": "¿Cuánto tarda una búsqueda de un perfil ejecutivo? ¿Se lo garantizamos?",
+    "conversation_id": "2850884ead9b42349fe907dd8d1e0fd3"
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.965+00:00",
+    "node": "receive_question",
+    "order": 1,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "question": "¿Cuánto tarda una búsqueda de un perfil ejecutivo? ¿Se lo garantizamos?"
+    }
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.965+00:00",
+    "node": "resolve_pending",
+    "order": 2,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.2,
+    "output": {}
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "node",
+    "ts": "2026-12-15T04:37:38.965+00:00",
+    "node": "plan_sources",
+    "order": 3,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "incident_query": null,
+      "rag_question": "¿Cuánto tarda una búsqueda de un perfil ejecutivo? ¿Se lo garantizamos?",
+      "is_statement": false
+    }
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "node",
+    "ts": "2026-12-15T04:37:39.606+00:00",
+    "node": "retrieve",
+    "order": 4,
+    "source": "rag",
+    "status": "ok",
+    "duration_ms": 640.1,
+    "output": {
+      "context": [
+        {
+          "source_document": "hiring-process-sla",
+          "section": "Tiempos de entrega comprometidos por tipo de búsqueda",
+          "chunk_index": 0,
+          "score": 0.6373
+        },
+        {
+          "source_document": "service-lines",
+          "section": "Headhunting ejecutivo y de mandos medios",
+          "chunk_index": 0,
+          "score": 0.5555
+        },
+        {
+          "source_document": "pricing-model",
+          "section": "Headhunting ejecutivo",
+          "chunk_index": 0,
+          "score": 0.4891
+        },
+        {
+          "source_document": "hiring-process-sla",
+          "section": "Nexova no garantiza tiempos de entrega para búsquedas con requisitos de ubicación…",
+          "chunk_index": 2,
+          "score": 0.4837
+        },
+        {
+          "source_document": "hiring-process-sla",
+          "section": "Si a las 4 semanas de una búsqueda ejecutiva no hay al menos un candidato calificado…",
+          "chunk_index": 1,
+          "score": 0.4287
+        }
+      ]
+    }
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "node",
+    "ts": "2026-12-15T04:37:39.636+00:00",
+    "node": "recall_memory",
+    "order": 5,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 28.7,
+    "output": {
+      "memories": []
+    }
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "node",
+    "ts": "2026-12-15T04:37:48.912+00:00",
+    "node": "generate",
+    "order": 6,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 9275.4,
+    "output": {
+      "rag_answer": "Para un perfil ejecutivo, el tiempo promedio de entrega es de 8 semanas con una terna de 3 candidatos. Es importante aclarar que estos plazos son promedios basados en búsquedas anteriores exitosas y no constituyen una garantía contractual estricta, salvo que el contrato especifique lo contrario.",
+      "memory_proposal": null
+    }
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "node",
+    "ts": "2026-12-15T04:37:48.916+00:00",
+    "node": "respond",
+    "order": 7,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "answer": "Para un perfil ejecutivo, el tiempo promedio de entrega es de 8 semanas con una terna de 3 candidatos. Es importante aclarar que estos plazos son promedios basados en búsquedas anteriores exitosas y no constituyen una garantía contractual estricta, salvo que el contrato especifique lo contrario.",
+      "outcome": "answered"
+    }
+  },
+  {
+    "trace_id": "5989de34249e4a70ab02aeda67afdf34",
+    "event": "run_finished",
+    "ts": "2026-12-15T04:37:48.917+00:00",
+    "nodes": [
+      "receive_question",
+      "resolve_pending",
+      "plan_sources",
+      "retrieve",
+      "recall_memory",
+      "generate",
+      "respond"
+    ],
+    "sources": [
+      "rag"
+    ],
+    "outcome": "answered",
+    "answer": "Para un perfil ejecutivo, el tiempo promedio de entrega es de 8 semanas con una terna de 3 candidatos. Es importante aclarar que estos plazos son promedios basados en búsquedas anteriores exitosas y no constituyen una garantía contractual estricta, salvo que el contrato especifique lo contrario.",
+    "conversation_id": "2850884ead9b42349fe907dd8d1e0fd3",
+    "memory": {
+      "decision": null,
+      "proposal": null,
+      "recalled": []
+    },
+    "duration_ms": 9953.0
+  }
+]

@@ -18,6 +18,9 @@ agent_router = sys.modules["nexova_agent.router"]
 agent_pkg = sys.modules["nexova_agent"]
 memory_agent = sys.modules["nexova_agent.memory.agent"]
 memory_llm = sys.modules["nexova_agent.memory.llm"]
+from nexova_agent.harness import SupportHarness
+from nexova_agent.support import SupportScope
+
 memory_store = sys.modules["nexova_agent.memory.store"]
 
 USER = {"id": 7, "user_uuid": "3b0f6a52-5d3c-4a43-9e44-0e8b8ad1a0a1", "is_active": True, "email": "sdr@example.test", "role": "user"}
@@ -43,7 +46,9 @@ def setup(tmp_path):
     store = memory_store.MemoryStore(tmp_path / "memory.sqlite3")
     memory = memory_agent.AgentMemory(store=store, generate=generate, classify=classify)
     agent = agent_pkg.Agent(retrieve=lambda q: [CHUNK], generate_answer=lambda q, c: "unused", no_context_answer="SIN INFO",
-                            tracer=agent_pkg.JsonlTracer(tmp_path / "traces.jsonl"), memory=memory)
+                            tracer=agent_pkg.JsonlTracer(tmp_path / "traces.jsonl"), memory=memory,
+                            harness=SupportHarness(SupportScope("synthetic", frozenset(f"user:{u['user_uuid']}" for u in (USER, OTHER, MANAGER)),
+                                                                documents=frozenset({"hiring-process-sla"}))))
     current = {"user": USER}
     app.dependency_overrides[agent_router.get_agent] = lambda: agent
     app.dependency_overrides[get_current_user] = lambda: current["user"]

@@ -1,0 +1,6 @@
+# El arranque se niega si el realm interno anuncia otro emisor (Keycloak sin KC_HOSTNAME):
+RuntimeError: OAUTH_DISCOVERY_URL serves issuer 'http://host.docker.internal:8080/realms/nexova', expected OAUTH_ISSUER 'http://localhost:8080/realms/nexova'
+
+# Keycloak del compose sin las credenciales de desarrollo (no importa secretos vacíos):
+$ docker compose --env-file .env.example --profile mcp run --rm --no-deps keycloak
+KC_BOOTSTRAP_ADMIN_PASSWORD is empty: run sh mcps/company-tools/scripts/dev-secrets.sh

@@ -1,0 +1,789 @@
+[
+  {
+    "name": "get_incident",
+    "title": "Get ticket status",
+    "description": "Get one Incident Manager ticket by id: status, category, origin, branch, dates and the statuses it can move to next. Scope: incidents:read. Errors: INCIDENT_NOT_FOUND, AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "incident_id": {
+          "description": "Ticket id in the Incident Manager (the `id` field of a ticket)",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "incident_id"
+      ]
+    },
+    "outputSchema": {
+      "description": "A ticket of the Incident Manager (GET /api/incidents/{id}).",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "technical_failure",
+            "process_error",
+            "client_complaint",
+            "candidate_issue",
+            "staff_issue",
+            "sla_breach",
+            "data_quality",
+            "other"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "in_progress",
+            "resolved",
+            "discarded"
+          ],
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "customer",
+            "branch",
+            "internal"
+          ],
+          "type": "string"
+        },
+        "branch": {
+          "enum": [
+            "central",
+            "valencia_operations",
+            "miami_office",
+            "remote"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "allowed_next_status": {
+          "description": "Statuses this ticket can move to next (lifecycle)",
+          "items": {
+            "enum": [
+              "open",
+              "in_progress",
+              "resolved",
+              "discarded"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "status",
+        "origin",
+        "branch",
+        "created_at",
+        "updated_at",
+        "allowed_next_status"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "title": "Get ticket status",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    }
+  },
+  {
+    "name": "list_incidents",
+    "title": "Search tickets",
+    "description": "List Incident Manager tickets, newest first, optionally filtered by status, category, origin and branch (exact values). Returns at most `limit` rows plus total_matches. Scope: incidents:read. Errors: AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "open",
+                "in_progress",
+                "resolved",
+                "discarded"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lifecycle status"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "technical_failure",
+                "process_error",
+                "client_complaint",
+                "candidate_issue",
+                "staff_issue",
+                "sla_breach",
+                "data_quality",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ticket category"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "enum": [
+                "customer",
+                "branch",
+                "internal"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who reported it"
+        },
+        "branch": {
+          "anyOf": [
+            {
+              "enum": [
+                "central",
+                "valencia_operations",
+                "miami_office",
+                "remote"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nexova office or unit"
+        },
+        "limit": {
+          "default": 20,
+          "description": "Maximum rows returned",
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        }
+      }
+    },
+    "outputSchema": {
+      "properties": {
+        "incidents": {
+          "items": {
+            "description": "A row of GET /api/incidents (no description).",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              },
+              "category": {
+                "enum": [
+                  "technical_failure",
+                  "process_error",
+                  "client_complaint",
+                  "candidate_issue",
+                  "staff_issue",
+                  "sla_breach",
+                  "data_quality",
+                  "other"
+                ],
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "in_progress",
+                  "resolved",
+                  "discarded"
+                ],
+                "type": "string"
+              },
+              "origin": {
+                "enum": [
+                  "customer",
+                  "branch",
+                  "internal"
+                ],
+                "type": "string"
+              },
+              "branch": {
+                "enum": [
+                  "central",
+                  "valencia_operations",
+                  "miami_office",
+                  "remote"
+                ],
+                "type": "string"
+              },
+              "created_at": {
+                "format": "date-time",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "category",
+              "status",
+              "origin",
+              "branch",
+              "created_at"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "total_matches": {
+          "description": "Matches before `limit` was applied",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "incidents",
+        "total_matches"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "title": "Search tickets",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    }
+  },
+  {
+    "name": "create_incident",
+    "title": "Open a ticket",
+    "description": "Open a new Incident Manager ticket (status starts as 'open'). Scope: incidents:write. Errors: AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_ERROR, UPSTREAM_UNAVAILABLE.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "description": "Short summary",
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "description": "What happened",
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "category": {
+          "description": "Ticket category",
+          "enum": [
+            "technical_failure",
+            "process_error",
+            "client_complaint",
+            "candidate_issue",
+            "staff_issue",
+            "sla_breach",
+            "data_quality",
+            "other"
+          ],
+          "type": "string"
+        },
+        "origin": {
+          "description": "customer, branch or internal",
+          "enum": [
+            "customer",
+            "branch",
+            "internal"
+          ],
+          "type": "string"
+        },
+        "branch": {
+          "description": "Nexova office or unit affected",
+          "enum": [
+            "central",
+            "valencia_operations",
+            "miami_office",
+            "remote"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "origin",
+        "branch"
+      ]
+    },
+    "outputSchema": {
+      "description": "A ticket of the Incident Manager (GET /api/incidents/{id}).",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "technical_failure",
+            "process_error",
+            "client_complaint",
+            "candidate_issue",
+            "staff_issue",
+            "sla_breach",
+            "data_quality",
+            "other"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "in_progress",
+            "resolved",
+            "discarded"
+          ],
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "customer",
+            "branch",
+            "internal"
+          ],
+          "type": "string"
+        },
+        "branch": {
+          "enum": [
+            "central",
+            "valencia_operations",
+            "miami_office",
+            "remote"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "allowed_next_status": {
+          "description": "Statuses this ticket can move to next (lifecycle)",
+          "items": {
+            "enum": [
+              "open",
+              "in_progress",
+              "resolved",
+              "discarded"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "status",
+        "origin",
+        "branch",
+        "created_at",
+        "updated_at",
+        "allowed_next_status"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "title": "Open a ticket",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    }
+  },
+  {
+    "name": "update_incident_status",
+    "title": "Move a ticket through its lifecycle",
+    "description": "Change a ticket's status through the Incident Manager lifecycle endpoint (PATCH /api/incidents/{id}/status). Allowed: open → in_progress | discarded; in_progress → resolved | discarded; resolved and discarded are final. Scope: incidents:write. Errors: INCIDENT_NOT_FOUND, INVALID_STATUS_TRANSITION (with allowed_next_status), AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "incident_id": {
+          "description": "Ticket id in the Incident Manager (the `id` field of a ticket)",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "status": {
+          "description": "The new status",
+          "enum": [
+            "open",
+            "in_progress",
+            "resolved",
+            "discarded"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "incident_id",
+        "status"
+      ]
+    },
+    "outputSchema": {
+      "description": "A ticket of the Incident Manager (GET /api/incidents/{id}).",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "technical_failure",
+            "process_error",
+            "client_complaint",
+            "candidate_issue",
+            "staff_issue",
+            "sla_breach",
+            "data_quality",
+            "other"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "in_progress",
+            "resolved",
+            "discarded"
+          ],
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "customer",
+            "branch",
+            "internal"
+          ],
+          "type": "string"
+        },
+        "branch": {
+          "enum": [
+            "central",
+            "valencia_operations",
+            "miami_office",
+            "remote"
+          ],
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "allowed_next_status": {
+          "description": "Statuses this ticket can move to next (lifecycle)",
+          "items": {
+            "enum": [
+              "open",
+              "in_progress",
+              "resolved",
+              "discarded"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "category",
+        "status",
+        "origin",
+        "branch",
+        "created_at",
+        "updated_at",
+        "allowed_next_status"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "title": "Move a ticket through its lifecycle",
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    }
+  },
+  {
+    "name": "query_inventory",
+    "title": "Query inventory (read-only)",
+    "description": "READ-ONLY inventory query: training kits, certifications and onboarding equipment with current stock per office. action='list' (filters: office, category, sku, below_min_stock) or action='get' (asset_id or sku). The write actions 'create', 'update', 'delete' and 'adjust_stock', and any value in `changes`, are always rejected with INVENTORY_WRITE_FORBIDDEN: stock only changes through inbound/outbound orders in the backoffice. Scope: inventory:read. Errors: INVENTORY_WRITE_FORBIDDEN, INVENTORY_ITEM_NOT_FOUND, AUTHZ_INSUFFICIENT_SCOPE, VALIDATION_ERROR, UPSTREAM_UNAVAILABLE.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "default": "list",
+          "description": "'list' or 'get'. Write actions are rejected.",
+          "enum": [
+            "list",
+            "get",
+            "create",
+            "update",
+            "delete",
+            "adjust_stock"
+          ],
+          "type": "string"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Product id (action='get')"
+        },
+        "sku": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exact SKU"
+        },
+        "office": {
+          "anyOf": [
+            {
+              "enum": [
+                "Valencia",
+                "Miami"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Valencia (EUR) or Miami (USD)"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "enum": [
+                "training_kit",
+                "certification",
+                "onboarding_equipment"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Product category"
+        },
+        "below_min_stock": {
+          "default": false,
+          "description": "Only products at or below their minimum stock",
+          "type": "boolean"
+        },
+        "changes": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Never applied. Any value makes the call fail with INVENTORY_WRITE_FORBIDDEN."
+        }
+      }
+    },
+    "outputSchema": {
+      "properties": {
+        "items": {
+          "items": {
+            "description": "A product of GET /inventory/products (stock = inbound − outbound orders).",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "category": {
+                "enum": [
+                  "training_kit",
+                  "certification",
+                  "onboarding_equipment"
+                ],
+                "type": "string"
+              },
+              "office": {
+                "enum": [
+                  "Valencia",
+                  "Miami"
+                ],
+                "type": "string"
+              },
+              "programme_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "min_stock": {
+                "type": "integer"
+              },
+              "currency": {
+                "enum": [
+                  "EUR",
+                  "USD"
+                ],
+                "type": "string"
+              },
+              "current_stock": {
+                "type": "integer"
+              },
+              "below_min_stock": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "sku",
+              "category",
+              "office",
+              "programme_id",
+              "min_stock",
+              "currency",
+              "current_stock",
+              "below_min_stock"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "total_matches": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "items",
+        "total_matches"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "title": "Query inventory (read-only)",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    }
+  }
+]

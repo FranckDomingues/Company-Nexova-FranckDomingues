@@ -2,13 +2,13 @@
 graph and write its trace to data/eval/agent/traces.jsonl (replaced on each run) plus the case → trace_id map
 in data/eval/agent/runs.json. The evals in tests/pipelines/test_agent_evals.py then read only these files.
 
-Needs the live stack: Qdrant with nexova_knowledge, the 4Geeks models (services/api/.env) and the API with its
-Incident Manager at INCIDENTS_API_URL. Cases with "incident_manager": "down" / "slow" use --down-url (nothing
-listening) / --slow-url (a server that answers after the tool's timeout) to record the fallback path.
+Needs the live stack: Qdrant with nexova_knowledge, the 4Geeks models (services/api/.env) and, since task 23, the
+company-tools MCP server (MCP_SERVER_URL) with its OAuth issuer (OAUTH_ISSUER, AGENT_OAUTH_CLIENT_SECRET), in front of
+the API's Incident Manager. Cases with "incident_manager": "down" / "slow" use --down-url (no MCP server listening) /
+--slow-url (a server that answers after the tool's timeout) to record the fallback path.
 
-    docker compose up -d qdrant
-    INCIDENTS_API_URL=http://127.0.0.1:8010 services/api/.venv/bin/python scripts/record_agent_traces.py \
-        --slow-url http://127.0.0.1:8099
+    docker compose --profile mcp up -d qdrant keycloak mcp-company-tools
+    services/api/.venv/bin/python scripts/record_agent_traces.py --slow-url http://127.0.0.1:8099/mcp
 """
 
 from __future__ import annotations
@@ -34,8 +34,8 @@ def load_agent_package():
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--down-url", default="http://127.0.0.1:9")
-    parser.add_argument("--slow-url", default="http://127.0.0.1:8099")
+    parser.add_argument("--down-url", default="http://127.0.0.1:9/mcp")
+    parser.add_argument("--slow-url", default="http://127.0.0.1:8099/mcp")
     args = parser.parse_args()
     agent_pkg = load_agent_package()
     rag = agent_pkg.pipeline.rag_pipeline()
@@ -43,11 +43,11 @@ def main() -> int:
     traces = EVAL_DIR / "traces.jsonl"
     traces.unlink(missing_ok=True)
     tracer = agent_pkg.JsonlTracer(traces)
-    from nexova_agent.tools.incidents import IncidentsTool
+    from nexova_agent.tools.incidents import McpIncidentsTool
 
     agents = {"live": agent_pkg.Agent(tracer=tracer),
-              "down": agent_pkg.Agent(tracer=tracer, incidents_tool=IncidentsTool(base_url=args.down_url)),
-              "slow": agent_pkg.Agent(tracer=tracer, incidents_tool=IncidentsTool(base_url=args.slow_url))}
+              "down": agent_pkg.Agent(tracer=tracer, incidents_tool=McpIncidentsTool(server_url=args.down_url)),
+              "slow": agent_pkg.Agent(tracer=tracer, incidents_tool=McpIncidentsTool(server_url=args.slow_url))}
     cases = json.loads((EVAL_DIR / "cases.json").read_text(encoding="utf-8"))["cases"]
     runs = {}
     for case in cases:

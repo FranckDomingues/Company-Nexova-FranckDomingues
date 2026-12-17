@@ -1,0 +1,78 @@
+[
+  {
+    "trace_id": "c16690ca97344739a0a330e511617693",
+    "event": "run_started",
+    "ts": "2026-12-15T04:38:45.890+00:00",
+    "question": "No, prefiero que no lo guardes.",
+    "conversation_id": "a2368b332d6743c0b6dbff9cc578bf1f"
+  },
+  {
+    "trace_id": "c16690ca97344739a0a330e511617693",
+    "event": "node",
+    "ts": "2026-12-15T04:38:45.892+00:00",
+    "node": "receive_question",
+    "order": 1,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "question": "No, prefiero que no lo guardes."
+    }
+  },
+  {
+    "trace_id": "c16690ca97344739a0a330e511617693",
+    "event": "node",
+    "ts": "2026-12-15T04:38:47.672+00:00",
+    "node": "resolve_pending",
+    "order": 2,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 1780.4,
+    "output": {
+      "memory_decision": {
+        "status": "rejected",
+        "label": "rechazar",
+        "confidence": 1.0
+      },
+      "question": ""
+    }
+  },
+  {
+    "trace_id": "c16690ca97344739a0a330e511617693",
+    "event": "node",
+    "ts": "2026-12-15T04:38:47.674+00:00",
+    "node": "respond",
+    "order": 3,
+    "source": null,
+    "status": "ok",
+    "duration_ms": 0.0,
+    "output": {
+      "answer": "De acuerdo, no lo guardo.",
+      "outcome": "memory_resolved"
+    }
+  },
+  {
+    "trace_id": "c16690ca97344739a0a330e511617693",
+    "event": "run_finished",
+    "ts": "2026-12-15T04:38:47.675+00:00",
+    "nodes": [
+      "receive_question",
+      "resolve_pending",
+      "respond"
+    ],
+    "sources": [],
+    "outcome": "memory_resolved",
+    "answer": "De acuerdo, no lo guardo.",
+    "conversation_id": "a2368b332d6743c0b6dbff9cc578bf1f",
+    "memory": {
+      "decision": {
+        "status": "rejected",
+        "label": "rechazar",
+        "confidence": 1.0
+      },
+      "proposal": null,
+      "recalled": []
+    },
+    "duration_ms": 1784.1
+  }
+]

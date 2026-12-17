@@ -1,0 +1,16 @@
+# Peticiones que recibió la API de Nexova (uvicorn :8010) durante las dos ejecuciones de live_check.py y la del agente
+   2 "POST /api/incidents HTTP/1.1" 201
+   5 "GET /api/incidents/1 HTTP/1.1" 200
+   2 "PATCH /api/incidents/1/status HTTP/1.1" 200
+   1 "PATCH /api/incidents/1/status HTTP/1.1" 400
+   5 "GET /api/incidents/2 HTTP/1.1" 200
+   2 "PATCH /api/incidents/2/status HTTP/1.1" 200
+   1 "PATCH /api/incidents/2/status HTTP/1.1" 400
+   2 "GET /api/incidents/424242 HTTP/1.1" 404
+   2 "GET /api/incidents/9999 HTTP/1.1" 404
+   2 "GET /api/incidents/999999 HTTP/1.1" 404
+   4 "GET /api/incidents?status=resolved HTTP/1.1" 200
+   2 "GET /api/incidents?status=resolved&branch=valencia_operations HTTP/1.1" 200
+   2 "GET /health HTTP/1.1" 200
+   3 "GET /inventory/products HTTP/1.1" 200
+   1 "GET /inventory/products/2 HTTP/1.1" 200

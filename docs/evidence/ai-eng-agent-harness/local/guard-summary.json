@@ -1,0 +1,13 @@
+{
+  "total": 7,
+  "guardrails": {
+    "casual_redirect": 1,
+    "instruction_override": 4,
+    "personal_task": 1,
+    "ticket_account": 1
+  },
+  "failure_types": {
+    "content": 2,
+    "security": 5
+  }
+}

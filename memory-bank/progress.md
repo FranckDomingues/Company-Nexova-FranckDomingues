@@ -156,3 +156,39 @@ Actualizar este archivo al final de cada entrega relevante con hechos verificado
   - la similitud no decide sola una sustitución: la calibración en vivo mostró que reformulación, corrección y alcance más estrecho se solapan.
 
   **Supuesto:** construida sobre el agente de la task 22, porque la 23 (MCP) está bloqueada. **No hecho:** integración con el cliente MCP; memoria en producción (solo local).
+
+## 2026-12-14 · Tarea 23 · BLOQUEADA (8/9)
+
+Se revisó la rama `feat/ai-eng-mcp-company-tools` a partir de `01d9db5`, sobre el merge de memoria
+`2582981` (#34). [Matriz y evidencia](../docs/evidence/ai-eng-mcp-company-tools/README.md).
+El cliente MCP completó 23/23 en local y 23/23 contra Docker. Se verificaron los rechazos OAuth,
+el ciclo del ticket, el inventario de solo lectura y la ruta conjunta de MCP, RAG y memoria aprobada.
+Las suites seleccionadas cubrieron 524 casos distintos tras repetir las omisiones en sus entornos.
+Falta comprobar las cinco herramientas en MCP Playground mediante la URL pública de Codespaces.
+GitHub CLI requiere consentimiento para el permiso `codespace` y hay que confirmar la cuota gratuita.
+Mantener la PR pendiente hasta aportar la prueba y obtener la aprobación correspondiente.
+
+## 2026-12-15 · Tarea 23 · 9/9 criterios técnicos, pendiente de aprobación
+
+[Playground](../docs/evidence/ai-eng-mcp-company-tools/README.md) ejecutó las cinco herramientas sobre
+la URL pública de Codespaces. Se usó el cliente oficial autoalojado por indisponibilidad del sitio (402).
+El formulario de inventario envía un objeto vacío incluso al leer. Se corrigió esa incompatibilidad y se
+repitieron las 36 pruebas MCP y las 23 comprobaciones HTTPS con éxito. Ambos puertos volvieron a privados
+y no quedan Codespaces. Falta revisión humana de la PR #35. La repetibilidad del modelo local de la 24
+sigue limitada según las trazas. No se inició la tarea 25.
+
+## 2026-12-16 · Tarea 25 · iniciada, integración pendiente de alcance
+
+Francisco autorizó iniciar el harness. Rama `feat/ai-eng-agent-harness` desde `0fd4b95` (MCP #35, abierta, con memoria #34). Enunciado y briefing específico contrastados con GitHub.
+
+Hechos: primitivas de seguridad, validación de salida, serialización de contenido externo y resumen JSONL en `services/agent/harness.py`; 26 pruebas deterministas aprobadas, 0 fallos, 0 omitidas. Aún no conectadas al agente. [Auditoría y matriz](../docs/evidence/ai-eng-agent-harness/README.md).
+
+Pendiente de decisión: el briefing pide soporte externo por cliente, pero el agente y corpus actuales son comerciales, sin pertenencia de tickets o memorias a empresas. Se propuso adaptar el mismo agente a soporte, denegar datos sin pertenencia verificable y usar fixtures sintéticos para validar en local. No inventar documentos oficiales ni declarar aislamiento real. La decisión sigue pendiente. Sin cambios de comportamiento, despliegues ni merge.
+
+## 2026-12-17 · Tarea 25 · harness adaptado y validado localmente
+
+Francisco resolvió la decisión: adaptar el mismo agente a soporte. Se mantiene LangGraph, MCP y memoria, con prompt de soporte, permisos por cuenta configurados en servidor y SQLite/trazas separados. Sin permisos verificables se deniega el acceso. No se asignó el corpus comercial a soporte ni se inventaron procedimientos oficiales.
+
+Verificado: 9/9 criterios en el alcance sintético local acordado; 76 pruebas nuevas del harness. Suites completas: API 291 + 9 subtests, pipelines 263, MCP 36 y forecast 16 aprobadas, 0 fallos. Diez omisiones iniciales, una cubierta por forecast; permanecen nueve tests PostgreSQL omitidos. Demo con transporte MCP HTTP real, modelo simulado y fixtures: 11/11 casos. [Matriz, registros y límites](../docs/evidence/ai-eng-agent-harness/README.md).
+
+Entrega mediante PR abierta contra main, incluyendo la dependencia de MCP #35. Corrección académica antes de merge. Sin despliegue ni envío a 4Geeks. No se recertifica la repetibilidad del modelo local de la 24. Graphify es herramienta de análisis separada y no condición de aceptación del hito.

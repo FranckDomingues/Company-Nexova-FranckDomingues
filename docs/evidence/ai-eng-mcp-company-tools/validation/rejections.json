@@ -1,0 +1,26 @@
+[
+  {
+    "method": "tools/list",
+    "authorization": "absent",
+    "http": 401,
+    "challenge": "Bearer error=\"missing_auth_header\", error_description=\"Missing `Authorization` header. Please provide a valid bearer token.\", resource_metadata=\"http://localhost:18765/.well-known/oauth-protected-resource/mcp\""
+  },
+  {
+    "method": "tools/list",
+    "authorization": "invalid",
+    "http": 401,
+    "challenge": "Bearer error=\"invalid_token\", error_description=\"The provided token is invalid or malformed.\", resource_metadata=\"http://localhost:18765/.well-known/oauth-protected-resource/mcp\""
+  },
+  {
+    "method": "tools/call",
+    "authorization": "absent",
+    "http": 401,
+    "challenge": "Bearer error=\"missing_auth_header\", error_description=\"Missing `Authorization` header. Please provide a valid bearer token.\", resource_metadata=\"http://localhost:18765/.well-known/oauth-protected-resource/mcp\""
+  },
+  {
+    "method": "tools/call",
+    "authorization": "invalid",
+    "http": 401,
+    "challenge": "Bearer error=\"invalid_token\", error_description=\"The provided token is invalid or malformed.\", resource_metadata=\"http://localhost:18765/.well-known/oauth-protected-resource/mcp\""
+  }
+]

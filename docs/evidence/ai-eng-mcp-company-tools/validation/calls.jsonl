@@ -1,0 +1,65 @@
+{"event": "tool_call", "tool": "create_incident", "client_id": "nexova-mcp-tester", "result": "ok", "arguments": ["branch", "category", "description", "origin", "title"], "detail": null, "duration_ms": 44.2}
+{"event": "tool_call", "tool": "update_incident_status", "client_id": "nexova-mcp-tester", "result": "ok", "arguments": ["incident_id", "status"], "detail": null, "duration_ms": 4.7}
+{"event": "tool_call", "tool": "update_incident_status", "client_id": "nexova-mcp-tester", "result": "INVALID_STATUS_TRANSITION", "arguments": ["incident_id", "status"], "detail": null, "duration_ms": 5.4}
+{"event": "tool_call", "tool": "update_incident_status", "client_id": "nexova-mcp-tester", "result": "ok", "arguments": ["incident_id", "status"], "detail": null, "duration_ms": 3.2}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-mcp-tester", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 2.8}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-mcp-tester", "result": "ok", "arguments": ["branch", "status"], "detail": null, "duration_ms": 4.6}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-mcp-tester", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 2.7}
+{"event": "tool_call", "tool": "create_incident", "client_id": "nexova-mcp-tester", "result": "VALIDATION_ERROR", "arguments": ["branch", "category", "description", "origin", "title"], "detail": [{"field": "category", "problem": "Input should be 'technical_failure', 'process_error', 'client_complaint', 'candidate_issue', 'staff_issue', 'sla_breach', 'data_quality' or 'other'"}], "duration_ms": 2.3}
+{"event": "tool_call", "tool": "query_inventory", "client_id": "nexova-inventory-reader", "result": "ok", "arguments": ["action", "office"], "detail": null, "duration_ms": 13.7}
+{"event": "tool_call", "tool": "query_inventory", "client_id": "nexova-inventory-reader", "result": "ok", "arguments": ["action", "asset_id"], "detail": null, "duration_ms": 5.9}
+{"event": "tool_call", "tool": "query_inventory", "client_id": "nexova-mcp-tester", "result": "INVENTORY_WRITE_FORBIDDEN", "arguments": ["action", "asset_id", "changes"], "detail": null, "duration_ms": 0.5}
+{"event": "tool_call", "tool": "query_inventory", "client_id": "nexova-mcp-tester", "result": "INVENTORY_WRITE_FORBIDDEN", "arguments": ["action", "asset_id", "changes"], "detail": null, "duration_ms": 1.1}
+{"event": "tool_call", "tool": "query_inventory", "client_id": "nexova-mcp-tester", "result": "INVENTORY_WRITE_FORBIDDEN", "arguments": ["action", "asset_id", "changes"], "detail": null, "duration_ms": 0.5}
+{"event": "tool_call", "tool": "query_inventory", "client_id": "nexova-mcp-tester", "result": "INVENTORY_WRITE_FORBIDDEN", "arguments": ["action", "asset_id", "changes"], "detail": null, "duration_ms": 0.5}
+{"event": "tool_call", "tool": "create_incident", "client_id": "nexova-inventory-reader", "result": "AUTHZ_INSUFFICIENT_SCOPE", "arguments": ["branch", "category", "description", "origin", "title"], "detail": null, "duration_ms": 0.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 2.3}
+{"event": "tool_call", "tool": "update_incident_status", "client_id": "nexova-agent", "result": "AUTHZ_INSUFFICIENT_SCOPE", "arguments": ["incident_id", "status"], "detail": null, "duration_ms": 0.5}
+{"event": "tool_call", "tool": "query_inventory", "client_id": "nexova-agent", "result": "AUTHZ_INSUFFICIENT_SCOPE", "arguments": ["action"], "detail": null, "duration_ms": 0.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 6.1}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 6.4}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 64.4}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 6.1}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 6.0}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.9}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 6.7}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 5.0}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 5.8}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 4.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 4.4}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 15.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 5.8}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 4.4}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.2}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 5.6}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 4.1}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.2}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 7.6}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 4.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 4.3}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 7.1}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 6.1}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 4.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 9.2}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 4.3}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 5.9}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 5.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.8}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 6.1}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 5.7}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 6.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.6}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.6}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 5.7}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 4.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.5}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.7}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 5.8}
+{"event": "tool_call", "tool": "list_incidents", "client_id": "nexova-agent", "result": "ok", "arguments": ["branch", "limit", "status"], "detail": null, "duration_ms": 5.0}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "INCIDENT_NOT_FOUND", "arguments": ["incident_id"], "detail": null, "duration_ms": 3.8}
+{"event": "tool_call", "tool": "get_incident", "client_id": "nexova-agent", "result": "ok", "arguments": ["incident_id"], "detail": null, "duration_ms": 4.4}
