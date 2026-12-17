@@ -11,6 +11,8 @@ from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
 
+from .harness import SupportHarness, UnsafeMemoryReply, security_violation
+from .support import SupportScope, support_pipeline
 from .graph import build_graph, compile_agent_graph
 from .memory.agent import AgentMemory
 from .nodes import GenerateAnswer, Retrieve
@@ -47,19 +49,32 @@ class Agent:
     def __init__(self, *, retrieve: Retrieve | None = None, generate_answer: GenerateAnswer | None = None,
                  no_context_answer: str | None = None, tracer: JsonlTracer | None = None,
                  checkpointer: MemorySaver | None = None, incidents_tool: McpIncidentsTool | None = None,
-                 memory: AgentMemory | None = None, max_threads: int = 200):
+                 memory: AgentMemory | None = None, max_threads: int = 200, harness: SupportHarness | bool | None = None):
+        self.harness = SupportHarness() if harness is None else harness
         if retrieve is None or generate_answer is None or no_context_answer is None:
-            rag = rag_pipeline()                        # data/pipelines/rag.py — reused, not rewritten
+            rag = support_pipeline(rag_pipeline()) if self.harness else rag_pipeline()
             retrieve = retrieve or rag.retrieve
             generate_answer = generate_answer or rag.generate_answer
             no_context_answer = no_context_answer or rag.NO_CONTEXT_ANSWER
         self.tracer = tracer or JsonlTracer()
+        if self.harness:
+            self.tracer.private = True
         self.checkpointer = checkpointer or MemorySaver()
         self.incidents_tool = incidents_tool or McpIncidentsTool()
+        if memory is not None and self.harness:
+            original_classify = memory.classify
+            def classify(proposal, message):
+                if security_violation(proposal):
+                    raise UnsafeMemoryReply()
+                label = original_classify(proposal, message)
+                if security_violation(label.texto_editado or "") or security_violation(label.resto):
+                    raise UnsafeMemoryReply()
+                return label
+            memory = AgentMemory(memory.store, memory.generate, classify)
         self.memory = memory
+        wrap = (lambda name, fn: self.harness.wrap(name, fn, self.tracer)) if self.harness else self.tracer.wrap
         self.graph = compile_agent_graph(
-            build_graph(retrieve, generate_answer, no_context_answer, self.incidents_tool, wrap=self.tracer.wrap,
-                        memory=memory),
+            build_graph(retrieve, generate_answer, no_context_answer, self.incidents_tool, wrap=wrap, memory=memory),
             self.checkpointer)
         self._threads: deque[str] = deque()
         self._max_threads = max_threads
@@ -69,6 +84,8 @@ class Agent:
         trace_id = uuid.uuid4().hex
         config = {"configurable": {"thread_id": trace_id}}
         initial: dict[str, Any] = {"question": question}
+        if self.harness:
+            initial.update(actor=actor, trace_id=trace_id)
         if self.memory is not None:
             conversation_id = conversation_id or uuid.uuid4().hex
             initial.update(trace_id=trace_id, conversation_id=conversation_id, actor=actor)
@@ -118,8 +135,20 @@ class Agent:
             self.checkpointer.delete_thread(self._threads.popleft())
 
 
-def build_agent() -> Agent:
-    """The API's agent: with memory unless AGENT_MEMORY=off (model calls and embeddings from data/pipelines/rag.py)."""
-    if os.environ.get("AGENT_MEMORY", "on").strip().lower() in ("0", "off", "false", "no"):
-        return Agent()
-    return Agent(memory=AgentMemory.from_rag(rag_pipeline()))
+def build_agent(scope: SupportScope | None = None) -> Agent:
+    """The HTTP agent always has the harness. Unknown accounts get no tools, RAG or memory."""
+    import hashlib
+    from pathlib import Path
+    scope = scope or SupportScope()
+    rag = support_pipeline(rag_pipeline())
+    memory = None
+    if scope.account and os.environ.get("AGENT_MEMORY", "on").strip().lower() not in ("0", "off", "false", "no"):
+        # Do not import legacy shared memories into an account. Stable hashed paths
+        # prevent path traversal and preserve isolation even with arbitrary account names.
+        base = Path(os.environ.get("AGENT_SUPPORT_MEMORY_DIR") or Path(__file__).parent / ".memory" / "support")
+        path = base / (hashlib.sha256(scope.account.encode()).hexdigest() + ".sqlite3")
+        memory = AgentMemory.from_rag(rag, str(path))
+    return Agent(retrieve=rag.retrieve, generate_answer=rag.generate_answer, no_context_answer=rag.NO_CONTEXT_ANSWER,
+                 memory=memory, harness=SupportHarness(scope), tracer=JsonlTracer(
+                     Path(os.environ.get("AGENT_SUPPORT_TRACE_DIR") or Path(__file__).parent / ".traces" / "support") /
+                     (hashlib.sha256(scope.account.encode()).hexdigest() + ".jsonl"), private=True))

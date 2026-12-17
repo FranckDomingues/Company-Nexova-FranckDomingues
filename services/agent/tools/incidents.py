@@ -223,7 +223,7 @@ class McpIncidentsTool:
             output = IncidentLookupOutput(status="unavailable", error=f"mcp unreachable: {_describe(exc)}", mcp_tool=tool)
         output.duration_ms = round((time.perf_counter() - started) * 1000, 1)
         if output.status == "unavailable":
-            logger.warning("incident_lookup unavailable: %s", output.error)
+            logger.warning("incident_lookup unavailable (details withheld)")
         return output
 
 

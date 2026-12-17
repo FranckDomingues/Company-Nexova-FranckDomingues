@@ -186,7 +186,7 @@ def make_propose_node(memory: AgentMemory) -> Callable[[AgentState], AgentState]
 
 # ---------------------------------------------------------------- exit conditions (conditional edges)
 def after_receive(state: AgentState) -> str:
-    return "rejected" if state.get("outcome") == "invalid_question" else "valid"
+    return "rejected" if state.get("outcome") in ("invalid_question", "guard_blocked", "guard_redirected") else "valid"
 
 
 def after_plan(state: AgentState) -> str:

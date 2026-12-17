@@ -109,7 +109,7 @@ def build(tmp_path, model=None, context=None, clock=None, embedder=None):
     store = MemoryStore(tmp_path / "memory.sqlite3", embedder=embedder, clock=clock or Clock())
     memory = AgentMemory(store=store, generate=model.generate, classify=model.classify)
     retrieval = Retrieval(context)
-    agent = agent_pkg.Agent(retrieve=retrieval, generate_answer=lambda q, c: "unused", no_context_answer="SIN INFO",
+    agent = agent_pkg.Agent(harness=False, retrieve=retrieval, generate_answer=lambda q, c: "unused", no_context_answer="SIN INFO",
                             tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=NoIncidents(),
                             memory=memory)
     return agent, store, model, retrieval
@@ -443,7 +443,7 @@ def test_the_trace_records_the_memory_flow(tmp_path):
 
 
 def test_without_memory_the_graph_is_the_task_22_graph(tmp_path):
-    agent = agent_pkg.Agent(retrieve=Retrieval(), generate_answer=lambda q, c: "ok", no_context_answer="SIN INFO",
+    agent = agent_pkg.Agent(harness=False, retrieve=Retrieval(), generate_answer=lambda q, c: "ok", no_context_answer="SIN INFO",
                             tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=NoIncidents())
     run = agent.run("¿Cuánto tarda una búsqueda ejecutiva?")
     assert run.nodes == ["receive_question", "plan_sources", "retrieve", "generate", "respond"]

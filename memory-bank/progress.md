@@ -184,3 +184,11 @@ Francisco autorizó iniciar el harness. Rama `feat/ai-eng-agent-harness` desde `
 Hechos: primitivas de seguridad, validación de salida, serialización de contenido externo y resumen JSONL en `services/agent/harness.py`; 26 pruebas deterministas aprobadas, 0 fallos, 0 omitidas. Aún no conectadas al agente. [Auditoría y matriz](../docs/evidence/ai-eng-agent-harness/README.md).
 
 Pendiente de decisión: el briefing pide soporte externo por cliente, pero el agente y corpus actuales son comerciales, sin pertenencia de tickets o memorias a empresas. Se propuso adaptar el mismo agente a soporte, denegar datos sin pertenencia verificable y usar fixtures sintéticos para validar en local. No inventar documentos oficiales ni declarar aislamiento real. La decisión sigue pendiente. Sin cambios de comportamiento, despliegues ni merge.
+
+## 2026-12-17 · Tarea 25 · harness adaptado y validado localmente
+
+Francisco resolvió la decisión: adaptar el mismo agente a soporte. Se mantiene LangGraph, MCP y memoria, con prompt de soporte, permisos por cuenta configurados en servidor y SQLite/trazas separados. Sin permisos verificables se deniega el acceso. No se asignó el corpus comercial a soporte ni se inventaron procedimientos oficiales.
+
+Verificado: 9/9 criterios en el alcance sintético local acordado; 76 pruebas nuevas del harness. Suites completas: API 291 + 9 subtests, pipelines 263, MCP 36 y forecast 16 aprobadas, 0 fallos. Diez omisiones iniciales, una cubierta por forecast; permanecen nueve tests PostgreSQL omitidos. Demo con transporte MCP HTTP real, modelo simulado y fixtures: 11/11 casos. [Matriz, registros y límites](../docs/evidence/ai-eng-agent-harness/README.md).
+
+Entrega mediante PR abierta contra main, incluyendo la dependencia de MCP #35. Corrección académica antes de merge. Sin despliegue ni envío a 4Geeks. No se recertifica la repetibilidad del modelo local de la 24. Graphify es herramienta de análisis separada y no condición de aceptación del hito.

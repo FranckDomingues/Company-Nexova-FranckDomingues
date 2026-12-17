@@ -46,13 +46,19 @@ def summarize(values: dict[str, Any]) -> dict[str, Any]:
 
 
 class JsonlTracer:
-    def __init__(self, path: str | os.PathLike | None = None):
+    def __init__(self, path: str | os.PathLike | None = None, *, private: bool = False):
+        self.private = private
         self.path = Path(path) if path else default_trace_path()
         self._lock = threading.Lock()
         self._nodes: dict[str, list[str]] = {}
 
     # -------------------------------------------------------- writing
     def write(self, trace_id: str, event: str, **fields: Any) -> None:
+        if self.private:
+            # Preserve observability without retaining customer content, secrets or model output.
+            allowed = {"node", "order", "source", "status", "duration_ms", "nodes", "sources", "outcome",
+                       "failed_node", "guardrail", "failure_type", "action"}
+            fields = {key: value for key, value in fields.items() if key in allowed}
         record = {"trace_id": trace_id, "event": event,
                   "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **fields}
         line = json.dumps(record, ensure_ascii=False, default=str)
@@ -61,7 +67,7 @@ class JsonlTracer:
             with self.path.open("a", encoding="utf-8") as fh:
                 fh.write(line + "\n")
 
-    def wrap(self, name: str, fn: Callable[[dict], dict]) -> Callable:
+    def wrap(self, name: str, fn: Callable[[dict], dict], *, with_config: bool = False) -> Callable:
         """Instrument a node: record order, input, output and duration; record the failure and re-raise."""
         def traced(state: dict, config: RunnableConfig) -> dict:
             trace_id = config["configurable"]["thread_id"]
@@ -71,7 +77,7 @@ class JsonlTracer:
                 order = len(executed)
             started = time.perf_counter()
             try:
-                update = fn(state) or {}
+                update = (fn(state, config) if with_config else fn(state)) or {}
                 unknown = sorted(set(update) - STATE_KEYS)
                 if unknown:
                     raise AgentStateError(f"node {name!r} returned keys outside AgentState: {unknown}")

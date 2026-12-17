@@ -64,7 +64,7 @@ class Spy:
 
 def make_agent(tmp_path, spy, **kwargs):
     kwargs.setdefault("incidents_tool", incidents_tool())
-    return agent_pkg.Agent(retrieve=spy.retrieve, generate_answer=spy.generate_answer, no_context_answer="SIN INFO",
+    return agent_pkg.Agent(harness=False, retrieve=spy.retrieve, generate_answer=spy.generate_answer, no_context_answer="SIN INFO",
                            tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), **kwargs)
 
 
@@ -151,7 +151,7 @@ def test_default_agent_reuses_data_pipelines_rag_and_never_calls_query(tmp_path,
     monkeypatch.setattr(rag, "retrieve", spy.retrieve)
     monkeypatch.setattr(rag, "generate_answer", spy.generate_answer)
     monkeypatch.setattr(rag, "query", lambda *a, **k: pytest.fail("the monolithic query() must not be called"))
-    agent = agent_pkg.Agent(tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=incidents_tool())
+    agent = agent_pkg.Agent(harness=False, tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=incidents_tool())
     run = agent.run("¿Cuánto cuesta un programa de 8 semanas?")
     assert run.outcome == "answered" and len(spy.retrieved) == 1 and len(spy.generated) == 1
     monkeypatch.setattr(spy, "context", [])

@@ -182,7 +182,7 @@ class Rag:
 
 def agent(tmp_path, manager):
     rag = Rag()
-    return agent_pkg.Agent(retrieve=rag.retrieve, generate_answer=rag.generate_answer, no_context_answer="SIN INFO",
+    return agent_pkg.Agent(harness=False, retrieve=rag.retrieve, generate_answer=rag.generate_answer, no_context_answer="SIN INFO",
                            tracer=agent_pkg.JsonlTracer(tmp_path / "t.jsonl"), incidents_tool=mcp_tool(manager)), rag
 
 

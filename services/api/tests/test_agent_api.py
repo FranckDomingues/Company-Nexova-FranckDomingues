@@ -50,7 +50,7 @@ class NotFoundIncidents:
 def setup(tmp_path):
     stubs = Stubs()
     tool = NotFoundIncidents()
-    agent = agent_pkg.Agent(retrieve=stubs.retrieve, generate_answer=stubs.generate, no_context_answer="SIN INFO",
+    agent = agent_pkg.Agent(harness=False, retrieve=stubs.retrieve, generate_answer=stubs.generate, no_context_answer="SIN INFO",
                             tracer=agent_pkg.JsonlTracer(tmp_path / "traces.jsonl"), incidents_tool=tool)
     app.dependency_overrides[agent_router.get_agent] = lambda: agent
     app.dependency_overrides[get_current_user] = lambda: USER

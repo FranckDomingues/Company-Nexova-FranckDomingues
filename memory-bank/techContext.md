@@ -33,3 +33,9 @@ En la rama de MCP, `services/agent/tools/incidents.py` consume únicamente las l
 y conecta con los servicios existentes en `services/api/`. La memoria aprobada de la PR #34 sigue en SQLite,
 separada del índice de conocimiento de Qdrant. El perfil de desarrollo `mcp` y las credenciales efímeras de
 demostración quedan fuera de producción. [Contratos y permisos](../mcps/company-tools/README.md).
+
+## Tarea 25 · Soporte con harness, solo local
+
+`services/agent/support.py` adapta el mismo grafo al soporte de Roberto Díaz; el endpoint comercial previo conserva su contrato. La factory HTTP siempre aplica `SupportHarness`. El manifiesto `AGENT_SUPPORT_ACCESS_FILE`, administrado por el operador, relaciona UUIDs autenticados con tickets y documentos permitidos. Sin asignación, no hay acceso a fuentes ni memoria. Los listados globales se rechazan. Memoria SQLite y trazas se particionan por cuenta; no se importan notas globales antiguas.
+
+`harness.py` valida entradas, fuentes, salidas y propuestas de memoria y agrega eventos de bloqueo por sesión. Las trazas protegidas no guardan textos ni excepciones. El aislamiento se valida con datos sintéticos; disponer de documentos y permisos reales revisados sigue siendo requisito para una futura exposición externa. [Diseño](../docs/agent/harness-design.md).

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, TypedDict
 
-Outcome = Literal["invalid_question", "no_context", "answered", "memory_resolved"]
+Outcome = Literal["invalid_question", "no_context", "answered", "memory_resolved", "guard_blocked", "guard_redirected"]
 
 
 class AgentState(TypedDict, total=False):

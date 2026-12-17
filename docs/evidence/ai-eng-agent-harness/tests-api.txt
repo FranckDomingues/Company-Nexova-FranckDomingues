@@ -1,0 +1,29 @@
+............................................................... [ 21%]
+........................................................................ [ 45%]
+..............................................ssss...................... [ 69%]
+.............................................sssss...................... [ 93%]
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_reporting.py::test_week_start_must_be_a_monday
+  /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/services/reporting/router.py:123: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return pipeline_function("queries", "get_weekly_performance")(engine, _monday(week_start))
+
+tests/test_serialization.py::test_no_response_schema_exposes_credentials
+  /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/services/api/.venv/lib/python3.11/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID reject_direct_stock_edit_inventory_products__asset_id__put for function reject_direct_stock_edit at /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/services/api/app/routes/inventory.py
+    warnings.warn(message, stacklevel=1)
+
+tests/test_telemetry_report.py::test_invalid_periods_are_422[params0]
+tests/test_telemetry_report.py::test_invalid_periods_are_422[params1]
+  /Users/franciscogarcia/Projects/Company-Nexova-FranckDomingues/services/api/app/telemetry/report.py:98: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    start, end = resolve_period(start_date, end_date)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_pipeline_postgres_local.py:86: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_pipeline_postgres_local.py:106: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_pipeline_postgres_local.py:127: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_pipeline_postgres_local.py:136: set PIPELINE_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_telemetry_postgres_local.py:34: set TELEMETRY_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [1] tests/test_telemetry_postgres_local.py:48: set TELEMETRY_PG_LOCAL_URL to a local PostgreSQL to run
+SKIPPED [3] tests/test_telemetry_postgres_local.py:73: set TELEMETRY_PG_LOCAL_URL to a local PostgreSQL to run
+291 passed, 9 skipped, 4 warnings, 9 subtests passed in 36.72s

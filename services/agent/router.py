@@ -18,6 +18,7 @@ manager/admin; there is no endpoint that writes a memory outside the propose →
 from __future__ import annotations
 
 import logging
+import threading
 import re
 from typing import Annotated, Any
 
@@ -27,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth import CurrentUser, require_roles
 
+from .support import load_scopes
 from .runner import Agent, AgentRunFailed, build_agent
 
 logger = logging.getLogger("nexova.agent")
@@ -40,8 +42,19 @@ CONVERSATION_ID = r"^[0-9a-f]{32}$"
 _agent = build_agent()   # compiled once, when the API starts; a structural error stops the start-up
 
 
-def get_agent() -> Agent:
-    return _agent
+_scopes = load_scopes()
+_account_agents: dict[str, Agent] = {}
+_account_lock = threading.Lock()
+
+
+def get_agent(user: CurrentUser) -> Agent:
+    scope = _scopes.get(f"user:{user.get('user_uuid')}")
+    if scope is None:
+        return _agent
+    with _account_lock:
+        if scope.account not in _account_agents:
+            _account_agents[scope.account] = build_agent(scope)
+        return _account_agents[scope.account]
 
 
 AgentDep = Annotated[Agent, Depends(get_agent)]
@@ -49,7 +62,7 @@ AgentDep = Annotated[Agent, Depends(get_agent)]
 
 class AgentQuestion(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    question: str = Field(max_length=4000, description="Pregunta del SDR; el grafo valida si se puede responder")
+    question: str = Field(max_length=4000, description="Pregunta de soporte; el grafo valida si se puede responder")
     conversation_id: str | None = Field(default=None, pattern=CONVERSATION_ID,
                                         description="Devuelto por la respuesta anterior; agrupa los turnos (memoria)")
 
@@ -67,10 +80,10 @@ def agent_query(body: AgentQuestion, user: CurrentUser, agent: AgentDep) -> Any:
     try:
         run = agent.run(body.question, conversation_id=body.conversation_id, actor=actor)
     except AgentRunFailed as exc:
-        logger.error("agent run %s failed in node %s: %s", exc.trace_id, exc.node, exc.__cause__)
+        logger.error("agent run %s failed in node %s", exc.trace_id, exc.node)
         return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": UNAVAILABLE, "trace_id": exc.trace_id})
     except Exception as exc:  # noqa: BLE001 - e.g. the trace file is not writable: still no stack trace to the client
-        logger.error("agent run failed before the graph: %s: %s", type(exc).__name__, str(exc)[:300])
+        logger.error("agent run failed before the graph: %s", type(exc).__name__)
         return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": UNAVAILABLE})
     if run.outcome == "invalid_question":
         return JSONResponse(status_code=422, content={"detail": run.answer, "trace_id": run.trace_id})

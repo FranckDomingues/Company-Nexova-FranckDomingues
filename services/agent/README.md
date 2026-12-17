@@ -1,4 +1,4 @@
-# services/agent — Agente de soporte comercial con LangGraph (tareas 21–22, memoria en la 24, MCP en la 23)
+# services/agent — Agente de soporte con LangGraph, MCP, memoria y harness (21–25)
 
 El RAG de la tarea 20 (`data/pipelines/rag.py`) convertido en un grafo explícito y trazable. **Solo en local**: la
 imagen de producción no copia `services/agent/` y el VPS no lo ejecuta.
@@ -54,3 +54,13 @@ python -m pytest tests/pipelines/test_agent_graph.py tests/pipelines/test_agent_
 python -m pytest tests/pipelines/test_agent_memory.py                                      # memoria (tarea 24)
 services/api/.venv/bin/python scripts/record_agent_traces.py   # vuelve a grabar las trazas (Qdrant + LLM en vivo)
 ```
+
+## Harness y soporte por cuenta (tarea 25)
+
+La API ahora utiliza el dominio de soporte de Roberto Díaz definido en el briefing de harness. `support.py` conserva la recuperación existente y sustituye el prompt comercial solo para `/agent/query`. `harness.py` protege los nodos del mismo grafo, las entradas, los datos externos, las propuestas y las respuestas.
+
+Sin un manifiesto confiable `AGENT_SUPPORT_ACCESS_FILE`, el agente no accede a tickets, documentos ni memoria. Cada cuenta usa memoria y trazas separadas; no se importan notas globales. Los listados globales se rechazan. La traza protegida conserva nodos y eventos de guardrails, sin texto del usuario o del modelo.
+
+[Diseño, permisos y límites](../../docs/agent/harness-design.md) · [Evidencia y reproducción](../../docs/evidence/ai-eng-agent-harness/README.md) · [Guía de aprendizaje](../../docs/aprendizajes/ai-eng-agent-harness.md).
+
+Las descripciones anteriores documentan la evolución de las tareas 21–24. Para la factory HTTP actual prevalecen el aislamiento y las reglas de esta sección. No hay despliegue en producción.
