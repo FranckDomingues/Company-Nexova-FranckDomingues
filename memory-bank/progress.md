@@ -176,3 +176,11 @@ El formulario de inventario envía un objeto vacío incluso al leer. Se corrigi�
 repitieron las 36 pruebas MCP y las 23 comprobaciones HTTPS con éxito. Ambos puertos volvieron a privados
 y no quedan Codespaces. Falta revisión humana de la PR #35. La repetibilidad del modelo local de la 24
 sigue limitada según las trazas. No se inició la tarea 25.
+
+## 2026-12-16 · Tarea 25 · iniciada, integración pendiente de alcance
+
+Francisco autorizó iniciar el harness. Rama `feat/ai-eng-agent-harness` desde `0fd4b95` (MCP #35, abierta, con memoria #34). Enunciado y briefing específico contrastados con GitHub.
+
+Hechos: primitivas de seguridad, validación de salida, serialización de contenido externo y resumen JSONL en `services/agent/harness.py`; 26 pruebas deterministas aprobadas, 0 fallos, 0 omitidas. Aún no conectadas al agente. [Auditoría y matriz](../docs/evidence/ai-eng-agent-harness/README.md).
+
+Pendiente de decisión: el briefing pide soporte externo por cliente, pero el agente y corpus actuales son comerciales, sin pertenencia de tickets o memorias a empresas. Se propuso adaptar el mismo agente a soporte, denegar datos sin pertenencia verificable y usar fixtures sintéticos para validar en local. No inventar documentos oficiales ni declarar aislamiento real. La decisión sigue pendiente. Sin cambios de comportamiento, despliegues ni merge.
